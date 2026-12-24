@@ -1,6 +1,7 @@
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { matches } from '../lib/search';
 import LoadingModal from './LoadingModal.vue';
 import ProviderForm from './ProviderForm.vue';
 
@@ -18,11 +19,7 @@ const isDeleting = ref(false);
 const working = ref('');
 const search = ref('');
 
-const models = computed(() => {
-    const term = search.value.trim().toLowerCase();
-
-    return term ? props.provider.models.filter(({ model }) => model.toLowerCase().includes(term)) : props.provider.models;
-});
+const models = computed(() => props.provider.models.filter(({ model }) => matches(search.value, model)));
 
 function contact(action) {
     working.value = action;

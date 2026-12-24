@@ -1,16 +1,137 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, nextTick, ref, useId, useTemplateRef } from 'vue';
+import { matches } from '../lib/search';
 
 const props = defineProps({ models: { type: Array, required: true } });
 const selected = defineModel({ type: Number, default: null });
 
-const groups = computed(() => Object.entries(Object.groupBy(props.models, ({ provider }) => provider)));
+const id = useId();
+const root = useTemplateRef('root');
+const toggle = useTemplateRef('toggle');
+const field = useTemplateRef('field');
+
+const isOpen = ref(false);
+const search = ref('');
+const activeId = ref(null);
+
+const current = computed(() => props.models.find((model) => model.id === selected.value)?.name ?? 'Pilih model');
+const groups = computed(() =>
+    Object.entries(
+        Object.groupBy(
+            props.models.filter(({ name, provider }) => matches(search.value, name, provider)),
+            ({ provider }) => provider,
+        ),
+    ),
+);
+const options = computed(() => groups.value.flatMap(([, models]) => models));
+
+function optionId(modelId) {
+    return `${id}-model-${modelId}`;
+}
+
+async function activate(modelId, block = 'nearest') {
+    activeId.value = modelId ?? null;
+    await nextTick();
+    document.getElementById(optionId(activeId.value))?.scrollIntoView({ block });
+}
+
+async function open() {
+    search.value = '';
+    isOpen.value = true;
+    await activate(selected.value ?? options.value[0]?.id, 'center');
+    field.value.focus();
+}
+
+function close() {
+    isOpen.value = false;
+    toggle.value.focus();
+}
+
+function closeWhenLeaving({ relatedTarget }) {
+    if (!root.value.contains(relatedTarget)) {
+        isOpen.value = false;
+    }
+}
+
+function move(step) {
+    const position = options.value.findIndex((model) => model.id === activeId.value) + step;
+
+    activate(options.value[Math.min(Math.max(position, 0), options.value.length - 1)]?.id);
+}
+
+function choose(modelId) {
+    if (options.value.some((model) => model.id === modelId)) {
+        selected.value = modelId;
+        close();
+    }
+}
 </script>
 
 <template>
-    <select v-model="selected" class="field w-auto max-w-64" aria-label="Model">
-        <optgroup v-for="[provider, models] in groups" :key="provider" :label="provider">
-            <option v-for="model in models" :key="model.id" :value="model.id">{{ model.name }}</option>
-        </optgroup>
-    </select>
+    <div ref="root" class="relative max-w-64" @focusout="closeWhenLeaving">
+        <button
+            ref="toggle"
+            type="button"
+            class="button flex w-full items-center gap-2 text-left"
+            aria-haspopup="dialog"
+            :aria-expanded="isOpen"
+            :aria-label="`Model: ${current}`"
+            @mousedown.prevent
+            @click="isOpen ? close() : open()"
+        >
+            <span class="min-w-0 flex-1 truncate">{{ current }}</span>
+            <svg class="size-4 shrink-0 text-stone-500" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+
+        <div
+            v-if="isOpen"
+            class="absolute top-full right-0 z-10 mt-1 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xl max-md:w-full dark:border-stone-800 dark:bg-stone-900"
+            role="dialog"
+            aria-label="Pilih model"
+            @keydown.esc="close"
+        >
+            <div class="p-2">
+                <input
+                    ref="field"
+                    v-model="search"
+                    type="text"
+                    class="field"
+                    placeholder="Cari model atau provider…"
+                    role="combobox"
+                    aria-label="Cari model"
+                    aria-autocomplete="list"
+                    aria-expanded="true"
+                    autocomplete="off"
+                    spellcheck="false"
+                    :aria-controls="`${id}-daftar`"
+                    :aria-activedescendant="activeId === null ? undefined : optionId(activeId)"
+                    @input="activate(options[0]?.id)"
+                    @keydown.down.prevent="move(1)"
+                    @keydown.up.prevent="move(-1)"
+                    @keydown.enter.prevent="choose(activeId)"
+                />
+            </div>
+
+            <div :id="`${id}-daftar`" class="max-h-80 overflow-y-auto px-2 pb-2" role="listbox" aria-label="Model" @mousedown.prevent>
+                <div v-for="[provider, group] in groups" :key="provider" role="group" :aria-label="provider">
+                    <p class="sticky top-0 bg-white px-3 py-1.5 text-xs font-medium text-stone-500 dark:bg-stone-900 dark:text-stone-400" aria-hidden="true">{{ provider }}</p>
+                    <div
+                        v-for="model in group"
+                        :id="optionId(model.id)"
+                        :key="model.id"
+                        class="flex cursor-pointer scroll-mt-8 items-center gap-2 rounded-lg px-3 py-1.5 text-sm"
+                        :class="{ 'bg-stone-100 dark:bg-stone-800': model.id === activeId, 'font-medium': model.id === selected }"
+                        role="option"
+                        :aria-selected="model.id === selected"
+                        @mousemove="activeId = model.id"
+                        @click="choose(model.id)"
+                    >
+                        <span class="min-w-0 flex-1 break-words">{{ model.name }}</span>
+                        <span v-if="model.id === selected" class="text-teal-700 dark:text-teal-500" aria-hidden="true">✓</span>
+                    </div>
+                </div>
+                <p v-if="options.length === 0" class="px-3 py-2 text-sm text-stone-500" role="status">Tidak ada model yang cocok.</p>
+            </div>
+        </div>
+    </div>
 </template>
