@@ -37,7 +37,7 @@ Memori jangka panjang, tools, PowerShell, jurus, OAuth, suara, pembuatan gambar,
 | Database | SQLite |
 | Server lokal | Laravel Herd |
 
-Aplikasi dijalankan lewat Herd, bukan `php artisan serve`. Server bawaan PHP di Windows hanya melayani satu permintaan sekaligus, sehingga tombol Stop tidak akan berfungsi selama jawaban sedang dikirim.
+Aplikasi dijalankan lewat Herd, bukan `php artisan serve`. Server bawaan PHP di Windows hanya melayani satu permintaan sekaligus, sehingga tombol Stop tidak akan berfungsi selama jawaban sedang dikirim. Kalau aplikasi Herd tidak dibuka, `jalankan.bat` menjalankan PHP dan nginx milik Herd di `http://localhost:8000`.
 
 Pustaka pembaca PDF, DOCX, dan XLSX dipilih saat menyusun rencana kerja, dengan syarat berjalan di PHP murni tanpa program tambahan.
 
