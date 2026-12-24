@@ -34,27 +34,51 @@ class ModelCatalog
      */
     public function sync(Provider $provider): int
     {
-        $new = array_diff($this->fetch($provider), $provider->models()->pluck('model')->all());
+        $new = array_values(array_diff($this->fetch($provider), $provider->models()->pluck('model')->all()));
 
-        foreach ($new as $model) {
-            $this->add($provider, $model);
-        }
+        // Disimpan dengan satu perintah. SQLite menulis ke disk pada setiap perintah,
+        // jadi ratusan model yang disimpan satu per satu melewati batas waktu PHP.
+        $added = ProviderModel::query()->fillAndInsertOrIgnore(array_map(fn (string $model): array => [
+            'provider_id' => $provider->id,
+            'model' => $model,
+            ...$this->initialSettings($provider, $model),
+        ], $new));
 
-        return count($new);
+        $this->ensureDefault($provider, $new);
+
+        return $added;
     }
 
     public function add(Provider $provider, string $model): ProviderModel
     {
-        $record = $provider->models()->firstOrCreate(['model' => $model], [
-            'supports_images' => $provider->driver->supportsImagesByDefault(),
-            'is_enabled' => preg_match(self::NOT_CHAT, $model) !== 1,
-        ]);
+        $record = $provider->models()->firstOrCreate(['model' => $model], $this->initialSettings($provider, $model));
 
-        if ($record->is_enabled && ProviderModel::query()->where('is_default', true)->doesntExist()) {
-            $record->makeDefault();
-        }
+        $this->ensureDefault($provider, [$model]);
 
         return $record;
+    }
+
+    /**
+     * @return array{supports_images: bool, is_enabled: bool}
+     */
+    private function initialSettings(Provider $provider, string $model): array
+    {
+        return [
+            'supports_images' => $provider->driver->supportsImagesByDefault(),
+            'is_enabled' => preg_match(self::NOT_CHAT, $model) !== 1,
+        ];
+    }
+
+    /**
+     * Kalau belum ada model bawaan sama sekali, pilih yang pertama aktif di antara model yang ditambahkan.
+     *
+     * @param  list<string>  $added
+     */
+    private function ensureDefault(Provider $provider, array $added): void
+    {
+        if (ProviderModel::query()->where('is_default', true)->doesntExist()) {
+            $provider->models()->whereIn('model', $added)->where('is_enabled', true)->reorder('id')->first()?->makeDefault();
+        }
     }
 
     /**

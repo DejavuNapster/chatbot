@@ -68,6 +68,22 @@ class ProviderSettingsTest extends TestCase
         $this->assertDatabaseHas('provider_models', ['model' => 'text-embedding-nomic', 'is_enabled' => false]);
     }
 
+    public function test_daftar_model_yang_panjang_disimpan_sekaligus(): void
+    {
+        $provider = Provider::factory()->create();
+        Http::fake(['localhost:1234/v1/models' => Http::response([
+            'data' => array_map(fn (int $number): array => ['id' => "penyedia/model-{$number}"], range(500, 1)),
+        ])]);
+        DB::enableQueryLog();
+
+        $this->post("/settings/providers/{$provider->id}/fetch-models")->assertSessionHas('notice', '500 model baru ditambahkan.');
+
+        // Menyimpan satu per satu pernah membuat daftar OpenRouter (489 model) melewati batas 30 detik PHP.
+        $this->assertLessThan(20, count(DB::getQueryLog()));
+        $this->assertDatabaseCount('provider_models', 500);
+        $this->assertDatabaseHas('provider_models', ['model' => 'penyedia/model-500', 'is_default' => true]);
+    }
+
     public function test_daftar_model_claude_dan_gemini(): void
     {
         $claude = Provider::factory()->cloud(ProviderDriver::Anthropic, 'kunci-claude')->create();
