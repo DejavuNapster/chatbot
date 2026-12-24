@@ -25,7 +25,7 @@ class PrepareMessagesForModelTest extends TestCase
         $this->assertCount(1, $denganGambar->attachments);
     }
 
-    public function test_pesan_pengguna_yang_berurutan_digabung(): void
+    public function test_pesan_yang_tidak_sempat_dijawab_diberi_penanda(): void
     {
         $prepared = (new PrepareMessagesForModel(supportsImages: false))->prepare([
             new Message('user', 'Pertama'),
@@ -34,7 +34,11 @@ class PrepareMessagesForModelTest extends TestCase
             new UserMessage('Ketiga'),
         ]);
 
-        $this->assertSame(['Pertama'."\n\n".'Kedua', 'Jawaban', 'Ketiga'], array_column($prepared, 'content'));
+        $this->assertSame(
+            ['Pertama', '(Pesan ini tidak sempat dijawab karena dihentikan atau gagal.)', 'Kedua', 'Jawaban', 'Ketiga'],
+            array_column($prepared, 'content'),
+        );
+        $this->assertInstanceOf(AssistantMessage::class, $prepared[1]);
     }
 
     public function test_dokumen_yang_sudah_dihapus_tidak_menggagalkan_obrolan(): void

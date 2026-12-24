@@ -7,6 +7,7 @@ use Closure;
 use Illuminate\Support\Collection;
 use Laravel\Ai\Files\Image;
 use Laravel\Ai\Files\StoredDocument;
+use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Messages\MessageRole;
 use Laravel\Ai\Messages\UserMessage;
@@ -17,6 +18,8 @@ use Laravel\Ai\PendingStep;
  */
 class PrepareMessagesForModel
 {
+    private const UNANSWERED = '(Pesan ini tidak sempat dijawab karena dihentikan atau gagal.)';
+
     public function __construct(private readonly bool $supportsImages) {}
 
     public function handle(PendingStep $step, Closure $next): mixed
@@ -40,19 +43,13 @@ class PrepareMessagesForModel
                 continue;
             }
 
-            $message = $this->inline($message, $texts);
-            $previous = end($prepared);
-
-            // Sebagian model lokal menolak dua pesan pengguna berturut-turut, yang bisa terjadi setelah Stop atau error.
-            if ($previous instanceof UserMessage) {
-                array_pop($prepared);
-                $message = new UserMessage(
-                    $previous->content."\n\n".$message->content,
-                    $previous->attachments->concat($message->attachments),
-                );
+            // Tanpa penanda ini, model mengerjakan lagi pertanyaan yang sudah dihentikan.
+            // Sebagian model lokal juga menolak dua pesan pengguna berturut-turut.
+            if (end($prepared) instanceof UserMessage) {
+                $prepared[] = new AssistantMessage(self::UNANSWERED);
             }
 
-            $prepared[] = $message;
+            $prepared[] = $this->inline($message, $texts);
         }
 
         return $prepared;

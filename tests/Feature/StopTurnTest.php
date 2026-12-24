@@ -52,6 +52,23 @@ class StopTurnTest extends TestCase
         $this->assertSame(['user'], ConversationMessage::query()->pluck('role')->all());
     }
 
+    public function test_pertanyaan_yang_dihentikan_tidak_menyatu_dengan_pertanyaan_berikutnya(): void
+    {
+        $this->fakeOpenAiCompatible();
+        $turn = $this->pendingTurn('Soal sulit');
+        $this->runAndStopAfter('started', $turn);
+
+        $this->events($this->postJson('/turns', [
+            'model_id' => $turn->model->id, 'text' => 'Ibu kota Mesir?', 'conversation_id' => $turn->conversationId,
+        ]));
+
+        Http::assertSent(fn (Request $request) => collect($request['messages'])->where('role', '!=', 'system')->map(fn ($message) => [$message['role'], $message['content']])->values()->all() === [
+            ['user', 'Soal sulit'],
+            ['assistant', '(Pesan ini tidak sempat dijawab karena dihentikan atau gagal.)'],
+            ['user', 'Ibu kota Mesir?'],
+        ]);
+    }
+
     public function test_giliran_yang_sedang_berjalan_terlihat_setelah_halaman_dimuat_ulang(): void
     {
         ChatAgent::fake(['Sebentar ya']);
