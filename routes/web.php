@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ChatController::class, 'index'])->name('chat.index');
 Route::get('/c/{conversation}', [ChatController::class, 'show'])->name('chat.show');
+Route::patch('/c/{conversation}', [ChatController::class, 'update'])->name('chat.update');
+Route::delete('/c/{conversation}', [ChatController::class, 'destroy'])->name('chat.destroy');
 
 Route::post('/turns', [TurnController::class, 'store'])->name('turns.store');
 Route::post('/c/{conversation}/retry', [TurnController::class, 'retry'])->name('turns.retry');

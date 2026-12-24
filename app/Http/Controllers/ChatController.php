@@ -6,6 +6,8 @@ use App\Chat\ConversationPresenter;
 use App\Chat\TurnRegistry;
 use App\Models\ProviderModel;
 use App\Uploads\UploadStore;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Ai\Models\Conversation;
@@ -25,6 +27,29 @@ class ChatController extends Controller
     public function show(Conversation $conversation): Response
     {
         return $this->page($conversation);
+    }
+
+    public function update(Request $request, Conversation $conversation): RedirectResponse
+    {
+        $details = $request->validate(
+            ['title' => ['required', 'string', 'max:255']],
+            ['title.required' => 'Judul tidak boleh kosong.'],
+        );
+
+        // Mengganti judul bukan aktivitas obrolan, jadi urutan daftar tidak berubah.
+        $conversation->timestamps = false;
+        $conversation->update($details);
+
+        return back();
+    }
+
+    public function destroy(Conversation $conversation, UploadStore $uploads): RedirectResponse
+    {
+        $uploads->deleteForConversation($conversation->id);
+        $conversation->messages()->delete();
+        $conversation->delete();
+
+        return to_route('chat.index');
     }
 
     private function page(?Conversation $conversation): Response
