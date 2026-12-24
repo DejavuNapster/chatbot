@@ -1,6 +1,7 @@
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import LoadingModal from './LoadingModal.vue';
 import ProviderForm from './ProviderForm.vue';
 
 const props = defineProps({
@@ -10,6 +11,7 @@ const props = defineProps({
 
 const url = `/settings/providers/${props.provider.id}`;
 const keepPlace = { preserveScroll: true, preserveState: true };
+const withModal = { ...keepPlace, showProgress: false };
 
 const isEditing = ref(false);
 const isDeleting = ref(false);
@@ -24,7 +26,7 @@ const models = computed(() => {
 
 function contact(action) {
     working.value = action;
-    router.post(`${url}/${action}`, {}, { ...keepPlace, onFinish: () => (working.value = '') });
+    router.post(`${url}/${action}`, {}, { ...(action === 'fetch-models' ? withModal : keepPlace), onFinish: () => (working.value = '') });
 }
 
 function updateModel(model, changes) {
@@ -38,8 +40,21 @@ function removeModel(model) {
 const manual = useForm({ model: '' });
 
 function addModel() {
-    manual.post(`${url}/models`, { ...keepPlace, onSuccess: () => manual.reset() });
+    manual.post(`${url}/models`, { ...withModal, onSuccess: () => manual.reset() });
 }
+
+/** Isi modal selama model sedang ditambahkan, atau null kalau tidak ada yang berjalan. */
+const loading = computed(() => {
+    if (working.value === 'fetch-models') {
+        return {
+            title: 'Mengambil daftar model',
+            detail: `Meminta daftar model dari ${props.provider.name}, lalu menyimpannya.`,
+            slowDetail: 'Servernya lambat menjawab. Kalau tetap tidak ada jawaban, prosesnya berhenti sendiri.',
+        };
+    }
+
+    return manual.processing ? { title: 'Menambahkan model', detail: `Menyimpan ${manual.model} ke ${props.provider.name}.` } : null;
+});
 </script>
 
 <template>
@@ -54,9 +69,7 @@ function addModel() {
                 </p>
             </div>
             <button type="button" class="button" :disabled="working !== ''" @click="contact('test')">{{ working === 'test' ? 'Menguji…' : 'Tes koneksi' }}</button>
-            <button type="button" class="button" :disabled="working !== ''" @click="contact('fetch-models')">
-                {{ working === 'fetch-models' ? 'Mengambil…' : 'Ambil daftar model' }}
-            </button>
+            <button type="button" class="button" :disabled="working === 'test'" @click="contact('fetch-models')">Ambil daftar model</button>
             <button type="button" class="button" @click="isEditing = true">Ubah</button>
             <template v-if="isDeleting">
                 <button type="button" class="button text-red-700 dark:text-red-400" @click="router.delete(url, { preserveScroll: true })">Ya, hapus</button>
@@ -104,8 +117,10 @@ function addModel() {
 
         <form class="flex gap-2" @submit.prevent="addModel">
             <input v-model="manual.model" class="field" placeholder="ID model" aria-label="ID model" />
-            <button class="button shrink-0" :disabled="manual.processing">Tambah manual</button>
+            <button class="button">Tambah manual</button>
         </form>
         <p v-if="manual.errors.model" class="text-sm text-red-700 dark:text-red-400">{{ manual.errors.model }}</p>
+
+        <LoadingModal v-if="loading" v-bind="loading" />
     </section>
 </template>

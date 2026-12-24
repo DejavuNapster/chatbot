@@ -17,8 +17,8 @@ const isAdding = ref(props.providers.length === 0);
     <main class="mx-auto max-w-4xl space-y-6 px-4 py-8">
         <Head title="Pengaturan" />
 
-        <header class="flex items-center gap-3">
-            <h1 class="flex-1 text-xl font-semibold">Pengaturan provider</h1>
+        <header class="flex flex-wrap items-center gap-3">
+            <h1 class="flex-1 text-xl font-semibold whitespace-nowrap">Pengaturan provider</h1>
             <button v-if="!isAdding" type="button" class="button button-primary" @click="isAdding = true">Tambah provider</button>
             <Link href="/" class="button">Kembali ke obrolan</Link>
         </header>
