@@ -2,10 +2,14 @@
 
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ProviderModelController;
+use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Chat'))->name('chat.index');
+
+Route::post('/uploads', [UploadController::class, 'store'])->name('uploads.store');
+Route::get('/uploads/{upload}', [UploadController::class, 'show'])->name('uploads.show');
 
 Route::prefix('settings')->group(function () {
     Route::get('/', [ProviderController::class, 'index'])->name('settings');
