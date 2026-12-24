@@ -84,6 +84,29 @@ class ProviderSettingsTest extends TestCase
         $this->assertDatabaseHas('provider_models', ['model' => 'penyedia/model-500', 'is_default' => true]);
     }
 
+    public function test_model_yang_dilaporkan_bisa_membaca_gambar_langsung_ditandai(): void
+    {
+        $provider = Provider::factory()->create(['url' => 'https://openrouter.ai/api/v1']);
+        ProviderModel::factory()->for($provider)->create(['model' => 'lama/gambar']);
+        ProviderModel::factory()->for($provider)->vision()->create(['model' => 'lama/dicentang-sendiri']);
+        $modelProviderLain = ProviderModel::factory()->create(['model' => 'lama/gambar']);
+        Http::fake(['openrouter.ai/api/v1/models' => Http::response(['data' => [
+            ['id' => 'lama/gambar', 'architecture' => ['input_modalities' => ['text', 'image']]],
+            ['id' => 'lama/dicentang-sendiri', 'architecture' => ['input_modalities' => ['text']]],
+            ['id' => 'baru/gambar', 'architecture' => ['input_modalities' => ['image', 'text']]],
+            ['id' => 'baru/teks', 'architecture' => ['input_modalities' => ['text']]],
+        ]])]);
+
+        $this->post("/settings/providers/{$provider->id}/fetch-models")
+            ->assertSessionHas('notice', '2 model baru ditambahkan. 1 model lama ditandai bisa membaca gambar.');
+
+        $this->assertSame(
+            ['baru/gambar' => true, 'baru/teks' => false, 'lama/dicentang-sendiri' => true, 'lama/gambar' => true],
+            $provider->models()->pluck('supports_images', 'model')->all(),
+        );
+        $this->assertFalse($modelProviderLain->refresh()->supports_images);
+    }
+
     public function test_daftar_model_claude_dan_gemini(): void
     {
         $claude = Provider::factory()->cloud(ProviderDriver::Anthropic, 'kunci-claude')->create();

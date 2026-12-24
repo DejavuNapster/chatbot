@@ -14,9 +14,9 @@ class ModelCatalog
     private const NOT_CHAT = '/embed|whisper|tts|transcribe|dall-e|image|imagen|veo|sora|audio|realtime|moderation|rerank/i';
 
     /**
-     * Ambil daftar ID model langsung dari penyedia.
+     * Ambil daftar model langsung dari penyedia. `supports_images` bernilai null kalau penyedia tidak menyebutkannya.
      *
-     * @return list<string>
+     * @return list<array{model: string, supports_images: ?bool}>
      */
     public function fetch(Provider $provider): array
     {
@@ -28,25 +28,31 @@ class ModelCatalog
     }
 
     /**
-     * Simpan model yang belum ada. Model lama dan pengaturannya tidak diubah.
+     * Simpan model yang belum ada. Model lama hanya diubah kalau penyedia menyebutnya bisa membaca gambar.
      *
-     * @return int jumlah model baru
+     * @return array{added: int, marked: int} jumlah model baru, dan jumlah model lama yang ditandai bisa membaca gambar
      */
-    public function sync(Provider $provider): int
+    public function sync(Provider $provider): array
     {
-        $new = array_values(array_diff($this->fetch($provider), $provider->models()->pluck('model')->all()));
+        $available = collect($this->fetch($provider));
+        $new = $available->whereNotIn('model', $provider->models()->pluck('model'));
 
         // Disimpan dengan satu perintah. SQLite menulis ke disk pada setiap perintah,
         // jadi ratusan model yang disimpan satu per satu melewati batas waktu PHP.
-        $added = ProviderModel::query()->fillAndInsertOrIgnore(array_map(fn (string $model): array => [
+        $added = ProviderModel::query()->fillAndInsertOrIgnore($new->map(fn (array $details): array => [
             'provider_id' => $provider->id,
-            'model' => $model,
-            ...$this->initialSettings($provider, $model),
-        ], $new));
+            'model' => $details['model'],
+            ...$this->initialSettings($provider, $details['model'], $details['supports_images']),
+        ])->values()->all());
 
-        $this->ensureDefault($provider, $new);
+        $marked = $provider->models()
+            ->whereIn('model', $available->where('supports_images', true)->pluck('model'))
+            ->where('supports_images', false)
+            ->update(['supports_images' => true]);
 
-        return $added;
+        $this->ensureDefault($provider, $new->pluck('model')->all());
+
+        return ['added' => $added, 'marked' => $marked];
     }
 
     public function add(Provider $provider, string $model): ProviderModel
@@ -61,10 +67,10 @@ class ModelCatalog
     /**
      * @return array{supports_images: bool, is_enabled: bool}
      */
-    private function initialSettings(Provider $provider, string $model): array
+    private function initialSettings(Provider $provider, string $model, ?bool $supportsImages = null): array
     {
         return [
-            'supports_images' => $provider->driver->supportsImagesByDefault(),
+            'supports_images' => $supportsImages ?? $provider->driver->supportsImagesByDefault(),
             'is_enabled' => preg_match(self::NOT_CHAT, $model) !== 1,
         ];
     }
@@ -82,7 +88,7 @@ class ModelCatalog
     }
 
     /**
-     * @return list<string>
+     * @return list<array{model: string, supports_images: ?bool}>
      */
     private function openAi(Provider $provider): array
     {
@@ -92,22 +98,43 @@ class ModelCatalog
             $request->withToken($provider->api_key);
         }
 
-        return $request->get('models')->collect('data')->pluck('id')->filter()->unique()->values()->all();
+        return $request->get('models')->collect('data')
+            ->filter(fn (array $model): bool => filled($model['id'] ?? null))
+            ->unique('id')
+            ->map(fn (array $model): array => [
+                'model' => (string) $model['id'],
+                'supports_images' => $this->reportedImageSupport($model),
+            ])
+            ->values()->all();
     }
 
     /**
-     * @return list<string>
+     * OpenRouter menyebutkan jenis masukan setiap model. Kebanyakan server lain tidak.
+     *
+     * @param  array<string, mixed>  $model
+     */
+    private function reportedImageSupport(array $model): ?bool
+    {
+        $inputs = $model['architecture']['input_modalities'] ?? null;
+
+        return is_array($inputs) ? in_array('image', $inputs, true) : null;
+    }
+
+    /**
+     * @return list<array{model: string, supports_images: null}>
      */
     private function anthropic(Provider $provider): array
     {
         return $this->request($provider)
             ->withHeaders(['x-api-key' => $provider->api_key, 'anthropic-version' => '2023-06-01'])
             ->get('models', ['limit' => 1000])
-            ->collect('data')->pluck('id')->filter()->values()->all();
+            ->collect('data')->pluck('id')->filter()
+            ->map(fn (string $model): array => ['model' => $model, 'supports_images' => null])
+            ->values()->all();
     }
 
     /**
-     * @return list<string>
+     * @return list<array{model: string, supports_images: null}>
      */
     private function gemini(Provider $provider): array
     {
@@ -116,7 +143,7 @@ class ModelCatalog
             ->get('models', ['pageSize' => 1000])
             ->collect('models')
             ->filter(fn (array $model): bool => in_array('generateContent', $model['supportedGenerationMethods'] ?? [], true))
-            ->map(fn (array $model): string => Str::after($model['name'], 'models/'))
+            ->map(fn (array $model): array => ['model' => Str::after($model['name'], 'models/'), 'supports_images' => null])
             ->values()->all();
     }
 

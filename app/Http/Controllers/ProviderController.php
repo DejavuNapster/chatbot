@@ -72,7 +72,11 @@ class ProviderController extends Controller
 
     public function fetchModels(Provider $provider): RedirectResponse
     {
-        return $this->contact($provider, fn (): string => $this->catalog->sync($provider).' model baru ditambahkan.');
+        return $this->contact($provider, function () use ($provider): string {
+            ['added' => $added, 'marked' => $marked] = $this->catalog->sync($provider);
+
+            return "{$added} model baru ditambahkan.".($marked > 0 ? " {$marked} model lama ditandai bisa membaca gambar." : '');
+        });
     }
 
     /**
