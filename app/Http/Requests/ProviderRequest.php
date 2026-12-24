@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Ai\ProviderDriver;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class ProviderRequest extends FormRequest
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        $driver = ProviderDriver::tryFrom($this->string('driver')->toString());
+        $hasStoredKey = filled($this->route('provider')?->api_key);
+
+        return [
+            'name' => ['required', 'string', 'max:100'],
+            'driver' => ['required', Rule::enum(ProviderDriver::class)],
+            'url' => [Rule::requiredIf($driver === ProviderDriver::OpenAiCompatible), 'nullable', 'url:http,https', 'max:255'],
+            'api_key' => [Rule::requiredIf(($driver?->requiresApiKey() ?? false) && ! $hasStoredKey), 'nullable', 'string', 'max:1000'],
+            'is_active' => ['boolean'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'name.required' => 'Isi nama provider.',
+            'driver.*' => 'Pilih jenis provider.',
+            'url.required' => 'Isi alamat server, misalnya http://localhost:1234/v1.',
+            'url.url' => 'Alamat server harus diawali http:// atau https://.',
+            'api_key.required' => 'Isi API key.',
+        ];
+    }
+
+    /**
+     * API key yang dikosongkan berarti tidak diubah.
+     *
+     * @return array<string, mixed>
+     */
+    public function details(): array
+    {
+        $details = $this->validated();
+
+        if (blank($details['api_key'] ?? null)) {
+            unset($details['api_key']);
+        }
+
+        return $details;
+    }
+}

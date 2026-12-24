@@ -1,0 +1,136 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Ai\ProviderDriver;
+use App\Models\Provider;
+use App\Models\ProviderModel;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Inertia\Testing\AssertableInertia;
+use Tests\TestCase;
+
+class ProviderSettingsTest extends TestCase
+{
+    public function test_api_key_disimpan_terenkripsi_dan_tidak_dikirim_ke_browser(): void
+    {
+        $this->post('/settings/providers', [
+            'name' => 'Claude', 'driver' => 'anthropic', 'api_key' => 'sk-ant-rahasia',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertStringNotContainsString('sk-ant-rahasia', DB::table('providers')->value('api_key'));
+        $this->assertSame('sk-ant-rahasia', Provider::query()->sole()->api_key);
+
+        $this->get('/settings')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Settings', false)
+                ->where('providers.0.has_api_key', true)
+                ->missing('providers.0.api_key'))
+            ->assertDontSee('sk-ant-rahasia');
+    }
+
+    public function test_openai_compatible_wajib_punya_alamat_tetapi_tidak_wajib_api_key(): void
+    {
+        $this->post('/settings/providers', ['name' => 'LM Studio', 'driver' => 'openai-compatible'])
+            ->assertSessionHasErrors('url')
+            ->assertSessionDoesntHaveErrors('api_key');
+    }
+
+    public function test_provider_online_wajib_punya_api_key(): void
+    {
+        $this->post('/settings/providers', ['name' => 'Gemini', 'driver' => 'gemini'])->assertSessionHasErrors('api_key');
+    }
+
+    public function test_mengosongkan_api_key_saat_mengubah_tidak_menghapusnya(): void
+    {
+        $provider = Provider::factory()->cloud(ProviderDriver::Gemini, 'kunci-lama')->create();
+
+        $this->patch("/settings/providers/{$provider->id}", ['name' => 'Gemini Pribadi', 'driver' => 'gemini', 'api_key' => ''])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Gemini Pribadi', $provider->refresh()->name);
+        $this->assertSame('kunci-lama', $provider->api_key);
+    }
+
+    public function test_ambil_daftar_model_menambah_yang_baru_dan_menjaga_pengaturan_lama(): void
+    {
+        $provider = Provider::factory()->create();
+        ProviderModel::factory()->for($provider)->vision()->create(['model' => 'qwen-vl', 'label' => 'Qwen']);
+        Http::fake(['localhost:1234/v1/models' => Http::response(['data' => [
+            ['id' => 'qwen-vl'], ['id' => 'llama-3'], ['id' => 'text-embedding-nomic'],
+        ]])]);
+
+        $this->post("/settings/providers/{$provider->id}/fetch-models")->assertSessionHas('notice', '2 model baru ditambahkan.');
+
+        $this->assertDatabaseHas('provider_models', ['model' => 'qwen-vl', 'label' => 'Qwen', 'supports_images' => true]);
+        $this->assertDatabaseHas('provider_models', ['model' => 'llama-3', 'is_enabled' => true, 'is_default' => true]);
+        $this->assertDatabaseHas('provider_models', ['model' => 'text-embedding-nomic', 'is_enabled' => false]);
+    }
+
+    public function test_daftar_model_claude_dan_gemini(): void
+    {
+        $claude = Provider::factory()->cloud(ProviderDriver::Anthropic, 'kunci-claude')->create();
+        $gemini = Provider::factory()->cloud(ProviderDriver::Gemini, 'kunci-gemini')->create();
+        Http::fake([
+            'api.anthropic.com/*' => Http::response(['data' => [['id' => 'claude-opus-5-6']]]),
+            'generativelanguage.googleapis.com/*' => Http::response(['models' => [
+                ['name' => 'models/gemini-pro', 'supportedGenerationMethods' => ['generateContent']],
+                ['name' => 'models/khusus-embed', 'supportedGenerationMethods' => ['embedContent']],
+            ]]),
+        ]);
+
+        $this->post("/settings/providers/{$claude->id}/fetch-models");
+        $this->post("/settings/providers/{$gemini->id}/fetch-models");
+
+        $this->assertSame(['claude-opus-5-6', 'gemini-pro'], ProviderModel::query()->orderBy('model')->pluck('model')->all());
+        Http::assertSent(fn ($request) => $request->hasHeader('x-api-key', 'kunci-claude') && $request->hasHeader('anthropic-version'));
+        Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'kunci-gemini'));
+    }
+
+    public function test_tes_koneksi_menjelaskan_server_yang_mati(): void
+    {
+        $provider = Provider::factory()->create();
+        Http::fake(['localhost:1234/*' => Http::failedConnection()]);
+
+        $this->post("/settings/providers/{$provider->id}/test")->assertSessionHas(
+            'problem',
+            'Tidak bisa terhubung ke LM Studio di http://localhost:1234/v1. Pastikan servernya sudah menyala.',
+        );
+    }
+
+    public function test_api_key_tidak_ditulis_ke_log(): void
+    {
+        $provider = Provider::factory()->cloud(ProviderDriver::OpenAi, 'sk-sangat-rahasia')->create();
+        Http::fake(['api.openai.com/*' => Http::response(['error' => ['message' => 'Incorrect API key: sk-sangat-rahasia']], 401)]);
+        Log::shouldReceive('error')->once()->withArgs(
+            fn (string $message, array $context) => str_contains($context['detail'], '[API key]')
+                && ! str_contains(json_encode($context), 'sk-sangat-rahasia')
+        );
+
+        $this->post("/settings/providers/{$provider->id}/test")
+            ->assertSessionHas('problem', 'API key untuk OpenAI ditolak. Periksa kembali di Pengaturan.');
+    }
+
+    public function test_hanya_satu_model_bawaan(): void
+    {
+        $lama = ProviderModel::factory()->create(['is_default' => true]);
+        $baru = ProviderModel::factory()->create(['is_enabled' => false]);
+
+        $this->patch("/settings/models/{$baru->id}", ['is_default' => true])->assertSessionHasNoErrors();
+
+        $this->assertFalse($lama->refresh()->is_default);
+        $this->assertTrue($baru->refresh()->is_default);
+        $this->assertTrue($baru->is_enabled);
+    }
+
+    public function test_menghapus_provider_ikut_menghapus_modelnya(): void
+    {
+        $model = ProviderModel::factory()->create();
+
+        $this->delete("/settings/providers/{$model->provider_id}");
+
+        $this->assertDatabaseEmpty('providers');
+        $this->assertDatabaseEmpty('provider_models');
+    }
+}
