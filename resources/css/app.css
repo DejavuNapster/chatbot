@@ -1,9 +1,97 @@
 @import 'tailwindcss';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+@layer base {
+    html {
+        color-scheme: light dark;
+    }
+
+    body {
+        @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+    }
+
+    button:not(:disabled),
+    select:not(:disabled) {
+        cursor: pointer;
+    }
+}
+
+@layer components {
+    .button {
+        @apply shrink-0 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-50 dark:border-stone-700 dark:hover:bg-stone-800;
+    }
+
+    .button-primary {
+        @apply border-teal-700 bg-teal-700 text-white hover:bg-teal-800 dark:border-teal-600 dark:bg-teal-600 dark:hover:bg-teal-700;
+    }
+
+    .field {
+        @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-teal-600 dark:border-stone-700 dark:bg-stone-900;
+    }
+
+    .markdown {
+        @apply leading-relaxed break-words;
+
+        > * + * {
+            @apply mt-3;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            @apply font-semibold;
+        }
+
+        h1 {
+            @apply text-xl;
+        }
+
+        h2 {
+            @apply text-lg;
+        }
+
+        ul {
+            @apply list-disc pl-6;
+        }
+
+        ol {
+            @apply list-decimal pl-6;
+        }
+
+        a {
+            @apply text-teal-700 underline dark:text-teal-400;
+        }
+
+        code {
+            @apply rounded bg-stone-200/70 px-1 py-0.5 font-mono text-[0.9em] dark:bg-stone-800;
+        }
+
+        pre {
+            @apply overflow-x-auto rounded-lg bg-stone-900 p-4 text-sm text-stone-100;
+
+            code {
+                @apply bg-transparent p-0 text-inherit;
+            }
+        }
+
+        blockquote {
+            @apply border-l-2 border-stone-300 pl-4 text-stone-600 dark:border-stone-700 dark:text-stone-400;
+        }
+
+        table {
+            @apply block w-max max-w-full overflow-x-auto text-sm;
+        }
+
+        th,
+        td {
+            @apply border border-stone-300 px-3 py-1.5 text-left dark:border-stone-700;
+        }
+    }
 }
