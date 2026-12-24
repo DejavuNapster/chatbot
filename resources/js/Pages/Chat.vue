@@ -1,5 +1,198 @@
+<script setup>
+import { Head, Link, router, usePoll } from '@inertiajs/vue3';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import ConversationSidebar from '../Components/ConversationSidebar.vue';
+import MessageComposer from '../Components/MessageComposer.vue';
+import MessageItem from '../Components/MessageItem.vue';
+import ModelPicker from '../Components/ModelPicker.vue';
+import { TURN_PROPS, useTurn } from '../composables/useTurn';
+
+const props = defineProps({
+    conversations: { type: Array, required: true },
+    conversation: { type: Object, default: null },
+    messages: { type: Array, required: true },
+    activeTurn: { type: Object, default: null },
+    models: { type: Array, required: true },
+    selectedModelId: { type: Number, default: null },
+    uploadLimits: { type: Object, required: true },
+});
+
+const { turn, run, stop, refresh } = useTurn();
+
+const modelId = ref(props.selectedModelId);
+const model = computed(() => props.models.find(({ id }) => id === modelId.value) ?? null);
+const problem = ref('');
+const sidebarOpen = ref(false);
+
+const isLive = computed(() => turn.phase !== 'idle');
+
+// Giliran yang masih berjalan di server, tetapi tidak sedang ditampilkan oleh halaman ini.
+const detachedTurn = computed(() => (isLive.value ? null : props.activeTurn));
+const poll = usePoll(2000, { only: TURN_PROPS }, { autoStart: false });
+
+watch(detachedTurn, (active) => (active ? poll.start() : poll.stop()), { immediate: true });
+
+const shown = computed(() => {
+    const saved = turn.replaces ? props.messages.slice(0, -turn.replaces) : props.messages;
+
+    if (isLive.value) {
+        return [...saved, { id: 'pertanyaan', role: 'user', text: turn.question, attachments: turn.attachments }];
+    }
+
+    return detachedTurn.value
+        ? [...saved, { id: 'pertanyaan', role: 'user', text: detachedTurn.value.text, attachments: detachedTurn.value.attachments }]
+        : saved;
+});
+
+const status = computed(() => {
+    if (detachedTurn.value) {
+        return 'Masih menjawab…';
+    }
+
+    return { waiting: 'Menunggu model…', thinking: 'Sedang berpikir…', stopping: 'Menghentikan…' }[turn.phase] ?? '';
+});
+
+function send({ text, uploads }) {
+    problem.value = '';
+
+    return run(
+        '/turns',
+        { text, model_id: modelId.value, conversation_id: props.conversation?.id ?? null, upload_ids: uploads.map(({ id }) => id) },
+        { question: text, attachments: uploads, model: model.value.name },
+    );
+}
+
+async function retry() {
+    const question = props.messages.at(-2);
+
+    problem.value =
+        (await run(
+            `/c/${props.conversation.id}/retry`,
+            { model_id: modelId.value },
+            { question: question.text, attachments: question.attachments, model: model.value?.name ?? '', replaces: 2 },
+        )) ?? '';
+}
+
+async function stopActive() {
+    if (detachedTurn.value) {
+        await stop(detachedTurn.value.turn_id);
+        await refresh();
+    } else {
+        await stop();
+    }
+}
+
+const title = ref('');
+const isRenaming = ref(false);
+
+function startRenaming() {
+    title.value = props.conversation.title;
+    isRenaming.value = true;
+}
+
+function rename() {
+    router.patch(`/c/${props.conversation.id}`, { title: title.value }, { preserveScroll: true, preserveState: true, onSuccess: () => (isRenaming.value = false) });
+}
+
+const isDeleting = ref(false);
+
+function destroy() {
+    router.delete(`/c/${props.conversation.id}`);
+}
+
+const scroller = useTemplateRef('scroller');
+let followsEnd = true;
+
+function onScroll() {
+    const { scrollTop, scrollHeight, clientHeight } = scroller.value;
+    followsEnd = scrollHeight - scrollTop - clientHeight < 80;
+}
+
+watch(
+    () => [shown.value.length, turn.answer],
+    async () => {
+        await nextTick();
+
+        if (followsEnd && scroller.value) {
+            scroller.value.scrollTop = scroller.value.scrollHeight;
+        }
+    },
+    { immediate: true },
+);
+</script>
+
 <template>
-    <main class="p-8">
-        <h1 class="text-xl font-semibold">Chatbot</h1>
-    </main>
+    <div class="flex h-dvh">
+        <Head :title="conversation?.title" />
+
+        <div v-if="sidebarOpen" class="fixed inset-0 z-10 bg-black/40 md:hidden" @click="sidebarOpen = false" />
+        <aside
+            class="fixed inset-y-0 left-0 z-20 w-72 shrink-0 border-r border-stone-200 bg-stone-100 md:static md:block dark:border-stone-800 dark:bg-stone-900"
+            :class="{ hidden: !sidebarOpen }"
+        >
+            <ConversationSidebar :conversations="conversations" :current-id="conversation?.id" />
+        </aside>
+
+        <main class="flex min-w-0 flex-1 flex-col">
+            <header class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-stone-200 px-4 py-2.5 dark:border-stone-800">
+                <button type="button" class="button md:hidden" aria-label="Buka daftar percakapan" @click="sidebarOpen = true">☰</button>
+
+                <form v-if="isRenaming" class="flex min-w-0 flex-1 gap-2" @submit.prevent="rename">
+                    <input v-model="title" class="field" maxlength="255" required aria-label="Judul percakapan" @keydown.esc="isRenaming = false" />
+                    <button class="button">Simpan</button>
+                </form>
+                <template v-else>
+                    <h1 class="min-w-0 flex-1 truncate font-medium">{{ conversation?.title ?? 'Obrolan baru' }}</h1>
+                    <template v-if="conversation && !isLive">
+                        <template v-if="isDeleting">
+                            <span class="text-sm">Hapus percakapan ini?</span>
+                            <button type="button" class="button text-red-700 dark:text-red-400" @click="destroy">Ya, hapus</button>
+                            <button type="button" class="button" @click="isDeleting = false">Batal</button>
+                        </template>
+                        <template v-else>
+                            <button type="button" class="button" @click="startRenaming">Ubah judul</button>
+                            <button type="button" class="button" @click="isDeleting = true">Hapus</button>
+                        </template>
+                    </template>
+                </template>
+
+                <ModelPicker v-if="models.length" v-model="modelId" class="max-md:w-full max-md:max-w-none" :models="models" />
+            </header>
+
+            <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto" @scroll="onScroll">
+                <div class="mx-auto max-w-3xl space-y-6 px-4 py-6">
+                    <div v-if="models.length === 0" class="space-y-3 py-20 text-center">
+                        <p class="text-lg font-medium">Belum ada model yang bisa dipakai</p>
+                        <p class="text-stone-500">Tambahkan provider, misalnya LM Studio, lalu ambil daftar modelnya.</p>
+                        <Link href="/settings" class="button button-primary inline-block">Buka Pengaturan</Link>
+                    </div>
+                    <p v-else-if="shown.length === 0" class="py-20 text-center text-lg text-stone-500">Apa yang ingin Anda kerjakan?</p>
+
+                    <MessageItem
+                        v-for="(message, index) in shown"
+                        :key="message.id"
+                        :message="message"
+                        :can-retry="!isLive && index === shown.length - 1 && model !== null"
+                        @retry="retry"
+                    />
+
+                    <MessageItem v-if="turn.answer" :message="{ role: 'assistant', text: turn.answer, model: turn.model, status: 'answering' }" />
+                    <p v-if="status" class="animate-pulse text-sm text-stone-500" role="status">{{ status }}</p>
+                    <p v-if="problem" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ problem }}</p>
+                </div>
+            </div>
+
+            <div class="border-t border-stone-200 px-4 py-3 dark:border-stone-800">
+                <MessageComposer
+                    class="mx-auto max-w-3xl"
+                    :model="model"
+                    :limits="uploadLimits"
+                    :busy="isLive || detachedTurn !== null"
+                    :stopping="turn.phase === 'stopping'"
+                    :submit="send"
+                    @stop="stopActive"
+                />
+            </div>
+        </main>
+    </div>
 </template>
