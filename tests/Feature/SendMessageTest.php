@@ -8,6 +8,7 @@ use App\Models\Provider;
 use App\Models\ProviderModel;
 use App\Models\Upload;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Ai\Models\Conversation;
@@ -89,6 +90,33 @@ class SendMessageTest extends TestCase
                 ['user', 'Nama saya Budi'], ['assistant', 'Salam kenal'], ['user', 'Siapa nama saya?'],
             ]);
         $this->assertSame(['model-a', 'model-b'], ConversationMessage::query()->where('role', 'assistant')->orderBy('id')->get()->pluck('meta.model')->all());
+    }
+
+    public function test_model_diberi_tahu_namanya_sendiri_setelah_diganti(): void
+    {
+        $this->fakeOpenAiCompatible(['Saya model-a.']);
+        $pertama = ProviderModel::factory()->create(['model' => 'model-a']);
+        $kedua = ProviderModel::factory()->create(['model' => 'model-b']);
+
+        $events = $this->events($this->postJson('/turns', ['model_id' => $pertama->id, 'text' => 'Kamu model apa?']));
+        $this->events($this->postJson('/turns', [
+            'model_id' => $kedua->id, 'text' => 'Kamu model apa?', 'conversation_id' => $events[0]['conversation_id'],
+        ]));
+
+        // Tanpa ini, model kedua meniru nama model pertama yang terbaca di riwayat.
+        Http::assertSent(fn (Request $request) => $request['model'] === 'model-b'
+            && str_contains($request['messages'][0]['content'], 'Kamu sedang dijalankan oleh model model-b.')
+            && ! str_contains($request['messages'][0]['content'], 'model-a'));
+    }
+
+    public function test_model_diberi_tahu_tanggal_menurut_zona_waktu_aplikasi(): void
+    {
+        $this->fakeOpenAiCompatible();
+        $this->travelTo(Carbon::parse('2026-12-24 23:14:00', 'UTC')->setTimezone(config('app.timezone')));
+
+        $this->events($this->postJson('/turns', ['model_id' => ProviderModel::factory()->create()->id, 'text' => 'Tanggal berapa?']));
+
+        Http::assertSent(fn (Request $request) => str_contains($request['messages'][0]['content'], 'Tanggal hari ini: 2026-12-25.'));
     }
 
     public function test_teks_dokumen_disisipkan_untuk_model_tetapi_tidak_di_riwayat(): void

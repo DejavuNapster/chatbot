@@ -33,7 +33,7 @@ class SendMessage
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
 
-            $stream = (new ChatAgent($turn->model->supports_images))
+            $stream = (new ChatAgent($turn->model->model, $turn->model->supports_images))
                 ->continue($turn->conversationId, as: $turn->user)
                 ->stream(
                     $turn->text,
