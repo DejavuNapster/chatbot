@@ -56,6 +56,22 @@ class SendMessageTest extends TestCase
         ChatAgent::assertPromptedTimes(1);
     }
 
+    public function test_halaman_terus_menerima_tanda_selama_model_berpikir(): void
+    {
+        $this->fakeOpenAiCompatible(['Jakarta'], thoughts: ['Ibu kota', ' Indonesia', ' adalah']);
+        $model = ProviderModel::factory()->create();
+
+        $events = $this->events($this->postJson('/turns', ['model_id' => $model->id, 'text' => 'Ibu kota Indonesia?']));
+
+        // Tanpa tanda berulang, nginx memutus aliran setelah 60 detik tanpa data.
+        $this->assertSame([
+            ['type' => 'thinking'], ['type' => 'thinking'], ['type' => 'thinking'],
+            ['type' => 'text', 'delta' => 'Jakarta'],
+            ['type' => 'done'],
+        ], array_slice($events, 1));
+        $this->assertSame('Jakarta', ConversationMessage::query()->where('role', 'assistant')->sole()->content);
+    }
+
     public function test_model_lain_mengetahui_isi_obrolan_sebelumnya(): void
     {
         $this->fakeOpenAiCompatible(['Salam', ' kenal']);

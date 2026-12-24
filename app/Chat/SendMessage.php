@@ -29,7 +29,6 @@ class SendMessage
         $turnId = $this->turns->start($turn);
         $provider = $turn->model->provider;
         $partial = '';
-        $thinking = false;
 
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
@@ -57,9 +56,8 @@ class SendMessage
                     $partial .= $event->delta;
 
                     yield ['type' => 'text', 'delta' => $event->delta];
-                } elseif ($event instanceof ReasoningDelta && ! $thinking) {
-                    $thinking = true;
-
+                } elseif ($event instanceof ReasoningDelta) {
+                    // Dikirim setiap kali, karena nginx memutus aliran yang diam selama 60 detik.
                     yield ['type' => 'thinking'];
                 }
             }

@@ -44,13 +44,19 @@ trait RunsTurns
      * Tirukan server OpenAI-compatible yang mengirim jawaban sepotong demi sepotong.
      *
      * @param  list<string>  $parts
+     * @param  list<string>  $thoughts
      */
-    protected function fakeOpenAiCompatible(array $parts = ['Halo', ' juga']): void
+    protected function fakeOpenAiCompatible(array $parts = ['Halo', ' juga'], array $thoughts = []): void
     {
-        $chunks = array_map(fn (string $part): string => 'data: '.json_encode([
+        $deltas = [
+            ...array_map(fn (string $thought): array => ['reasoning_content' => $thought], $thoughts),
+            ...array_map(fn (string $part): array => ['content' => $part], $parts),
+        ];
+
+        $chunks = array_map(fn (array $delta): string => 'data: '.json_encode([
             'id' => 'chatcmpl-1', 'object' => 'chat.completion.chunk', 'model' => 'model-lokal',
-            'choices' => [['index' => 0, 'delta' => ['content' => $part], 'finish_reason' => null]],
-        ]), $parts);
+            'choices' => [['index' => 0, 'delta' => $delta, 'finish_reason' => null]],
+        ]), $deltas);
 
         $chunks[] = 'data: '.json_encode([
             'id' => 'chatcmpl-1', 'object' => 'chat.completion.chunk', 'model' => 'model-lokal',
