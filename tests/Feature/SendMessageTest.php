@@ -1,0 +1,127 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Ai\ChatAgent;
+use App\Ai\ProviderDriver;
+use App\Models\Provider;
+use App\Models\ProviderModel;
+use App\Models\Upload;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia;
+use Laravel\Ai\Models\Conversation;
+use Laravel\Ai\Models\ConversationMessage;
+use Tests\Concerns\RunsTurns;
+use Tests\TestCase;
+
+class SendMessageTest extends TestCase
+{
+    use RunsTurns;
+
+    public function test_pesan_pertama_membuat_percakapan_dan_jawaban_dikirim_bertahap(): void
+    {
+        ChatAgent::fake(['Halo, ada yang bisa dibantu?']);
+        $model = ProviderModel::factory()->create(['model' => 'qwen']);
+
+        $events = $this->events($this->postJson('/turns', ['model_id' => $model->id, 'text' => 'Selamat pagi']));
+
+        $conversation = Conversation::query()->sole();
+        $this->assertSame('Selamat pagi', $conversation->title);
+        $this->assertSame('started', $events[0]['type']);
+        $this->assertSame($conversation->id, $events[0]['conversation_id']);
+        $this->assertGreaterThan(1, collect($events)->where('type', 'text')->count());
+        $this->assertSame('Halo, ada yang bisa dibantu?', collect($events)->where('type', 'text')->pluck('delta')->join(''));
+        $this->assertSame(['type' => 'done'], end($events));
+
+        $this->get("/c/{$conversation->id}")->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Chat', false)
+            ->has('messages', 2)
+            ->where('messages.0.text', 'Selamat pagi')
+            ->where('messages.1.text', 'Halo, ada yang bisa dibantu?')
+            ->where('messages.1.model', 'qwen')
+            ->where('messages.1.status', 'completed')
+            ->where('activeTurn', null)
+            ->where('selectedModelId', $model->id));
+    }
+
+    public function test_judul_dipotong_60_karakter_tanpa_memanggil_ai(): void
+    {
+        ChatAgent::fake(['Baik.']);
+        $model = ProviderModel::factory()->create();
+
+        $this->events($this->postJson('/turns', ['model_id' => $model->id, 'text' => str_repeat('a', 80)]));
+
+        $this->assertSame(str_repeat('a', 60).'…', Conversation::query()->sole()->title);
+        ChatAgent::assertPromptedTimes(1);
+    }
+
+    public function test_model_lain_mengetahui_isi_obrolan_sebelumnya(): void
+    {
+        $this->fakeOpenAiCompatible(['Salam', ' kenal']);
+        $pertama = ProviderModel::factory()->create(['model' => 'model-a']);
+        $kedua = ProviderModel::factory()->create(['model' => 'model-b']);
+
+        $events = $this->events($this->postJson('/turns', ['model_id' => $pertama->id, 'text' => 'Nama saya Budi']));
+        $this->events($this->postJson('/turns', [
+            'model_id' => $kedua->id, 'text' => 'Siapa nama saya?', 'conversation_id' => $events[0]['conversation_id'],
+        ]));
+
+        Http::assertSent(fn (Request $request) => $request['model'] === 'model-b'
+            && $request->url() === 'http://localhost:1234/v1/chat/completions'
+            && collect($request['messages'])->where('role', '!=', 'system')->map(fn ($message) => [$message['role'], $message['content']])->values()->all() === [
+                ['user', 'Nama saya Budi'], ['assistant', 'Salam kenal'], ['user', 'Siapa nama saya?'],
+            ]);
+        $this->assertSame(['model-a', 'model-b'], ConversationMessage::query()->where('role', 'assistant')->orderBy('id')->get()->pluck('meta.model')->all());
+    }
+
+    public function test_teks_dokumen_disisipkan_untuk_model_tetapi_tidak_di_riwayat(): void
+    {
+        $this->fakeOpenAiCompatible();
+        $model = ProviderModel::factory()->create();
+        $upload = Upload::factory()->create(['original_name' => 'gardu.txt', 'extracted_text' => 'Trafo 3 perlu dicek.']);
+
+        $this->events($this->postJson('/turns', ['model_id' => $model->id, 'text' => 'Ringkas', 'upload_ids' => [$upload->id]]));
+
+        Http::assertSent(fn (Request $request) => collect($request['messages'])->last()['content']
+            === "[Dokumen: gardu.txt]\nTrafo 3 perlu dicek.\n[Akhir dokumen]\n\nRingkas");
+
+        $conversation = Conversation::query()->sole();
+        $this->assertSame($conversation->id, $upload->refresh()->conversation_id);
+        $this->get("/c/{$conversation->id}")->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('messages.0.text', 'Ringkas')
+            ->where('messages.0.attachments.0.name', 'gardu.txt'));
+    }
+
+    public function test_openai_tidak_diminta_menyimpan_jawaban(): void
+    {
+        Http::fake(['api.openai.com/*' => Http::response('', 500)]);
+        $model = ProviderModel::factory()->for(Provider::factory()->cloud(ProviderDriver::OpenAi))->create();
+
+        $this->events($this->postJson('/turns', ['model_id' => $model->id, 'text' => 'Halo']));
+
+        Http::assertSent(fn (Request $request) => $request['store'] === false);
+    }
+
+    public function test_gambar_ditolak_kalau_model_tidak_mendukung(): void
+    {
+        $model = ProviderModel::factory()->create();
+        $gambar = Upload::factory()->image()->create();
+
+        $this->postJson('/turns', ['model_id' => $model->id, 'text' => 'Apa ini?', 'upload_ids' => [$gambar->id]])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Model ini tidak bisa membaca gambar. Pilih model lain atau hapus gambarnya.');
+
+        $this->assertDatabaseEmpty('agent_conversations');
+    }
+
+    public function test_model_nonaktif_dan_lampiran_yang_sudah_terpakai_ditolak(): void
+    {
+        $nonaktif = ProviderModel::factory()->create(['is_enabled' => false]);
+        $aktif = ProviderModel::factory()->create();
+        $terpakai = Upload::factory()->create(['conversation_id' => 'percakapan-lain']);
+
+        $this->postJson('/turns', ['model_id' => $nonaktif->id, 'text' => 'Halo'])->assertJsonValidationErrors('model_id');
+        $this->postJson('/turns', ['model_id' => $aktif->id, 'text' => 'Halo', 'upload_ids' => [$terpakai->id]])->assertJsonValidationErrors('upload_ids');
+    }
+}

@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\ProviderModel;
+use App\Models\Upload;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
+
+class SendMessageRequest extends FormRequest
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'conversation_id' => ['nullable', 'string', 'exists:agent_conversations,id'],
+            'model_id' => ['required', 'integer'],
+            'text' => ['required', 'string'],
+            'upload_ids' => ['array', 'max:'.config('chat.uploads.max_per_message')],
+            'upload_ids.*' => ['uuid', 'distinct'],
+        ];
+    }
+
+    /**
+     * @return array<int, callable>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                if ($this->chosenModel() === null) {
+                    $validator->errors()->add('model_id', 'Model ini tidak tersedia. Pilih model lain.');
+                } elseif ($this->chosenUploads()->count() !== count($this->input('upload_ids', []))) {
+                    $validator->errors()->add('upload_ids', 'Ada lampiran yang sudah tidak tersedia. Unggah ulang filenya.');
+                } elseif (! $this->chosenModel()->supports_images && $this->chosenUploads()->contains(fn (Upload $upload) => $upload->isImage())) {
+                    $validator->errors()->add('model_id', 'Model ini tidak bisa membaca gambar. Pilih model lain atau hapus gambarnya.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'conversation_id.exists' => 'Percakapan ini sudah tidak ada.',
+            'model_id.required' => 'Pilih model terlebih dahulu.',
+            'text.required' => 'Tulis pesan terlebih dahulu.',
+            'upload_ids.max' => 'Maksimal :max file per pesan.',
+        ];
+    }
+
+    public function chosenModel(): ?ProviderModel
+    {
+        return once(fn () => ProviderModel::usable()->with('provider')->find($this->integer('model_id')));
+    }
+
+    /**
+     * @return Collection<int, Upload>
+     */
+    public function chosenUploads(): Collection
+    {
+        return once(fn () => Upload::query()
+            ->whereKey($this->input('upload_ids', []))
+            ->whereNull('conversation_id')
+            ->orderBy('id')
+            ->get());
+    }
+}

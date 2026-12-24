@@ -1,12 +1,18 @@
 <?php
 
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ProviderModelController;
+use App\Http\Controllers\TurnController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('Chat'))->name('chat.index');
+Route::get('/', [ChatController::class, 'index'])->name('chat.index');
+Route::get('/c/{conversation}', [ChatController::class, 'show'])->name('chat.show');
+
+Route::post('/turns', [TurnController::class, 'store'])->name('turns.store');
+Route::post('/c/{conversation}/retry', [TurnController::class, 'retry'])->name('turns.retry');
+Route::post('/turns/{turn}/stop', [TurnController::class, 'stop'])->whereUuid('turn')->name('turns.stop');
 
 Route::post('/uploads', [UploadController::class, 'store'])->name('uploads.store');
 Route::get('/uploads/{upload}', [UploadController::class, 'show'])->name('uploads.show');
