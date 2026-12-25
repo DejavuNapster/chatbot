@@ -116,7 +116,7 @@ Perintah diuraikan oleh pembaca bahasa PowerShell sendiri, tanpa dijalankan. Per
 | Menutup program atau mematikan PC | `Stop-Process`, `taskkill`, `shutdown` |
 | Memakai internet: bisa mengunduh, memasang, atau mengirim data | `Invoke-WebRequest`, `winget`, `npm`, `Net.WebClient` |
 | Mengubah pengaturan Windows | `Set-ItemProperty` pada registry, `reg`, `schtasks`, `setx` |
-| Sebagian isinya tersamar atau baru diketahui saat berjalan | `Invoke-Expression`, `-EncodedCommand`, `cmd /c`, perintah dari variabel |
+| Sebagian isinya tidak bisa diperiksa aplikasi | `Invoke-Expression`, `-EncodedCommand`, `cmd /c`, perintah dari variabel |
 | Menyebut file kunci atau data aplikasi ini | `.env`, `id_rsa`, folder aplikasi chatbot |
 
 Nama singkat seperti `rm` dan `iwr` dikenali sebagai perintah aslinya. Tanda risiko membantu pengguna dan **bukan pengaman**: perintah tanpa tanda tetap bisa berbahaya, dan kartu mengatakan itu.
@@ -150,7 +150,7 @@ Aturan:
 ### Merapikan hasil
 
 - Kode warna, tanda kendali, dan animasi kemajuan dibuang.
-- Kartu menyimpan maksimal 30.000 huruf, model menerima maksimal 8.000 huruf, dan riwayat memuat maksimal 2.000 huruf. Yang dipotong selalu bagian tengah, dengan keterangan jumlahnya.
+- Kartu menyimpan maksimal 30.000 huruf, model menerima maksimal 8.000 huruf, dan riwayat memuat maksimal 2.000 huruf. Yang dipotong selalu bagian tengah, dengan keterangan bahwa ada yang dipotong.
 
 ## 7. Privasi dan pengaman
 
@@ -214,3 +214,16 @@ Model online sungguhan diuji oleh pengguna dengan API key sendiri.
 6. Perintah tidak bisa melihat isi `.env` lewat lingkungan prosesnya.
 7. Alat tidak tersedia sampai pengguna menyalakannya.
 8. Semua tes otomatis lulus.
+
+## 12. Penyesuaian setelah prototipe
+
+Keputusan pengguna di bagian 2 tidak berubah. Yang disesuaikan:
+
+| Bagian | Semula | Sekarang | Alasan |
+|---|---|---|---|
+| Pesan kesalahan database | Belum diatur | Tidak memuat nilai yang disimpan | Pesan bawaan Laravel menulis hasil perintah dan isi obrolan ke log saat database gagal |
+| Huruf tersembunyi | Ditandai di perintah | Ditandai juga di tujuan, folder, dan hasil | Hasil diperiksa pengguna sebelum dikirim, jadi isinya pun tidak boleh menyamar |
+| Keterangan hasil yang dipotong | Menyebut jumlahnya | Hanya menyebut bahwa ada yang dipotong | Jumlahnya berbeda untuk kartu, model, dan riwayat |
+| Tanda untuk isi tersamar | "Tersamar atau baru diketahui saat berjalan" | "Tidak bisa diperiksa aplikasi, misalnya karena menjalankan program atau skrip lain" | Lebih mudah dipahami, dan juga berlaku untuk program biasa seperti `python` |
+| Kode keluar di kartu | Selalu tampil | Hanya kalau bukan 0 | Angka 0 tidak berarti apa-apa bagi pengguna |
+| Keterangan alat untuk model | Hanya aturan pemakaian | Ditambah anjuran memakai cmdlet | Model memilih program lama yang hasilnya kurang tepat |
