@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Http;
@@ -18,5 +19,8 @@ abstract class TestCase extends BaseTestCase
 
         // Tes tidak boleh menghubungi penyedia AI sungguhan.
         Http::preventStrayRequests();
+
+        // Hampir semua halaman memerlukan login. Tes untuk tamu keluar dulu dengan Auth::logout().
+        $this->actingAs(User::owner());
     }
 }
