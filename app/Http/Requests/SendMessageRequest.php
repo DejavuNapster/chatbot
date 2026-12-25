@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\ProviderModel;
 use App\Models\Upload;
+use App\Skills\SkillCall;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -41,6 +42,8 @@ class SendMessageRequest extends FormRequest
                     $validator->errors()->add('upload_ids', 'Ada lampiran yang sudah tidak tersedia. Unggah ulang filenya.');
                 } elseif (! $this->chosenModel()->supports_images && $this->chosenUploads()->contains(fn (Upload $upload) => $upload->isImage())) {
                     $validator->errors()->add('model_id', 'Model ini tidak bisa membaca gambar. Pilih model lain atau hapus gambarnya.');
+                } elseif ($problem = SkillCall::problemFor($this->string('text')->toString(), $this->chosenModel())) {
+                    $validator->errors()->add('text', $problem);
                 }
             },
         ];

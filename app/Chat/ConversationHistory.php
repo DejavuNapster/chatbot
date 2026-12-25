@@ -5,7 +5,10 @@ namespace App\Chat;
 use App\Files\PlanReport;
 use App\Models\Command;
 use App\Models\FilePlan;
+use App\Models\Skill;
+use App\Models\SkillDraft;
 use App\Pc\CommandReport;
+use App\Skills\SkillCall;
 use Illuminate\Support\Collection;
 use Laravel\Ai\Contracts\ConversationStore;
 use Laravel\Ai\Files\File;
@@ -21,7 +24,7 @@ use Laravel\Ai\Responses\Data\ToolResult;
  * Menyusun riwayat percakapan untuk model. Hasil alat yang membaca tidak ikut, supaya kutipan dan isi file
  * dari model lokal tidak terkirim saat pengguna berganti ke model online.
  *
- * Rencana file dan perintah ikut sebagai panggilan alat yang sebenarnya. Tanpa itu, model meniru jawaban lamanya
+ * Rencana file, perintah, dan jurus ikut sebagai panggilan alat yang sebenarnya. Tanpa itu, model meniru jawaban lamanya
  * dan mengaku sudah memindahkan file tanpa mengajukan apa pun.
  */
 class ConversationHistory
@@ -34,26 +37,29 @@ class ConversationHistory
     public function __construct(private readonly ConversationStore $store) {}
 
     /**
-     * @param  bool  $canChangeFiles  salah kalau model ini tidak menerima alat perubahan. Sebagian provider menolak riwayatnya
-     * @param  bool  $canRunCommands  sama, untuk alat perintah
+     * @param  list<string>  $tools  nama alat yang diterima model ini. Sebagian provider menolak riwayat yang memuat alat lain
      * @param  bool  $isResuming  benar kalau jawaban terakhir dijeda dan sekarang dilanjutkan
      * @return list<Message>
      */
-    public function messages(string $conversationId, int $limit, bool $isLocal, bool $canChangeFiles = false, bool $canRunCommands = false, bool $isResuming = false): array
+    public function messages(string $conversationId, int $limit, bool $isLocal, array $tools = [], bool $isResuming = false): array
     {
         $rows = $this->rows($conversationId, $limit);
         // Jawaban yang dilanjutkan membutuhkan panggilan alatnya sendiri. Modelnya selalu sama dengan yang menjeda.
         $unfinished = $isResuming ? $this->store->getLatestConversationMessages($conversationId, 1) : [];
         $rows = $isResuming ? $rows->slice(0, -1) : $rows;
+        $skills = $this->skills($rows, $isLocal);
+        $canUseSkills = in_array('pakai_jurus', $tools, true);
         $proposals = collect([
-            ...$canChangeFiles ? FilePlan::query()->whereIn('message_id', $rows->pluck('id'))->with('items')->orderBy('id')->get() : [],
-            ...$canRunCommands ? Command::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
+            ...in_array('ajukan_perubahan', $tools, true) ? FilePlan::query()->whereIn('message_id', $rows->pluck('id'))->with('items')->orderBy('id')->get() : [],
+            ...in_array('jalankan_perintah', $tools, true) ? Command::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
+            ...in_array('ajukan_jurus', $tools, true) ? SkillDraft::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
         ])->sortBy('created_at')->groupBy('message_id');
 
         return [
-            ...$rows->flatMap(fn (ConversationMessage $row): array => $row->role === 'user'
-                ? [$this->question($row)]
-                : $this->answer($row, $isLocal, $proposals->get($row->id, collect()))),
+            ...$rows->flatMap(fn (ConversationMessage $row, int $index): array => $row->role === 'user'
+                // Tanpa alatnya, langkah jurus ditulis di bawah pesan yang memanggilnya.
+                ? [$this->question($row, $isLocal, $canUseSkills ? collect() : $skills->get($rows->get($index + 1)?->id, collect()))]
+                : $this->answer($row, $isLocal, collect($canUseSkills ? $skills->get($row->id) : [])->concat($proposals->get($row->id, [])))),
             ...$unfinished,
         ];
     }
@@ -69,16 +75,41 @@ class ConversationHistory
             ->reverse()->values();
     }
 
-    private function question(ConversationMessage $row): UserMessage
+    /**
+     * Jurus yang dipakai, menurut jawabannya. Langkahnya hanya ikut di pemakaian terakhir, dan selalu isinya yang terbaru.
+     *
+     * @param  Collection<int, ConversationMessage>  $rows
+     * @return Collection<string, Collection<int, Skill>>
+     */
+    private function skills(Collection $rows, bool $isLocal): Collection
     {
-        return new UserMessage((string) $row->content, collect($row->attachments ?? [])->map(File::fromArray(...))->filter()->values());
+        $lastUses = [];
+
+        foreach ($rows as $row) {
+            foreach ($row->meta['skills'] ?? [] as $skill) {
+                $lastUses[$skill['id']] = $row->id;
+            }
+        }
+
+        return Skill::visibleTo($isLocal)->findMany(array_keys($lastUses))->groupBy(fn (Skill $skill): string => $lastUses[$skill->id]);
     }
 
     /**
-     * @param  Collection<int, FilePlan|Command>  $proposals
+     * @param  Collection<int, Skill>  $skills
+     */
+    private function question(ConversationMessage $row, bool $isLocal, Collection $skills): UserMessage
+    {
+        $text = $isLocal ? (string) $row->content : SkillCall::hideLocal((string) $row->content);
+        $steps = $skills->map(fn (Skill $skill): string => "({$skill->instructions()})");
+
+        return new UserMessage(implode("\n\n", [$text, ...$steps]), collect($row->attachments ?? [])->map(File::fromArray(...))->filter()->values());
+    }
+
+    /**
+     * @param  Collection<int, Skill|SkillDraft|FilePlan|Command>  $calls
      * @return list<Message>
      */
-    private function answer(ConversationMessage $row, bool $isLocal, Collection $proposals): array
+    private function answer(ConversationMessage $row, bool $isLocal, Collection $calls): array
     {
         if (! $isLocal && ($row->meta['secret'] ?? false)) {
             return [new AssistantMessage(self::WITHHELD)];
@@ -86,11 +117,11 @@ class ConversationHistory
 
         $text = (string) $row->content;
 
-        if ($proposals->isEmpty()) {
+        if ($calls->isEmpty()) {
             return $text === '' ? [] : [new AssistantMessage($text)];
         }
 
-        $results = $proposals->map($this->result(...))->values();
+        $results = $calls->map($this->result(...))->values();
 
         return [
             new AssistantMessage('', $results->map(fn (ToolResult $result): ToolCall => new ToolCall($result->id, $result->name, $result->arguments))),
@@ -101,17 +132,27 @@ class ConversationHistory
     }
 
     /** Nomornya dibuat sendiri, karena bentuk nomor dari satu provider bisa ditolak provider lain. */
-    private function result(FilePlan|Command $proposal): ToolResult
+    private function result(Skill|SkillDraft|FilePlan|Command $call): ToolResult
     {
-        $arguments = array_map(
+        return match (true) {
+            $call instanceof Skill => new ToolResult("jurus-{$call->id}", 'pakai_jurus', ['nama' => $call->name], $call->instructions()),
+            $call instanceof SkillDraft => new ToolResult("draf-{$call->id}", 'ajukan_jurus', ['nama' => $call->name, 'kapan_dipakai' => $call->when_to_use, 'langkah' => $call->steps], $call->report()),
+            $call instanceof Command => new ToolResult("perintah-{$call->id}", 'jalankan_perintah', $this->shortened($call->arguments), CommandReport::for($call, (int) config('chat.commands.output_in_history'))),
+            default => new ToolResult("rencana-{$call->id}", $call->tool, $this->shortened($call->arguments), PlanReport::for($call)),
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     */
+    private function shortened(array $arguments): array
+    {
+        return array_map(
             fn (mixed $value): mixed => is_string($value) && mb_strlen($value) > self::MAX_ARGUMENT_LENGTH
                 ? mb_substr($value, 0, self::MAX_ARGUMENT_LENGTH).' [dipotong di riwayat ini]'
                 : $value,
-            $proposal->arguments,
+            $arguments,
         );
-
-        return $proposal instanceof Command
-            ? new ToolResult("perintah-{$proposal->id}", 'jalankan_perintah', $arguments, CommandReport::for($proposal, (int) config('chat.commands.output_in_history')))
-            : new ToolResult("rencana-{$proposal->id}", $proposal->tool, $arguments, PlanReport::for($proposal));
     }
 }

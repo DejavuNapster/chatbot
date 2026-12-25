@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Chat;
+
+use App\Files\TurnFiles;
+use App\Memory\TurnMemory;
+use App\Models\Command;
+use App\Models\Upload;
+use App\Pc\CommandStatus;
+use App\Pc\TurnCommands;
+use App\Skills\TurnSkills;
+use Laravel\Ai\Models\ConversationMessage;
+
+/**
+ * Semua yang boleh dipakai dan sudah dilakukan model selama satu giliran.
+ */
+final readonly class TurnContext
+{
+    private function __construct(
+        public bool $isLocal,
+        public TurnMemory $memory,
+        public TurnFiles $files,
+        public TurnCommands $commands,
+        public TurnSkills $skills,
+    ) {}
+
+    public static function for(PendingTurn $turn): self
+    {
+        $files = TurnFiles::for($turn);
+
+        return new self(
+            $turn->model->provider->is_local,
+            TurnMemory::for($turn, $files),
+            $files,
+            TurnCommands::for($turn, $files),
+            TurnSkills::for($turn, $files),
+        );
+    }
+
+    /**
+     * Bahan dari luar yang sudah dibaca model di percakapan ini. Isinya bisa memuat kalimat yang menyuruh model.
+     *
+     * @return list<string>
+     */
+    public function materials(): array
+    {
+        $conversationId = $this->files->conversationId;
+        $answers = ConversationMessage::query()->where('conversation_id', $conversationId)->where('role', 'assistant')->orderBy('id')->pluck('meta');
+        $files = [...$answers->flatMap(fn (array $meta): array => $meta['files'] ?? []), ...$this->files->meta()['files']];
+
+        $materials = array_values(array_unique([
+            ...$files,
+            ...Upload::query()->where('conversation_id', $conversationId)->orderBy('created_at')->pluck('original_name'),
+            ...Command::query()->where('conversation_id', $conversationId)->whereIn('status', CommandStatus::ended())->exists() ? ['hasil perintah'] : [],
+            ...$this->memory->sources() !== [] || $answers->contains(fn (array $meta): bool => ($meta['sources'] ?? []) !== []) ? ['percakapan lama'] : [],
+        ]));
+
+        return $materials === [] && $this->files->wasUsed() ? ['daftar file atau kondisi PC'] : $materials;
+    }
+
+    /**
+     * @return array{local: bool, sources: list<string>, files: list<string>, used_files: bool, secret: bool, skills: list<array{id: int, name: string}>}
+     */
+    public function meta(): array
+    {
+        return [
+            // Menentukan apakah percakapan ini boleh ditemukan model online nanti.
+            'local' => $this->isLocal,
+            'sources' => $this->memory->sources(),
+            ...$this->files->meta(),
+            ...$this->skills->meta(),
+        ];
+    }
+}

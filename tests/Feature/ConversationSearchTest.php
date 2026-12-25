@@ -28,6 +28,7 @@ class ConversationSearchTest extends TestCase
             'date' => '12 Desember 2026',
             'question' => 'Pompa air untuk sumur 9 meter?',
             'answer' => 'Saya sarankan Tirtajaya TJ-250.',
+            'secret' => false,
         ]], $this->search('merek pompa air'));
         $this->assertSame([$pompa], array_column($this->search('tirtajaya'), 'conversation_id'));
     }

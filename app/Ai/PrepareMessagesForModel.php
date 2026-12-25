@@ -23,7 +23,10 @@ class PrepareMessagesForModel
 
     private const UNANSWERED = '(Pesan ini tidak sempat dijawab karena dihentikan atau gagal.)';
 
-    public function __construct(private readonly bool $supportsImages) {}
+    /**
+     * @param  string  $reminder  catatan yang ditaruh di bawah pesan terakhir pengguna, karena di petunjuk utama sering diabaikan
+     */
+    public function __construct(private readonly bool $supportsImages, private readonly string $reminder = '') {}
 
     public function handle(PendingStep $step, Closure $next): mixed
     {
@@ -64,7 +67,19 @@ class PrepareMessagesForModel
             $prepared[] = $this->inline($message, $texts);
         }
 
-        return $prepared;
+        return $this->reminder === '' ? $prepared : $this->withReminder($prepared);
+    }
+
+    /**
+     * @param  list<Message>  $messages
+     * @return list<Message>
+     */
+    private function withReminder(array $messages): array
+    {
+        $last = array_find_key(array_reverse($messages, preserve_keys: true), fn (Message $message): bool => $message instanceof UserMessage);
+        $messages[$last] = new UserMessage($messages[$last]->content."\n\n(Catatan aplikasi: {$this->reminder})", $messages[$last]->attachments);
+
+        return $messages;
     }
 
     /**

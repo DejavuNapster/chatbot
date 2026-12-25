@@ -6,6 +6,7 @@ use App\Models\Command;
 use App\Models\FilePlan;
 use App\Models\MemoryChange;
 use App\Models\ProviderModel;
+use App\Models\SkillDraft;
 use App\Models\Upload;
 use Illuminate\Database\Eloquent\Collection;
 use Laravel\Ai\Enums\MessageStatus;
@@ -26,6 +27,7 @@ class ConversationPresenter
         $changes = MemoryChange::query()->where('conversation_id', $conversation->id)->with('memory')->orderBy('id')->get()->groupBy('message_id');
         $plans = FilePlan::query()->where('conversation_id', $conversation->id)->with('items')->orderBy('id')->get()->groupBy('message_id');
         $commands = Command::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
+        $drafts = SkillDraft::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
         $sources = $this->sources($messages);
         $last = $messages->last();
 
@@ -56,7 +58,10 @@ class ConversationPresenter
                         ...$command->summary(),
                         'awaits_sharing' => $message->is($last) && $message->status === MessageStatus::Paused && $command->awaitsSharing(),
                     ])->all(),
+                'skill_drafts' => $drafts->get($message->id, collect())
+                    ->map(fn (SkillDraft $draft): array => $draft->summary())->all(),
                 'files' => $message->meta['files'] ?? [],
+                'skills' => array_column($message->meta['skills'] ?? [], 'name'),
                 'sources' => collect($message->meta['sources'] ?? [])
                     ->map(fn (string $id): ?array => $sources->get($id)?->only(['id', 'title']))
                     ->filter()->values()->all(),

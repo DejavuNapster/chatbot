@@ -10,6 +10,8 @@ use App\Http\Controllers\MemoryController;
 use App\Http\Controllers\PcAccessController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ProviderModelController;
+use App\Http\Controllers\SkillController;
+use App\Http\Controllers\SkillDraftController;
 use App\Http\Controllers\TurnController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +35,14 @@ Route::patch('/memories/{memory}', [MemoryController::class, 'update'])->name('m
 Route::delete('/memories/{memory}', [MemoryController::class, 'destroy'])->name('memories.destroy');
 Route::post('/memory-changes/{change}/accept', [MemoryChangeController::class, 'accept'])->name('memory-changes.accept');
 Route::post('/memory-changes/{change}/cancel', [MemoryChangeController::class, 'cancel'])->name('memory-changes.cancel');
+
+Route::get('/skills', [SkillController::class, 'index'])->name('skills');
+Route::post('/skills', [SkillController::class, 'store'])->name('skills.store');
+Route::patch('/skills/{skill}', [SkillController::class, 'update'])->name('skills.update');
+Route::delete('/skills/{skill}', [SkillController::class, 'destroy'])->name('skills.destroy');
+
+Route::post('/skill-drafts/{draft}/save', [SkillDraftController::class, 'save'])->name('skill-drafts.save');
+Route::post('/skill-drafts/{draft}/discard', [SkillDraftController::class, 'discard'])->name('skill-drafts.discard');
 
 Route::post('/file-plans/{plan}/run', [FilePlanController::class, 'run'])->name('file-plans.run');
 Route::post('/file-plans/{plan}/decline', [FilePlanController::class, 'decline'])->name('file-plans.decline');

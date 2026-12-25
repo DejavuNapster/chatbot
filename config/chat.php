@@ -25,6 +25,15 @@ return [
         'max_changes_per_turn' => 10,
     ],
 
+    // Batas jurus, dalam huruf. Nama dan kapan dipakainya ikut di setiap permintaan ke model.
+    'skills' => [
+        'max_count' => 40,
+        'max_name_length' => 50,
+        'max_when_length' => 200,
+        'max_steps_length' => 4_000,
+        'max_drafts_per_turn' => 3,
+    ],
+
     // Batas saat model bekerja dengan file di PC ini.
     'files' => [
         'max_entries' => 200,

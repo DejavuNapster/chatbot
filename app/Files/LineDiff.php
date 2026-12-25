@@ -20,9 +20,10 @@ class LineDiff
     private const MAX_COMPARISONS = 1_000_000;
 
     /**
+     * @param  int  $maxLineLength  baris yang lebih panjang dipotong
      * @return list<Row>
      */
-    public static function between(string $before, string $after): array
+    public static function between(string $before, string $after, int $maxLineLength = self::MAX_LINE_LENGTH): array
     {
         $old = $before === '' ? [] : explode("\n", $before);
         $new = $after === '' ? [] : explode("\n", $after);
@@ -37,7 +38,7 @@ class LineDiff
             ...self::rows('same', $end === 0 ? [] : array_slice($old, -$end)),
         ];
 
-        return self::shortened($rows);
+        return self::shortened($rows, $maxLineLength);
     }
 
     /**
@@ -84,7 +85,7 @@ class LineDiff
      * @param  list<Row>  $rows
      * @return list<Row>
      */
-    private static function shortened(array $rows): array
+    private static function shortened(array $rows, int $maxLineLength): array
     {
         $near = [];
 
@@ -109,7 +110,7 @@ class LineDiff
                 $hidden = 0;
             }
 
-            $short[] = [...$row, 'text' => mb_strimwidth($row['text'], 0, self::MAX_LINE_LENGTH, '…')];
+            $short[] = [...$row, 'text' => mb_strimwidth($row['text'], 0, $maxLineLength, '…')];
         }
 
         return $hidden > 0 ? [...$short, self::gap($hidden)] : $short;
