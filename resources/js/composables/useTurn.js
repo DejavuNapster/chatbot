@@ -6,7 +6,7 @@ import { post, RequestFailed } from '../lib/http';
 /** Bagian halaman yang berubah setelah satu giliran selesai. */
 export const TURN_PROPS = ['conversations', 'conversation', 'messages', 'activeTurn'];
 
-const idle = () => ({ phase: 'idle', id: null, question: '', attachments: [], model: '', activity: '', answer: '', replaces: 0 });
+const idle = () => ({ phase: 'idle', id: null, question: '', attachments: [], model: '', activity: '', answer: '', replaces: 0, resumes: false });
 
 /**
  * Menjalankan satu giliran obrolan dari sisi browser.
