@@ -2,15 +2,20 @@
 
 namespace Tests\Concerns;
 
+use App\Ai\ProviderDriver;
 use App\Chat\PendingTurn;
 use App\Chat\TurnRecorder;
+use App\Models\Provider;
 use App\Models\ProviderModel;
 use App\Models\Upload;
 use App\Models\User;
 use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Ai\Models\ConversationMessage;
 
 trait RunsTurns
 {
@@ -30,9 +35,53 @@ trait RunsTurns
     }
 
     /**
+     * @param  array<string, mixed>  $extra
+     * @return list<array<string, mixed>>
+     */
+    protected function send(string $text, array $extra = [], ?ProviderModel $model = null): array
+    {
+        $model ??= ProviderModel::query()->first() ?? ProviderModel::factory()->create();
+
+        return $this->events($this->postJson('/turns', ['model_id' => $model->id, 'text' => $text, ...$extra]));
+    }
+
+    protected function onlineModel(): ProviderModel
+    {
+        $provider = Provider::factory()->cloud(ProviderDriver::OpenAiCompatible)->create(['url' => 'https://openrouter.ai/api/v1']);
+
+        return ProviderModel::factory()->for($provider)->create();
+    }
+
+    /**
+     * @return Collection<int, Request>
+     */
+    protected function sent(): Collection
+    {
+        return Http::recorded()->map(fn (array $pair): Request => $pair[0]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function sentInstructions(): array
+    {
+        return $this->sent()->map(fn (Request $request): string => $request['messages'][0]['content'])->all();
+    }
+
+    /**
+     * Balasan alat yang diterima model di permintaan terakhir.
+     *
+     * @return list<string>
+     */
+    protected function toolReplies(): array
+    {
+        return collect($this->sent()->last()['messages'])->where('role', 'tool')->pluck('content')->values()->all();
+    }
+
+    /**
      * @param  list<Upload>  $uploads
      */
-    protected function pendingTurn(string $text = 'Halo', ?ProviderModel $model = null, ?string $conversationId = null, array $uploads = []): PendingTurn
+    protected function pendingTurn(string $text = 'Halo', ?ProviderModel $model = null, ?string $conversationId = null, array $uploads = [], ?ConversationMessage $resumes = null): PendingTurn
     {
         $user = User::query()->first() ?? User::factory()->create();
 
@@ -42,6 +91,7 @@ trait RunsTurns
             $text,
             collect($uploads),
             $model ?? ProviderModel::factory()->create(),
+            $resumes,
         );
     }
 

@@ -25,4 +25,15 @@ return [
         'max_changes_per_turn' => 10,
     ],
 
+    // Batas saat model bekerja dengan file di PC ini.
+    'files' => [
+        'max_entries' => 200,
+        'max_matches' => 30,
+        'search_seconds' => 15,
+        // Model lokal biasanya hanya memuat sekitar 32.000 token, jadi file panjang dibaca bertahap.
+        'characters_per_part' => 12_000,
+        'max_plan_items' => 500,
+        'backup_days' => 30,
+    ],
+
 ];

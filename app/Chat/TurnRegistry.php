@@ -21,7 +21,8 @@ class TurnRegistry
 
         $this->cache->put($this->activeKey($turn->conversationId), [
             'turn_id' => $turnId,
-            'text' => $turn->text,
+            // Kosong kalau melanjutkan jawaban, karena pertanyaannya sudah tersimpan.
+            'text' => $turn->resumes === null ? $turn->text : null,
             'model' => $turn->model->displayName(),
             'attachments' => $turn->uploads->map->summary()->values()->all(),
         ], self::LIFETIME_SECONDS);
@@ -49,7 +50,7 @@ class TurnRegistry
     }
 
     /**
-     * @return array{turn_id: string, text: string, model: string, attachments: array<int, array<string, mixed>>}|null
+     * @return array{turn_id: string, text: ?string, model: string, attachments: array<int, array<string, mixed>>}|null
      */
     public function active(string $conversationId): ?array
     {

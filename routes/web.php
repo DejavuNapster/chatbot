@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\FilePlanController;
+use App\Http\Controllers\FolderController;
 use App\Http\Controllers\MemoryChangeController;
 use App\Http\Controllers\MemoryController;
+use App\Http\Controllers\PcAccessController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ProviderModelController;
 use App\Http\Controllers\TurnController;
@@ -16,6 +19,7 @@ Route::delete('/c/{conversation}', [ChatController::class, 'destroy'])->name('ch
 
 Route::post('/turns', [TurnController::class, 'store'])->name('turns.store');
 Route::post('/c/{conversation}/retry', [TurnController::class, 'retry'])->name('turns.retry');
+Route::post('/c/{conversation}/resume', [TurnController::class, 'resume'])->name('turns.resume');
 Route::post('/turns/{turn}/stop', [TurnController::class, 'stop'])->whereUuid('turn')->name('turns.stop');
 
 Route::post('/uploads', [UploadController::class, 'store'])->name('uploads.store');
@@ -28,6 +32,10 @@ Route::delete('/memories/{memory}', [MemoryController::class, 'destroy'])->name(
 Route::post('/memory-changes/{change}/accept', [MemoryChangeController::class, 'accept'])->name('memory-changes.accept');
 Route::post('/memory-changes/{change}/cancel', [MemoryChangeController::class, 'cancel'])->name('memory-changes.cancel');
 
+Route::post('/file-plans/{plan}/run', [FilePlanController::class, 'run'])->name('file-plans.run');
+Route::post('/file-plans/{plan}/decline', [FilePlanController::class, 'decline'])->name('file-plans.decline');
+Route::post('/file-plans/{plan}/undo', [FilePlanController::class, 'undo'])->name('file-plans.undo');
+
 Route::prefix('settings')->group(function () {
     Route::get('/', [ProviderController::class, 'index'])->name('settings');
     Route::post('/providers', [ProviderController::class, 'store'])->name('providers.store');
@@ -38,4 +46,9 @@ Route::prefix('settings')->group(function () {
     Route::post('/providers/{provider}/models', [ProviderModelController::class, 'store'])->name('models.store');
     Route::patch('/models/{model}', [ProviderModelController::class, 'update'])->name('models.update');
     Route::delete('/models/{model}', [ProviderModelController::class, 'destroy'])->name('models.destroy');
+    Route::get('/folders/browse', [FolderController::class, 'browse'])->name('folders.browse');
+    Route::post('/folders', [FolderController::class, 'store'])->name('folders.store');
+    Route::patch('/folders/{folder}', [FolderController::class, 'update'])->name('folders.update');
+    Route::delete('/folders/{folder}', [FolderController::class, 'destroy'])->name('folders.destroy');
+    Route::put('/pc-access', [PcAccessController::class, 'update'])->name('pc-access.update');
 });

@@ -1,12 +1,15 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import ComputerAccess from '../Components/ComputerAccess.vue';
 import ProviderCard from '../Components/ProviderCard.vue';
 import ProviderForm from '../Components/ProviderForm.vue';
 
 const props = defineProps({
     providers: { type: Array, required: true },
     drivers: { type: Array, required: true },
+    folders: { type: Array, required: true },
+    pcAccess: { type: String, required: true },
 });
 
 const page = usePage();
@@ -18,7 +21,7 @@ const isAdding = ref(props.providers.length === 0);
         <Head title="Pengaturan" />
 
         <header class="flex flex-wrap items-center gap-3">
-            <h1 class="flex-1 text-xl font-semibold whitespace-nowrap">Pengaturan provider</h1>
+            <h1 class="flex-1 text-xl font-semibold whitespace-nowrap">Pengaturan</h1>
             <button v-if="!isAdding" type="button" class="button button-primary" @click="isAdding = true">Tambah provider</button>
             <Link href="/" class="button">Kembali ke obrolan</Link>
         </header>
@@ -37,5 +40,7 @@ const isAdding = ref(props.providers.length === 0);
         <ProviderCard v-for="provider in providers" :key="provider.id" :provider="provider" :drivers="drivers" />
 
         <p class="text-sm text-stone-500">Pesan dan file dikirim ke penyedia model yang Anda pilih. Hanya model lokal yang membuat data tetap berada di PC ini.</p>
+
+        <ComputerAccess :folders="folders" :pc-access="pcAccess" />
     </main>
 </template>

@@ -3,6 +3,7 @@
 namespace App\Memory;
 
 use App\Chat\PendingTurn;
+use App\Files\TurnFiles;
 use App\Models\Memory;
 use App\Models\Upload;
 use Illuminate\Database\Eloquent\Collection;
@@ -14,24 +15,26 @@ class TurnMemory
 {
     private int $changes = 0;
 
-    /** @var list<string> */
-    private array $sources = [];
-
+    /**
+     * @param  list<string>  $sources
+     */
     public function __construct(
         public readonly string $conversationId,
         public readonly bool $isLocal,
-        public readonly bool $canUseTools,
+        private readonly TurnFiles $files,
         private readonly bool $hasAttachments,
+        private array $sources = [],
     ) {}
 
-    public static function for(PendingTurn $turn): self
+    public static function for(PendingTurn $turn, TurnFiles $files): self
     {
         return new self(
             $turn->conversationId,
             $turn->model->provider->is_local,
-            $turn->model->canUseTools(),
+            $files,
             // Lampiran dari giliran sebelumnya juga masih terbaca oleh model.
             Upload::query()->where('conversation_id', $turn->conversationId)->exists(),
+            $turn->resumes?->meta['sources'] ?? [],
         );
     }
 
@@ -44,12 +47,12 @@ class TurnMemory
     }
 
     /**
-     * Isi dokumen dan percakapan lama bisa berisi kalimat yang menyuruh model mengubah ingatan.
+     * Isi dokumen, file, dan percakapan lama bisa berisi kalimat yang menyuruh model mengubah ingatan.
      * Model terbukti menurutinya, jadi setelah membacanya setiap perubahan harus disetujui pengguna.
      */
     public function needsConfirmation(): bool
     {
-        return $this->hasAttachments || $this->sources !== [];
+        return $this->hasAttachments || $this->sources !== [] || $this->files->wasUsed();
     }
 
     /**

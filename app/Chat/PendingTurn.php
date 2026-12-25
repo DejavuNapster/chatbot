@@ -7,11 +7,13 @@ use App\Models\Upload;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Laravel\Ai\Files\File;
+use Laravel\Ai\Models\ConversationMessage;
 
 final readonly class PendingTurn
 {
     /**
      * @param  Collection<int, Upload>  $uploads
+     * @param  ?ConversationMessage  $resumes  jawaban yang dijeda dan sekarang dilanjutkan. Teks dan lampirannya kosong
      */
     public function __construct(
         public User $user,
@@ -19,6 +21,7 @@ final readonly class PendingTurn
         public string $text,
         public Collection $uploads,
         public ProviderModel $model,
+        public ?ConversationMessage $resumes = null,
     ) {}
 
     /**

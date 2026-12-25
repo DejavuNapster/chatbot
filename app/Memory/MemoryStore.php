@@ -2,6 +2,7 @@
 
 namespace App\Memory;
 
+use App\Files\TurnFiles;
 use App\Models\Memory;
 use App\Models\MemoryChange;
 use Illuminate\Database\Eloquent\Builder;
@@ -116,7 +117,11 @@ class MemoryStore
 
             $before = $memory?->text;
             $memory ??= new Memory(['conversation_id' => $change->conversation_id]);
-            $memory->fill(['text' => $change->text])->save();
+            $memory->fill([
+                'text' => $change->text,
+                // Fakta dari folder khusus lokal tidak boleh keluar lewat ingatan.
+                'local_only' => $memory->local_only || TurnFiles::hasSecretsIn($change->conversation_id),
+            ])->save();
 
             $change->update(['status' => MemoryChangeStatus::Applied, 'memory_id' => $memory->id, 'before' => $before]);
             $change->setRelation('memory', $memory);

@@ -39,6 +39,10 @@ class ConversationSearch
         foreach ($this->matches($words, $except, $isLocal) as $message) {
             [$question, $answer] = $this->turn($message);
 
+            if (! $isLocal && ($answer?->meta['secret'] ?? false)) {
+                $answer = null;
+            }
+
             // Pertanyaan dan jawabannya bisa sama-sama cocok, tetapi cukup dikutip sekali.
             $excerpts[$question?->id ?? $message->id] ??= [
                 'conversation_id' => $message->conversation_id,
@@ -64,7 +68,10 @@ class ConversationSearch
 
         return ConversationMessage::query()
             ->where('conversation_id', '!=', $except)
-            ->when(! $isLocal, fn (Builder $query) => $query->whereExists($this->answeredOnlineLater(...)))
+            ->when(! $isLocal, fn (Builder $query) => $query
+                ->whereExists($this->answeredOnlineLater(...))
+                // Jawaban dari folder khusus lokal ditahan juga di riwayat, jadi belum pernah terkirim.
+                ->where(fn (Builder $query) => $query->whereNull('meta->secret')->orWhere('meta->secret', false)))
             ->whereRaw("({$score}) >= ?", [...$patterns, (int) ceil(count($words) / 2)])
             ->orderByRaw("({$score}) desc", $patterns)
             ->orderByDesc('id')
@@ -81,7 +88,7 @@ class ConversationSearch
             ->whereColumn('sent.conversation_id', 'agent_conversation_messages.conversation_id')
             ->whereColumn('sent.id', '>=', 'agent_conversation_messages.id')
             ->where('sent.role', 'assistant')
-            ->where('sent.status', MessageStatus::Completed->value)
+            ->whereIn('sent.status', [MessageStatus::Completed->value, MessageStatus::Paused->value])
             ->where('sent.meta->local', false);
     }
 

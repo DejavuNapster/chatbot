@@ -28,18 +28,33 @@ const isLive = computed(() => turn.phase !== 'idle');
 
 // Giliran yang masih berjalan di server, tetapi tidak sedang ditampilkan oleh halaman ini.
 const detachedTurn = computed(() => (isLive.value ? null : props.activeTurn));
+const isBusy = computed(() => isLive.value || detachedTurn.value !== null);
+
+// Rencana tetap berjalan di server walaupun halaman yang menjalankannya sudah ditutup.
+const hasRunningPlan = computed(() => props.messages.some(({ plans }) => plans?.some(({ status }) => status === 'running')));
 const poll = usePoll(2000, { only: TURN_PROPS }, { autoStart: false });
 
-watch(detachedTurn, (active) => (active ? poll.start() : poll.stop()), { immediate: true });
+watch(
+    () => detachedTurn.value !== null || (!isLive.value && hasRunningPlan.value),
+    (isWaiting) => (isWaiting ? poll.start() : poll.stop()),
+    { immediate: true },
+);
 
 const shown = computed(() => {
     const saved = turn.replaces ? props.messages.slice(0, -turn.replaces) : props.messages;
+
+    if (turn.resumes) {
+        // Lanjutannya tersimpan di jawaban yang sama, jadi langsung ditulis di sana.
+        const paused = saved.at(-1);
+
+        return [...saved.slice(0, -1), { ...paused, text: [paused.text, turn.answer].filter(Boolean).join('\n\n') }];
+    }
 
     if (isLive.value) {
         return [...saved, { id: 'pertanyaan', role: 'user', text: turn.question, attachments: turn.attachments }];
     }
 
-    return detachedTurn.value
+    return detachedTurn.value && detachedTurn.value.text !== null
         ? [...saved, { id: 'pertanyaan', role: 'user', text: detachedTurn.value.text, attachments: detachedTurn.value.attachments }]
         : saved;
 });
@@ -49,7 +64,7 @@ const status = computed(() => {
         return 'Masih menjawab…';
     }
 
-    return { waiting: 'Menunggu model…', thinking: 'Sedang berpikir…', stopping: 'Menghentikan…' }[turn.phase] ?? '';
+    return { waiting: 'Menunggu model…', thinking: turn.activity || 'Sedang berpikir…', stopping: 'Menghentikan…' }[turn.phase] ?? '';
 });
 
 function send({ text, uploads }) {
@@ -71,6 +86,18 @@ async function retry() {
             { model_id: modelId.value },
             { question: question.text, attachments: question.attachments, model: model.value?.name ?? '', replaces: 2 },
         )) ?? '';
+}
+
+async function resume() {
+    problem.value = (await run(`/c/${props.conversation.id}/resume`, {}, { resumes: true })) ?? '';
+}
+
+async function onPlanDecided() {
+    await refresh();
+
+    if (!isBusy.value && props.messages.at(-1)?.can_resume) {
+        await resume();
+    }
 }
 
 async function stopActive() {
@@ -169,14 +196,19 @@ watch(
                     <p v-else-if="shown.length === 0" class="py-20 text-center text-lg text-stone-500">Apa yang ingin Anda kerjakan?</p>
 
                     <MessageItem
-                        v-for="(message, index) in shown"
+                        v-for="message in shown"
                         :key="message.id"
                         :message="message"
-                        :can-retry="!isLive && index === shown.length - 1 && model !== null"
+                        :can-retry="!isBusy && message.can_retry && model !== null"
+                        :can-resume="!isBusy && message.can_resume"
+                        :busy="isBusy"
                         @retry="retry"
+                        @resume="resume"
+                        @plan-decided="onPlanDecided"
+                        @plan-undone="refresh"
                     />
 
-                    <MessageItem v-if="turn.answer" :message="{ role: 'assistant', text: turn.answer, model: turn.model, status: 'answering' }" />
+                    <MessageItem v-if="turn.answer && !turn.resumes" :message="{ role: 'assistant', text: turn.answer, model: turn.model, status: 'answering' }" />
                     <p v-if="status" class="animate-pulse text-sm text-stone-500" role="status">{{ status }}</p>
                     <p v-if="problem" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ problem }}</p>
                 </div>
@@ -187,7 +219,7 @@ watch(
                     class="mx-auto max-w-3xl"
                     :model="model"
                     :limits="uploadLimits"
-                    :busy="isLive || detachedTurn !== null"
+                    :busy="isBusy"
                     :stopping="turn.phase === 'stopping'"
                     :submit="send"
                     @stop="stopActive"

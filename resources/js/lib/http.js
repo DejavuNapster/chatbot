@@ -7,23 +7,32 @@ function xsrfToken() {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
-export async function post(url, body, signal) {
+export async function get(url) {
+    return (await send(url, { headers: { Accept: 'application/json' } })).json();
+}
+
+export function post(url, body, signal) {
     const isForm = body instanceof FormData;
+
+    return send(url, {
+        method: 'POST',
+        signal,
+        headers: {
+            Accept: 'application/json, text/event-stream',
+            'X-XSRF-TOKEN': xsrfToken(),
+            ...(isForm ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: isForm ? body : JSON.stringify(body ?? {}),
+    });
+}
+
+async function send(url, options) {
     let response;
 
     try {
-        response = await fetch(url, {
-            method: 'POST',
-            signal,
-            headers: {
-                Accept: 'application/json, text/event-stream',
-                'X-XSRF-TOKEN': xsrfToken(),
-                ...(isForm ? {} : { 'Content-Type': 'application/json' }),
-            },
-            body: isForm ? body : JSON.stringify(body ?? {}),
-        });
+        response = await fetch(url, options);
     } catch (error) {
-        if (signal?.aborted) {
+        if (options.signal?.aborted) {
             throw error;
         }
 
