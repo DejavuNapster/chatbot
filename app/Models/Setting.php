@@ -17,6 +17,8 @@ class Setting extends Model
 
     private const COMMAND_ACCESS = 'command_access';
 
+    private const CHECKED_ANTIGRAVITY = 'checked_antigravity';
+
     protected $primaryKey = 'key';
 
     protected $keyType = 'string';
@@ -44,6 +46,17 @@ class Setting extends Model
     public static function setCommandAccess(PcAccess $access): void
     {
         self::query()->updateOrCreate(['key' => self::COMMAND_ACCESS], ['value' => $access->value]);
+    }
+
+    /** Versi Antigravity yang terakhir terbukti hanya memakai alat dan petunjuk aplikasi ini. */
+    public static function checkedAntigravity(): ?string
+    {
+        return self::query()->find(self::CHECKED_ANTIGRAVITY)?->value;
+    }
+
+    public static function setCheckedAntigravity(string $version): void
+    {
+        self::query()->updateOrCreate(['key' => self::CHECKED_ANTIGRAVITY], ['value' => $version]);
     }
 
     private static function access(string $key): ?PcAccess

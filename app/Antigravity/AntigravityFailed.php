@@ -31,6 +31,11 @@ class AntigravityFailed extends ProgramFailed
         return new self(new TranslatedError('Gemini mencoba memakai alat di luar aplikasi ini, jadi jawabannya dihentikan. Coba lagi.'), "Alat: {$tool}");
     }
 
+    public static function notIsolated(string $version, string $detail): self
+    {
+        return new self(new TranslatedError("Antigravity versi {$version} memuat alat atau petunjuk di luar aplikasi ini, jadi belum dipakai."), $detail);
+    }
+
     public static function modelMissing(string $model, string $detail): self
     {
         return new self(new TranslatedError("Model {$model} tidak tersedia di langganan Anda. Ambil ulang daftar model di Pengaturan.", needsSettings: true), $detail);

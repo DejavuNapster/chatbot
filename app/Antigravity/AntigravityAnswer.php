@@ -55,6 +55,7 @@ class AntigravityAnswer implements ProgramAnswer
     public function getIterator(): Generator
     {
         try {
+            yield from $this->program->ensureIsolated();
             yield from $this->run();
         } catch (AntigravityFailed $exception) {
             // Bentuk kesalahan saat jatah habis tidak didokumentasikan, jadi sisa jatahnya ditanyakan langsung.

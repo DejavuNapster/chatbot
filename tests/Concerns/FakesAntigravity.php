@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use App\Ai\ProviderDriver;
 use App\Models\Provider;
 use App\Models\ProviderModel;
+use App\Models\Setting;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -18,8 +19,9 @@ trait FakesAntigravity
 
     /**
      * @param  array<string, mixed>  $script  lihat tests/Fixtures/agy-tiruan.php
+     * @param  bool  $isChecked  benar kalau versi ini sudah pernah diperiksa
      */
-    protected function fakeAntigravity(array $script = []): void
+    protected function fakeAntigravity(array $script = [], bool $isChecked = true): void
     {
         $this->antigravityFolder = sys_get_temp_dir().DIRECTORY_SEPARATOR.'agy-tiruan-'.Str::random(8);
         File::ensureDirectoryExists($this->antigravityFolder.'/data/brain');
@@ -39,6 +41,10 @@ trait FakesAntigravity
             'chat.antigravity.folder' => $this->antigravityFolder.DIRECTORY_SEPARATOR.'app',
             'chat.antigravity.data_folder' => $this->antigravityFolder.DIRECTORY_SEPARATOR.'data',
         ]);
+
+        if ($isChecked) {
+            Setting::setCheckedAntigravity('1.6.4');
+        }
     }
 
     protected function geminiModel(): ProviderModel

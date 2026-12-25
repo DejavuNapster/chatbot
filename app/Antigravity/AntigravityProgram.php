@@ -2,9 +2,12 @@
 
 namespace App\Antigravity;
 
+use App\Models\Setting;
 use App\Pc\ChildEnvironment;
 use App\Programs\AccountProgram;
 use App\Programs\ProgramTools;
+use App\Programs\Waiting;
+use Generator;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Process\PendingProcess;
@@ -120,15 +123,33 @@ class AntigravityProgram implements AccountProgram
     }
 
     /**
-     * Nyalakan Antigravity dengan agen khusus aplikasi ini.
+     * Antigravity memperbarui dirinya sendiri, jadi setiap versi diperiksa sekali sebelum menerima pesan pengguna.
+     *
+     * @return Generator<int, Waiting>
      */
-    public function open(string $instructions, ProgramTools $tools = new ProgramTools([])): AntigravityProcess
+    public function ensureIsolated(): Generator
+    {
+        $version = trim($this->run(['--version'])->output());
+
+        if ($version === '' || Setting::checkedAntigravity() !== $version) {
+            yield from (new AntigravityCheck($this, $version))->run();
+
+            Setting::setCheckedAntigravity($version);
+        }
+    }
+
+    /**
+     * Nyalakan Antigravity dengan agen khusus aplikasi ini.
+     *
+     * @param  string  $workspace  nama folder kerja sesinya, di dalam folder aplikasi ini
+     */
+    public function open(string $instructions, ProgramTools $tools = new ProgramTools([]), string $workspace = 'kerja'): AntigravityProcess
     {
         $command = $this->command() ?? throw AntigravityFailed::notInstalled();
         $sessions = $this->sessions();
         $lease = $sessions->join();
         $turnFolder = $sessions->turnFolder();
-        $workspace = $this->folder('kerja');
+        $workspace = $this->folder($workspace);
         $input = new InputStream;
 
         try {

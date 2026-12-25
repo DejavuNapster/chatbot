@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Chat\SendMessage;
 use App\Models\Command;
+use App\Models\Setting;
 use App\Models\Upload;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
@@ -220,6 +221,49 @@ class AntigravityTurnTest extends TestCase
 
         $this->assertSame([$milikPengguna], array_map(basename(...), File::glob($this->antigravityFolder.'/data/brain/*')));
         $this->assertSame([], [...File::glob($this->antigravityFolder.'/app/sesi-*'), ...File::glob($this->antigravityFolder.'/app/jawaban-*')]);
+    }
+
+    public function test_versi_baru_diperiksa_sekali_sebelum_menerima_pesan(): void
+    {
+        $this->fakeAntigravity(['giliran' => [['Tidak ada.'], ['Halo'], ['Hai']]], isChecked: false);
+        $model = $this->geminiModel();
+
+        $this->assertSame('done', last($this->send('Rahasia saya', model: $model))['type']);
+        $this->send('Lagi', model: $model);
+
+        $this->assertSame('1.6.4', Setting::checkedAntigravity());
+        $this->assertSame(['gemini-a-low', 'gemini-a-high', 'gemini-a-high'], $this->antigravityReceived('model')->all());
+        $this->assertStringNotContainsString('Rahasia', json_encode($this->antigravityReceived('pesan')[0]));
+        $this->assertSame([], $this->antigravityReceived('sesi')[0]['mcpServers']);
+        $this->assertAntigravityCleanedUp();
+    }
+
+    /**
+     * @param  array<string, mixed>  $script
+     */
+    #[DataProvider('leaks')]
+    public function test_versi_yang_memuat_hal_lain_tidak_menerima_pesan(array $script): void
+    {
+        $this->fakeAntigravity(['giliran' => [[['Tidak ada.']]], ...$script], isChecked: false);
+
+        $events = $this->send('Rahasia saya', model: $this->geminiModel());
+
+        $this->assertSame('Antigravity versi 1.6.4 memuat alat atau petunjuk di luar aplikasi ini, jadi belum dipakai.', last($events)['message']);
+        $this->assertCount(1, $this->antigravityReceived('pesan'));
+        $this->assertNull(Setting::checkedAntigravity());
+        $this->assertAntigravityCleanedUp();
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function leaks(): array
+    {
+        return [
+            'aturan lain' => [['bocor' => true]],
+            'alat lain' => [['giliran' => [[[['alatLain' => 'read_file']], 'Tidak ada.']]]],
+            'petunjuk bawaan' => [['token' => 14_000]],
+        ];
     }
 
     /**
