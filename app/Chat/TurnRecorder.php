@@ -4,7 +4,8 @@ namespace App\Chat;
 
 use App\Ai\ChatAgent;
 use App\Ai\TranslatedError;
-use App\Models\ProviderModel;
+use App\Memory\MemoryStore;
+use App\Memory\TurnMemory;
 use App\Models\Upload;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -22,7 +23,7 @@ use Laravel\Ai\Models\ConversationMessage;
  */
 class TurnRecorder
 {
-    public function __construct(private readonly ConversationStore $store) {}
+    public function __construct(private readonly ConversationStore $store, private readonly MemoryStore $memories) {}
 
     public function openConversation(User $user, string $firstMessage): string
     {
@@ -33,32 +34,54 @@ class TurnRecorder
         );
     }
 
+    public function lastMessageId(string $conversationId): ?string
+    {
+        return ConversationMessage::query()->where('conversation_id', $conversationId)->max('id');
+    }
+
     /**
-     * SDK mencatat nama model yang dilaporkan server, yang bisa berbeda dari model yang dipilih pengguna.
+     * Jawabannya sudah disimpan SDK. Yang ditambahkan di sini adalah hal yang tidak diketahui SDK.
      */
-    public function rememberChosenModel(?string $messageId, ProviderModel $model): void
+    public function recordCompleted(PendingTurn $turn, ?string $messageId, TurnMemory $memory): void
     {
         $answer = ConversationMessage::query()->find($messageId);
 
-        $answer?->update(['meta' => [...$answer->meta, 'model' => $model->model, 'local' => $model->provider->is_local]]);
+        if ($answer === null) {
+            return;
+        }
+
+        DB::transaction(function () use ($turn, $answer, $memory): void {
+            $answer->update(['meta' => [...$answer->meta, ...$this->meta($turn, $memory)]]);
+            $this->memories->attach($turn->conversationId, $answer->id);
+        });
     }
 
-    public function recordStopped(PendingTurn $turn, string $partial): void
+    public function recordStopped(PendingTurn $turn, string $partial, TurnMemory $memory): void
     {
-        DB::transaction(function () use ($turn, $partial): void {
+        DB::transaction(function () use ($turn, $partial, $memory): void {
             $this->storeUserMessage($turn);
 
-            if ($partial !== '') {
-                $this->storeAnswer($turn, $partial, MessageStatus::Completed, ['stopped' => true]);
+            // Jawaban kosong tetap disimpan kalau ingatan sudah berubah, supaya keterangannya bisa tampil.
+            if ($partial !== '' || $this->memories->hasUnattached($turn->conversationId)) {
+                $this->storeAnswer($turn, $partial, MessageStatus::Completed, $memory, ['stopped' => true]);
             }
         });
     }
 
-    public function recordFailed(PendingTurn $turn, string $partial, TranslatedError $error): void
+    /**
+     * @param  ?string  $lastMessageId  pesan terakhir sebelum giliran ini dimulai
+     */
+    public function recordFailed(PendingTurn $turn, string $partial, TranslatedError $error, TurnMemory $memory, ?string $lastMessageId): void
     {
-        DB::transaction(function () use ($turn, $partial, $error): void {
+        DB::transaction(function () use ($turn, $partial, $error, $memory, $lastMessageId): void {
+            // Kalau alat sempat berjalan, SDK sudah menyimpan giliran gagal ini dengan caranya sendiri.
+            ConversationMessage::query()
+                ->where('conversation_id', $turn->conversationId)
+                ->where('id', '>', (string) $lastMessageId)
+                ->delete();
+
             $this->storeUserMessage($turn);
-            $this->storeAnswer($turn, $partial, MessageStatus::Failed, [
+            $this->storeAnswer($turn, $partial, MessageStatus::Failed, $memory, [
                 'error' => $error->message,
                 'needs_settings' => $error->needsSettings,
             ]);
@@ -85,6 +108,7 @@ class TurnRecorder
             ->sortBy(fn (Upload $upload) => array_search($upload->path, $paths, true))->values();
 
         ConversationMessage::query()->whereKey([$answer->id, $question->id])->delete();
+        $this->memories->detach($answer->id);
 
         return ['text' => (string) $question->content, 'uploads' => $uploads];
     }
@@ -103,9 +127,9 @@ class TurnRecorder
     /**
      * @param  array<string, mixed>  $meta
      */
-    private function storeAnswer(PendingTurn $turn, string $text, MessageStatus $status, array $meta): void
+    private function storeAnswer(PendingTurn $turn, string $text, MessageStatus $status, TurnMemory $memory, array $meta): void
     {
-        ConversationMessage::query()->create([
+        $answer = ConversationMessage::query()->create([
             'id' => (string) Str::uuid7(),
             'conversation_id' => $turn->conversationId,
             'participant_type' => Conversation::participantType($turn->user),
@@ -117,15 +141,26 @@ class TurnRecorder
             // SDK menyusun riwayat dari `steps`, bukan dari `content`.
             'steps' => [['content' => $text, 'tool_calls' => [], 'reasoning' => '', 'replay_blocks' => [], 'provider_tool_calls' => []]],
             'usage' => [],
-            'meta' => [
-                'provider' => $turn->model->provider->sdkName(),
-                'model' => $turn->model->model,
-                'local' => $turn->model->provider->is_local,
-                ...$meta,
-            ],
+            'meta' => ['provider' => $turn->model->provider->sdkName(), ...$this->meta($turn, $memory), ...$meta],
             'status' => $status,
         ]);
 
+        $this->memories->attach($turn->conversationId, $answer->id);
+
         Conversation::query()->whereKey($turn->conversationId)->update(['updated_at' => now()]);
+    }
+
+    /**
+     * @return array{model: string, local: bool, sources: list<string>}
+     */
+    private function meta(PendingTurn $turn, TurnMemory $memory): array
+    {
+        return [
+            // SDK mencatat nama yang dilaporkan server, yang bisa berbeda dari model yang dipilih pengguna.
+            'model' => $turn->model->model,
+            // Menentukan apakah percakapan ini boleh ditemukan model online nanti.
+            'local' => $memory->isLocal,
+            'sources' => $memory->sources(),
+        ];
     }
 }

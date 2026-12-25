@@ -4,6 +4,7 @@ namespace App\Memory;
 
 use App\Models\Memory;
 use App\Models\MemoryChange;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -42,6 +43,18 @@ class MemoryStore
     }
 
     /**
+     * Fakta ini sudah pernah diusulkan, ditolak, atau dibatalkan pengguna di percakapan yang sama.
+     */
+    public function wasOffered(string $conversationId, string $text): bool
+    {
+        return MemoryChange::query()
+            ->where('conversation_id', $conversationId)
+            ->whereIn('status', [MemoryChangeStatus::Proposed, MemoryChangeStatus::Cancelled])
+            ->pluck('text')
+            ->contains(fn (?string $offered): bool => $offered !== null && $this->normalized($offered) === $this->normalized($text));
+    }
+
+    /**
      * Simpan fakta baru, atau ganti ingatan lama.
      *
      * @param  bool  $confirm  benar kalau pengguna harus menyetujuinya dulu
@@ -66,15 +79,17 @@ class MemoryStore
         return $change;
     }
 
+    /**
+     * Usulan yang sama dan belum dijawab dipindahkan ke jawaban terbaru, bukan digandakan.
+     */
     public function proposeForgetting(string $conversationId, Memory $memory): MemoryChange
     {
-        return MemoryChange::query()->create([
+        return MemoryChange::query()->updateOrCreate([
             'conversation_id' => $conversationId,
             'memory_id' => $memory->id,
             'action' => MemoryAction::Forget,
             'status' => MemoryChangeStatus::Proposed,
-            'before' => $memory->text,
-        ]);
+        ], ['before' => $memory->text, 'message_id' => null]);
     }
 
     public function accept(MemoryChange $change): void
@@ -132,11 +147,37 @@ class MemoryStore
         return true;
     }
 
+    /** Ada perubahan yang belum punya jawaban untuk menampilkannya. */
+    public function hasUnattached(string $conversationId): bool
+    {
+        return $this->unattached($conversationId)->exists();
+    }
+
+    /** Tampilkan perubahan dari giliran ini di bawah jawabannya. */
+    public function attach(string $conversationId, string $messageId): void
+    {
+        $this->unattached($conversationId)->update(['message_id' => $messageId]);
+    }
+
+    /** Jawaban yang gagal akan diganti, jadi keterangannya menunggu jawaban berikutnya. */
+    public function detach(string $messageId): void
+    {
+        MemoryChange::query()->where('message_id', $messageId)->update(['message_id' => null]);
+    }
+
     /** Percakapannya dihapus: keterangannya ikut hilang, ingatannya tetap ada tanpa tautan asal. */
     public function releaseConversation(string $conversationId): void
     {
         MemoryChange::query()->where('conversation_id', $conversationId)->delete();
         Memory::query()->where('conversation_id', $conversationId)->update(['conversation_id' => null]);
+    }
+
+    /**
+     * @return Builder<MemoryChange>
+     */
+    private function unattached(string $conversationId): Builder
+    {
+        return MemoryChange::query()->where('conversation_id', $conversationId)->whereNull('message_id');
     }
 
     private function normalized(string $text): string

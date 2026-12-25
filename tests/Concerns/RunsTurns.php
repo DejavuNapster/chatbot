@@ -7,11 +7,16 @@ use App\Chat\TurnRecorder;
 use App\Models\ProviderModel;
 use App\Models\Upload;
 use App\Models\User;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
 trait RunsTurns
 {
+    /** @var array<string, list<mixed>> langkah tiruan yang belum dipakai, menurut alamat server */
+    private array $steps = [];
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -53,18 +58,61 @@ trait RunsTurns
             ...array_map(fn (string $part): array => ['content' => $part], $parts),
         ];
 
-        $chunks = array_map(fn (array $delta): string => 'data: '.json_encode([
-            'id' => 'chatcmpl-1', 'object' => 'chat.completion.chunk', 'model' => 'model-lokal',
-            'choices' => [['index' => 0, 'delta' => $delta, 'finish_reason' => null]],
-        ]), $deltas);
-
-        $chunks[] = 'data: '.json_encode([
-            'id' => 'chatcmpl-1', 'object' => 'chat.completion.chunk', 'model' => 'model-lokal',
-            'choices' => [['index' => 0, 'delta' => (object) [], 'finish_reason' => 'stop']],
-        ]);
-        $chunks[] = 'data: [DONE]';
-
         // Dibuat lewat closure karena isi jawaban tiruan hanya bisa dibaca sekali.
-        Http::fake(['localhost:1234/*' => fn () => Http::response(implode("\n\n", $chunks)."\n\n", 200, ['Content-Type' => 'text/event-stream'])]);
+        Http::fake(['localhost:1234/*' => fn () => $this->streamed($deltas, 'stop')]);
+    }
+
+    /**
+     * Tirukan model yang memakai alat. Setiap unsur adalah satu langkah: teks jawaban, atau daftar yang berisi
+     * panggilan alat dan boleh diawali teks. Kalau langkahnya habis, server menjawab dengan kesalahan.
+     *
+     * @param  list<string|list<string|array{string, array<string, mixed>}>>  $steps
+     */
+    protected function fakeSteps(array $steps, string $url = 'localhost:1234/*'): void
+    {
+        $isNew = ! isset($this->steps[$url]);
+        $this->steps[$url] = [...$this->steps[$url] ?? [], ...$steps];
+
+        if ($isNew) {
+            Http::fake([$url => fn () => $this->nextStep($url)]);
+        }
+    }
+
+    private function nextStep(string $url): PromiseInterface
+    {
+        $step = array_shift($this->steps[$url]);
+
+        if ($step === null) {
+            return Http::response('', 500);
+        }
+
+        $deltas = array_map(fn (string $text): array => ['content' => $text], array_values(array_filter((array) $step, is_string(...))));
+        $calls = is_array($step) ? array_values(array_filter($step, is_array(...))) : [];
+
+        foreach ($calls as $index => [$name, $arguments]) {
+            $deltas[] = ['tool_calls' => [[
+                'index' => $index, 'id' => (string) Str::uuid(), 'type' => 'function',
+                'function' => ['name' => $name, 'arguments' => json_encode($arguments)],
+            ]]];
+        }
+
+        return $this->streamed($deltas, $calls === [] ? 'stop' : 'tool_calls');
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $deltas
+     */
+    private function streamed(array $deltas, string $finishReason): PromiseInterface
+    {
+        $chunk = fn (array|object $delta, ?string $finish = null): string => 'data: '.json_encode([
+            'id' => 'chatcmpl-1', 'object' => 'chat.completion.chunk', 'model' => 'model-lokal',
+            'choices' => [['index' => 0, 'delta' => $delta, 'finish_reason' => $finish]],
+        ]);
+
+        return Http::response(
+            implode("\n\n", [...array_map($chunk, $deltas), $chunk((object) [], $finishReason), 'data: [DONE]'])."\n\n",
+            200,
+            ['Content-Type' => 'text/event-stream'],
+        );
     }
 }

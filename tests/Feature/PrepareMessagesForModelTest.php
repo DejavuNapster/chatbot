@@ -6,7 +6,10 @@ use App\Ai\PrepareMessagesForModel;
 use App\Models\Upload;
 use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\Message;
+use Laravel\Ai\Messages\ToolResultMessage;
 use Laravel\Ai\Messages\UserMessage;
+use Laravel\Ai\Responses\Data\ToolCall;
+use Laravel\Ai\Responses\Data\ToolResult;
 use Tests\TestCase;
 
 class PrepareMessagesForModelTest extends TestCase
@@ -39,6 +42,30 @@ class PrepareMessagesForModelTest extends TestCase
             array_column($prepared, 'content'),
         );
         $this->assertInstanceOf(AssistantMessage::class, $prepared[1]);
+    }
+
+    public function test_hasil_alat_dari_giliran_lama_dibuang_tetapi_yang_sedang_berjalan_dijaga(): void
+    {
+        $call = fn (string $id): AssistantMessage => new AssistantMessage('', collect([new ToolCall($id, 'cari_percakapan', ['kata_kunci' => 'pompa'])]));
+        $result = fn (string $id, string $isi): ToolResultMessage => new ToolResultMessage(collect([new ToolResult($id, 'cari_percakapan', [], $isi)]));
+
+        $prepared = (new PrepareMessagesForModel(supportsImages: false))->prepare([
+            new Message('user', 'Merek pompa?'),
+            new AssistantMessage('Saya cari dulu.', collect([new ToolCall('lama', 'cari_percakapan', [])])),
+            $result('lama', 'Kutipan lama yang rahasia'),
+            new AssistantMessage('Mereknya Tirtajaya.'),
+            new Message('user', 'Harganya?'),
+            $call('baru'),
+            $result('baru', 'Kutipan baru'),
+        ]);
+
+        $this->assertSame(
+            ['Merek pompa?', "Saya cari dulu.\n\nMereknya Tirtajaya.", 'Harganya?', '', null],
+            array_column($prepared, 'content'),
+        );
+        $this->assertCount(0, $prepared[1]->toolCalls);
+        $this->assertCount(1, $prepared[3]->toolCalls);
+        $this->assertSame('Kutipan baru', $prepared[4]->toolResults->sole()->result);
     }
 
     public function test_dokumen_yang_sudah_dihapus_tidak_menggagalkan_obrolan(): void

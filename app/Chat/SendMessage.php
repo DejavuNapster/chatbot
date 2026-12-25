@@ -5,9 +5,12 @@ namespace App\Chat;
 use App\Ai\ChatAgent;
 use App\Ai\ErrorTranslator;
 use App\Ai\ProviderRegistry;
+use App\Memory\TurnMemory;
 use Generator;
 use Laravel\Ai\Streaming\Events\ReasoningDelta;
 use Laravel\Ai\Streaming\Events\TextDelta;
+use Laravel\Ai\Streaming\Events\ToolCall;
+use Laravel\Ai\Streaming\Events\ToolResult;
 use Throwable;
 
 class SendMessage
@@ -28,12 +31,15 @@ class SendMessage
     {
         $turnId = $this->turns->start($turn);
         $provider = $turn->model->provider;
+        $memory = TurnMemory::for($turn);
+        $lastMessageId = $this->recorder->lastMessageId($turn->conversationId);
         $partial = '';
+        $startsNewPart = false;
 
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
 
-            $stream = (new ChatAgent($turn->model->model, $turn->model->supports_images))
+            $stream = (new ChatAgent($turn->model, $memory))
                 ->continue($turn->conversationId, as: $turn->user)
                 ->stream(
                     $turn->text,
@@ -45,7 +51,7 @@ class SendMessage
 
             foreach ($stream as $event) {
                 if ($this->turns->stopRequested($turnId)) {
-                    $this->recorder->recordStopped($turn, $partial);
+                    $this->recorder->recordStopped($turn, $partial, $memory);
 
                     yield ['type' => 'stopped'];
 
@@ -53,16 +59,21 @@ class SendMessage
                 }
 
                 if ($event instanceof TextDelta) {
-                    $partial .= $event->delta;
+                    // SDK memisahkan teks sebelum dan sesudah pemakaian alat dengan satu baris kosong.
+                    $delta = ($startsNewPart && $partial !== '' ? "\n\n" : '').$event->delta;
+                    $startsNewPart = false;
+                    $partial .= $delta;
 
-                    yield ['type' => 'text', 'delta' => $event->delta];
-                } elseif ($event instanceof ReasoningDelta) {
+                    yield ['type' => 'text', 'delta' => $delta];
+                } elseif ($event instanceof ReasoningDelta || $event instanceof ToolCall || $event instanceof ToolResult) {
+                    $startsNewPart = $startsNewPart || $event instanceof ToolResult;
+
                     // Dikirim setiap kali, karena nginx memutus aliran yang diam selama 60 detik.
                     yield ['type' => 'thinking'];
                 }
             }
 
-            $this->recorder->rememberChosenModel($stream->assistantMessageId, $turn->model);
+            $this->recorder->recordCompleted($turn, $stream->assistantMessageId, $memory);
 
             yield ['type' => 'done'];
         } catch (Throwable $exception) {
@@ -70,7 +81,7 @@ class SendMessage
 
             $error = $this->errors->translate($exception, $provider, $turn->model->model, interrupted: $partial !== '');
 
-            $this->recorder->recordFailed($turn, $partial, $error);
+            $this->recorder->recordFailed($turn, $partial, $error, $memory, $lastMessageId);
 
             yield ['type' => 'failed', 'message' => $error->message];
         } finally {
