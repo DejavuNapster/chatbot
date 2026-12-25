@@ -73,6 +73,14 @@ class FolderAccess
         return $owner !== null && $this->isVisible($owner) && ! $this->protected->covers($real);
     }
 
+    /** Benar kalau alamat ini berada di folder yang tidak boleh diketahui model ini. */
+    public function hides(string $real): bool
+    {
+        $owner = $this->ownerOf($real);
+
+        return $owner !== null && ! $this->isVisible($owner);
+    }
+
     /**
      * Benar kalau alamat ini memuat, atau adalah, tempat terlindungi atau folder terdaftar, sehingga tidak boleh dipindahkan atau dihapus.
      */

@@ -2,6 +2,7 @@
 
 namespace App\Chat;
 
+use App\Models\Command;
 use App\Models\FilePlan;
 use App\Models\MemoryChange;
 use App\Models\ProviderModel;
@@ -24,6 +25,7 @@ class ConversationPresenter
         $uploads = Upload::query()->where('conversation_id', $conversation->id)->get()->keyBy('path');
         $changes = MemoryChange::query()->where('conversation_id', $conversation->id)->with('memory')->orderBy('id')->get()->groupBy('message_id');
         $plans = FilePlan::query()->where('conversation_id', $conversation->id)->with('items')->orderBy('id')->get()->groupBy('message_id');
+        $commands = Command::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
         $sources = $this->sources($messages);
         $last = $messages->last();
 
@@ -49,6 +51,11 @@ class ConversationPresenter
                     ->map(fn (MemoryChange $change): array => $change->summary())->all(),
                 'plans' => $plans->get($message->id, collect())
                     ->map(fn (FilePlan $plan): array => $plan->summary())->all(),
+                'commands' => $commands->get($message->id, collect())
+                    ->map(fn (Command $command): array => [
+                        ...$command->summary(),
+                        'awaits_sharing' => $message->is($last) && $message->status === MessageStatus::Paused && $command->awaitsSharing(),
+                    ])->all(),
                 'files' => $message->meta['files'] ?? [],
                 'sources' => collect($message->meta['sources'] ?? [])
                     ->map(fn (string $id): ?array => $sources->get($id)?->only(['id', 'title']))

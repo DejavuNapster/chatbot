@@ -143,6 +143,13 @@ class TurnFiles
         $this->isSecret = $this->isSecret || ! $this->pcAccess->allows(isLocal: false);
     }
 
+    /** Hasil perintah bisa memuat apa saja di PC ini, jadi diperlakukan seperti folder rahasia. */
+    public function touchCommand(): void
+    {
+        $this->isUsed = true;
+        $this->isSecret = $this->isSecret || $this->isLocal;
+    }
+
     /** Isi file ini, sebagian atau seluruhnya, sudah terkirim ke model. */
     public function markRead(string $path): void
     {

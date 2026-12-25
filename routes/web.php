@@ -40,6 +40,8 @@ Route::post('/file-plans/{plan}/undo', [FilePlanController::class, 'undo'])->nam
 
 Route::post('/commands/{command}/run', [CommandController::class, 'run'])->name('commands.run');
 Route::post('/commands/{command}/stop', [CommandController::class, 'stop'])->name('commands.stop');
+Route::post('/commands/{command}/decline', [CommandController::class, 'decline'])->name('commands.decline');
+Route::post('/commands/{command}/share', [CommandController::class, 'share'])->name('commands.share');
 
 Route::prefix('settings')->group(function () {
     Route::get('/', [ProviderController::class, 'index'])->name('settings');

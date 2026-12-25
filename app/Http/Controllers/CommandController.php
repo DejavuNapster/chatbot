@@ -6,6 +6,7 @@ use App\Models\Command;
 use App\Models\Setting;
 use App\Pc\CommandRunner;
 use App\Pc\CommandStore;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 
@@ -32,6 +33,20 @@ class CommandController extends Controller
     public function stop(Command $command): Response
     {
         $this->commands->requestStop($command);
+
+        return response()->noContent();
+    }
+
+    public function decline(Command $command): Response
+    {
+        $this->commands->decline($command);
+
+        return response()->noContent();
+    }
+
+    public function share(Request $request, Command $command): Response
+    {
+        $this->commands->share($command, $request->validate(['share' => ['required', 'boolean']])['share']);
 
         return response()->noContent();
     }

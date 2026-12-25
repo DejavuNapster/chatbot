@@ -8,6 +8,7 @@ use App\Chat\TurnRegistry;
 use App\Files\PlanRunner;
 use App\Memory\MemoryStore;
 use App\Models\ProviderModel;
+use App\Pc\CommandRunner;
 use App\Uploads\UploadStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,9 +28,10 @@ class ChatController extends Controller
         return $this->page(null);
     }
 
-    public function show(Conversation $conversation, PlanRunner $plans): Response
+    public function show(Conversation $conversation, PlanRunner $plans, CommandRunner $commands): Response
     {
         $plans->recover($conversation->id);
+        $commands->recover($conversation->id);
 
         return $this->page($conversation);
     }

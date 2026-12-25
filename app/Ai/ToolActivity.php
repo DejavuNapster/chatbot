@@ -20,6 +20,7 @@ class ToolActivity
             'baca_file' => $name === '' ? 'Membaca file…' : "Membaca {$name}…",
             'ajukan_perubahan' => 'Menyusun rencana perubahan…',
             'tulis_file', 'ubah_file' => $name === '' ? 'Menyiapkan perubahan file…' : "Menyiapkan perubahan {$name}…",
+            'jalankan_perintah' => 'Menyiapkan perintah PowerShell…',
             'kondisi_pc' => 'Memeriksa kondisi PC…',
             'cari_percakapan' => 'Mencari percakapan lama…',
             default => null,
