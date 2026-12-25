@@ -81,6 +81,8 @@ class SkillTurnTest extends TestCase
         $this->assertStringNotContainsString('1. Kelompokkan.', $this->sent()[0]->body());
         $this->assertSame('Tolong bereskan Unduhan', ConversationMessage::query()->where('role', 'user')->sole()->content);
         $this->assertStringContainsString('1. Kelompokkan.', $this->toolReplies()[0]);
+        // Tanpa kalimat ini, model menjawab koreksi dengan mengaku jurusnya sudah diperbarui.
+        $this->assertStringContainsString('jangan katakan jurusnya berubah', $this->toolReplies()[0]);
         $this->get("/c/{$events[0]['conversation_id']}")->assertInertia(fn (Assert $page) => $page->where('messages.1.skills', ['Rapikan Unduhan']));
     }
 

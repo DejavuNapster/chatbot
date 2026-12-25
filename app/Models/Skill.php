@@ -63,6 +63,6 @@ class Skill extends Model
     /** Langkahnya untuk dibaca model. */
     public function instructions(): string
     {
-        return "Langkah jurus \"{$this->name}\":\n{$this->steps}\n\nIkuti langkah ini. Jangan menghapus apa pun kecuali langkahnya memang menyuruh menghapus. Kalau pesan pengguna meminta sesuatu yang berbeda, permintaan pengguna yang diutamakan.";
+        return "Langkah jurus \"{$this->name}\":\n{$this->steps}\n\nIkuti langkah ini. Jangan menghapus apa pun kecuali langkahnya memang menyuruh menghapus. Kalau pesan pengguna meminta sesuatu yang berbeda, permintaan pengguna yang diutamakan. Koreksi dari pengguna berlaku untuk tugas ini saja: kerjakan ulang tugasnya dengan koreksi itu, dan jangan katakan jurusnya berubah.";
     }
 }
