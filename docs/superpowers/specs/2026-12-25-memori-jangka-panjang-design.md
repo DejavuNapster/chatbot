@@ -100,11 +100,17 @@ Diperiksa berurutan:
 4. Total teks semua ingatan maksimal 8.000 huruf. Kalau terlampaui, fakta tidak disimpan dan pengguna melihat keterangan "Ingatan penuh". Tidak ada ingatan yang dibuang diam-diam.
 5. Maksimal 10 perubahan atau usulan dalam satu giliran.
 
+Fakta yang sudah diusulkan, ditolak, atau dibatalkan tidak disimpan lagi di percakapan yang sama, karena ucapan aslinya masih terbaca model. Pengguna tetap bisa menambahkannya sendiri di halaman Ingatan.
+
 "Mirip" berarti punya sedikitnya satu kata penting yang sama. Kata umum seperti "pengguna", "yang", dan "sekarang" tidak dihitung.
 
 Model online hanya melihat dan mengganti ingatan yang boleh dibacanya. Daftar ingatan yang mirip juga mengikuti aturan ini. Mengganti ingatan tidak mengubah tanda `local_only`.
 
 Dengan petunjuk dan pemeriksaan kemiripan ini, keputusan model lokal pengguna tepat 38 dari 40 kali. Tanpa pemeriksaan kemiripan, ia lupa mengganti ingatan lama 2 dari 5 kali.
+
+### Aturan `lupakan_ingatan`
+
+Usulan yang sama dan belum dijawab pengguna tidak digandakan, tetapi dipindahkan ke jawaban terbaru supaya tombolnya mudah ditemukan.
 
 ### Aturan `cari_percakapan`
 
@@ -116,7 +122,7 @@ Dengan petunjuk dan pemeriksaan kemiripan ini, keputusan model lokal pengguna te
 
 ### Batas langkah
 
-Satu giliran maksimal 6 langkah. Di langkah terakhir, model diminta menjawab tanpa alat, supaya giliran tidak berakhir tanpa jawaban.
+Satu giliran maksimal 6 langkah. Di langkah terakhir, alat dimatikan dan petunjuknya ditambah kalimat bahwa alat tidak bisa dipakai lagi, supaya giliran tidak berakhir tanpa jawaban.
 
 ### Model tanpa dukungan alat
 
@@ -145,6 +151,7 @@ Hal yang harus dijaga:
 |---|---|---|
 | Tersimpan | Diingat: … | **Batalkan**, **Hanya model lokal** |
 | Diganti | Diperbarui: … (sebelumnya: …) | **Batalkan**, **Hanya model lokal** |
+| Tersimpan, lalu berubah lagi atau dihapus | Diingat: … (sudah diubah lagi) atau (sudah dihapus) | - |
 | Usulan menyimpan | Ingat ini? … | **Simpan**, **Jangan** |
 | Usulan melupakan | Lupakan ini? … | **Lupakan**, **Jangan** |
 | Sudah dilupakan | Dilupakan: … | - |
@@ -152,7 +159,7 @@ Hal yang harus dijaga:
 | Penuh | Ingatan penuh, belum disimpan: … | **Buka Ingatan** |
 | Memakai percakapan lama | Dari percakapan: *judul* | Tautan ke percakapan itu |
 
-**Batalkan** hanya tersedia selama teks ingatan itu belum berubah lagi. Membatalkan penggantian mengembalikan teks lama.
+**Batalkan** hanya tersedia selama teks ingatan itu belum berubah lagi. Membatalkan penggantian mengembalikan teks lama. Setelah **Hanya model lokal** dipilih, tombolnya berubah menjadi **Izinkan model online**.
 
 **Halaman Ingatan** (`/memories`)
 - Dibuka dari tautan di sisi kiri, di atas Pengaturan.
