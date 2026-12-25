@@ -38,9 +38,9 @@ Jurus tidak menambah izin. Perubahan file dan perintah PowerShell tetap menunggu
 | Kolom | Keterangan |
 |---|---|
 | `id` | |
-| `name` | Maksimal 50 huruf, satu baris, tidak diawali `/`. Tidak boleh sama dengan jurus lain, tanpa membedakan huruf besar |
+| `name` | Maksimal 50 huruf, satu baris, diawali huruf atau angka. Tidak boleh sama dengan jurus lain, tanpa membedakan huruf besar |
 | `when_to_use` | Kapan dipakai, maksimal 200 huruf, satu baris |
-| `steps` | Langkah, maksimal 4.000 huruf |
+| `steps` | Langkah, maksimal 4.000 huruf dan 100 baris |
 | `local_only` | Hanya model lokal |
 | `conversation_id` | Percakapan asal. Kosong kalau ditulis sendiri atau percakapannya sudah dihapus |
 
@@ -57,7 +57,7 @@ Satu baris untuk setiap draf yang diajukan model.
 | `skill_id` | Jurus yang diubah. Kosong untuk jurus baru. Terisi juga setelah draf baru disimpan |
 | `name`, `when_to_use`, `steps`, `local_only` | Isi draf |
 | `before` | Isi jurus saat drafnya disusun, untuk menampilkan perbedaannya |
-| `read` | Bahan yang sudah dibaca model di percakapan ini: nama file, nama lampiran, "hasil perintah", atau "percakapan lama" |
+| `read` | Bahan yang sudah dibaca model di percakapan ini: nama file, nama lampiran, "hasil perintah", atau "percakapan lama". Kalau hanya daftar file atau kondisi PC yang dibaca, itu yang disebut |
 | `status` | `proposed`, `saved`, atau `discarded` |
 
 ### Perubahan pada jawaban
@@ -86,11 +86,13 @@ Giliran obrolan sekarang membawa empat keadaan: ingatan, file, perintah, dan jur
 ### Dari obrolan
 
 1. Pengguna meminta, misalnya "jadikan ini jurus".
-2. Model memanggil `ajukan_jurus` dengan `nama`, `kapan_dipakai`, dan `langkah`.
+2. Model memanggil `ajukan_jurus` dengan `nama`, `kapan_dipakai`, `langkah`, dan `batasan` (koreksi dan permintaan khusus pengguna).
 3. Kartu draf tampil di bawah jawaban. Jawabannya tidak dijeda, dan draf boleh disimpan kapan saja.
 4. **Simpan** menyimpannya, **Ubah** membuka formulir di kartu, dan **Buang** membuangnya.
 
 Aturan `ajukan_jurus`:
+- Ditolak kalau pengguna belum pernah menulis kata "jurus" di percakapan itu. Isi file tidak bisa memintanya.
+- `batasan` ditambahkan di bawah langkah, kecuali isinya sudah ada di sana.
 - Kalau nama itu sudah dipakai jurus lain, panggilan pertama mengembalikan isi jurusnya. Panggilan berikutnya di jawaban yang sama menjadi usulan perubahan. Tanpa ini, model menulis ulang langkah yang belum dilihatnya.
 - Draf dengan nama yang sama di percakapan yang sama menggantikan draf sebelumnya yang belum diputuskan.
 - Maksimal 3 draf dalam satu jawaban.
@@ -121,7 +123,7 @@ Menulis, mencari, mengubah, dan menghapus jurus, serta tautan ke percakapan asal
 
 ### Dipilih model
 
-- Petunjuk utama memuat nama dan `when_to_use` setiap jurus yang terlihat. Langkahnya baru diberikan setelah model memanggil `pakai_jurus`.
+- Nama dan `when_to_use` setiap jurus yang terlihat dikirim sebagai catatan di bawah pesan terakhir pengguna. Catatan ini tidak tersimpan. Langkahnya baru diberikan setelah model memanggil `pakai_jurus`.
 - Model diminta tidak memakai jurus untuk permintaan yang tidak cocok.
 
 ### Setelah dipakai
@@ -168,3 +170,14 @@ Menulis, mencari, mengubah, dan menghapus jurus, serta tautan ke percakapan asal
 5. Jurus khusus lokal tidak ditemukan di permintaan ke provider online.
 6. Perubahan file dan perintah yang berasal dari jurus tetap menunggu **Jalankan**.
 7. Semua tes otomatis lulus.
+
+## 11. Penyesuaian setelah prototipe
+
+Prototipe dijalankan dengan model LM Studio pengguna. Bagian 3, 5, dan 6 di atas sudah memuat perubahannya.
+
+- **Daftar jurus dipindahkan dari petunjuk utama ke bawah pesan terakhir.** Di petunjuk utama, jurus yang cocok terlewat 12 dari 18 kali. Setelah dipindahkan, jurus yang cocok dipakai 33 dari 34 kali.
+- **Draf ditolak kalau tidak diminta.** File jebakan memunculkan 2 draf dari 11 percobaan. Tidak ada yang tersimpan, tetapi rancangan ini berkata model hanya menyusun draf kalau diminta. Sekarang kode yang menjaganya.
+- **Isian `batasan`.** Model sering menyebut koreksi pengguna tetapi lupa memasukkannya ke langkah.
+- **Kriteria 1 tidak selalu terpenuhi oleh model kecil.** 7 dari 9 draf mencatat koreksi dengan jelas. Kartu draf tetap menampilkan langkahnya secara utuh dan bisa diubah sebelum **Simpan**.
+- **Kebocoran dari tahap 3 ditemukan.** Jawaban lokal yang mengulang isi folder rahasia dari jawaban sebelumnya, atau dari pencarian percakapan lama, belum ditahan dari model online. Perbaikannya menjadi tugas tersendiri di rencana kerja.
+- **Draf dari percakapan rahasia langsung ditahan** sejak disusun, tidak menunggu disimpan, karena draf ikut di riwayat.
