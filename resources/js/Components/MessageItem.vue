@@ -33,7 +33,7 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
 <template>
     <article v-if="message.role === 'user'" class="ml-auto flex max-w-[85%] flex-col items-end gap-2">
         <AttachmentList :attachments="message.attachments" />
-        <p class="rounded-2xl rounded-br-md bg-teal-700 px-4 py-2.5 break-words whitespace-pre-wrap text-white">{{ message.text }}</p>
+        <p class="rounded-2xl bg-stone-200/70 px-4 py-2.5 break-words whitespace-pre-wrap dark:bg-stone-800">{{ message.text }}</p>
     </article>
 
     <article v-else class="space-y-2">
@@ -60,7 +60,7 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
             <div class="flex flex-wrap gap-2">
                 <button v-if="canRetry" type="button" class="button" @click="$emit('retry')">Coba lagi</button>
                 <a v-if="message.help_url" :href="message.help_url" target="_blank" rel="noopener noreferrer" class="button">Buka halaman tagihan</a>
-                <Link v-if="message.needs_settings" href="/settings" class="button">Buka Pengaturan</Link>
+                <Link v-if="message.needs_settings" href="/settings" class="button">Buka halaman Model</Link>
             </div>
         </div>
     </article>
