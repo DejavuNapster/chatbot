@@ -19,6 +19,8 @@ class Setting extends Model
 
     private const CHECKED_ANTIGRAVITY = 'checked_antigravity';
 
+    private const ACCOUNT_CREATED = 'account_created';
+
     protected $primaryKey = 'key';
 
     protected $keyType = 'string';
@@ -57,6 +59,22 @@ class Setting extends Model
     public static function setCheckedAntigravity(string $version): void
     {
         self::query()->updateOrCreate(['key' => self::CHECKED_ANTIGRAVITY], ['value' => $version]);
+    }
+
+    /** Benar kalau pemilik aplikasi sudah membuat nama dan kata sandinya. */
+    public static function hasAccount(): bool
+    {
+        return self::query()->whereKey(self::ACCOUNT_CREATED)->exists();
+    }
+
+    public static function markAccountCreated(): void
+    {
+        self::query()->updateOrCreate(['key' => self::ACCOUNT_CREATED], ['value' => '1']);
+    }
+
+    public static function forgetAccount(): void
+    {
+        self::query()->whereKey(self::ACCOUNT_CREATED)->delete();
     }
 
     private static function access(string $key): ?PcAccess

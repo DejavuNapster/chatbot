@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Command;
+use App\Models\FilePlan;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+use Laravel\Ai\Models\Conversation;
+
+/**
+ * Perintah dan rencana file yang pernah diajukan model. Hanya untuk dilihat.
+ */
+class PanelHistoryController extends Controller
+{
+    private const PER_PAGE = 25;
+
+    public function index(): Response
+    {
+        $rows = DB::table('commands')->select('id', 'conversation_id', 'created_at')->selectRaw("'command' as kind")
+            ->unionAll(DB::table('file_plans')->select('id', 'conversation_id', 'created_at')->selectRaw("'plan' as kind"))
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->paginate(self::PER_PAGE);
+
+        $ids = fn (string $kind): array => $rows->where('kind', $kind)->pluck('id')->all();
+        $commands = Command::query()->findMany($ids('command'))->keyBy('id');
+        $plans = FilePlan::query()->with('items')->findMany($ids('plan'))->keyBy('id');
+        $conversations = Conversation::query()->findMany($rows->pluck('conversation_id')->unique(), ['id', 'title'])->keyBy('id');
+
+        return Inertia::render('Panel/History', [
+            'actions' => $rows->through(fn (object $row): array => [
+                'kind' => $row->kind,
+                'created_at' => ($row->kind === 'command' ? $commands : $plans)->get($row->id)?->created_at?->toIso8601String(),
+                'conversation' => $conversations->get($row->conversation_id)?->only(['id', 'title']),
+                'details' => ($row->kind === 'command' ? $commands : $plans)->get($row->id)?->summary(),
+            ]),
+        ]);
+    }
+}

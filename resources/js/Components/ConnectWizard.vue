@@ -79,7 +79,7 @@ function tryModel() {
     });
 }
 
-/** Provider baru muncul di Pengaturan setelah dialog ditutup. */
+/** Provider baru muncul di halaman Model setelah dialog ditutup. */
 function close() {
     if (step.value === 'model') {
         router.reload();

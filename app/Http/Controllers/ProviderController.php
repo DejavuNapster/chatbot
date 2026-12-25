@@ -7,10 +7,8 @@ use App\Ai\ModelCatalog;
 use App\Ai\ModelProbe;
 use App\Ai\ProviderDriver;
 use App\Http\Requests\ProviderRequest;
-use App\Models\Folder;
 use App\Models\Provider;
 use App\Models\ProviderModel;
-use App\Models\Setting;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -48,12 +46,6 @@ class ProviderController extends Controller
                 'requires_api_key' => $driver->requiresApiKey(),
                 'uses_account' => $driver->usesAccount(),
             ], ProviderDriver::cases()),
-            'folders' => Folder::query()->orderBy('name')->get()->map(fn (Folder $folder): array => [
-                ...$folder->only(['id', 'name', 'path', 'can_write', 'local_only']),
-                'exists' => is_dir($folder->path),
-            ]),
-            'pcAccess' => Setting::pcAccess(),
-            'commandAccess' => Setting::commandAccess(),
         ]);
     }
 

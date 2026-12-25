@@ -48,6 +48,10 @@ async function send(url, options) {
         return response;
     }
 
+    if (response.status === 401) {
+        throw new RequestFailed('Anda sudah keluar. Muat ulang halaman untuk login lagi.');
+    }
+
     if (response.status === 419) {
         throw new RequestFailed('Sesi halaman ini sudah kedaluwarsa. Muat ulang halaman, lalu coba lagi.');
     }

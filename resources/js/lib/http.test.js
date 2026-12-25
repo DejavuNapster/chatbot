@@ -22,3 +22,9 @@ it('menyebut jendela Chatbot saat aplikasinya mati', async () => {
 
     await expect(post('/coba')).rejects.toThrow('Pastikan jendela Chatbot masih terbuka.');
 });
+
+it('meminta login lagi kalau sesinya sudah berakhir', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ message: 'Unauthenticated.' }, { status: 401 }));
+
+    await expect(post('/coba')).rejects.toThrow('Anda sudah keluar. Muat ulang halaman untuk login lagi.');
+});

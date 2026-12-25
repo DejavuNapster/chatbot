@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { post, RequestFailed } from '../lib/http';
-import { groupItems, outcomeOf } from '../lib/plan';
+import { groupItems, outcomeOf, PLAN_TITLES } from '../lib/plan';
 import DiffLines from './DiffLines.vue';
 import LoadingModal from './LoadingModal.vue';
 
@@ -11,15 +11,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['decided', 'undone']);
-
-const TITLES = {
-    pending: 'Rencana perubahan file',
-    running: 'Rencana sedang dijalankan…',
-    applied: 'Rencana sudah dijalankan',
-    declined: 'Rencana tidak dijalankan',
-    cancelled: 'Rencana tidak dijalankan',
-    undone: 'Rencana sudah diurungkan',
-};
 
 const RUNNING = { title: 'Menjalankan rencana', slowDetail: 'Memindahkan file besar ke drive lain bisa memakan waktu. Rencana tetap diselesaikan walaupun halaman ini ditutup.' };
 const UNDOING = { title: 'Mengurungkan rencana', detail: 'File sedang dikembalikan ke keadaan semula.', slowDetail: RUNNING.slowDetail };
@@ -66,10 +57,10 @@ const undo = () => send('undo', {}, UNDOING, 'undone');
 </script>
 
 <template>
-    <section class="overflow-hidden rounded-lg border border-stone-200 text-sm dark:border-stone-800" :class="{ 'border-teal-600 dark:border-teal-600': isPending }" :aria-label="TITLES[plan.status]">
+    <section class="overflow-hidden rounded-lg border border-stone-200 text-sm dark:border-stone-800" :class="{ 'border-teal-600 dark:border-teal-600': isPending }" :aria-label="PLAN_TITLES[plan.status]">
         <header class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
             <p class="min-w-0 flex-1 basis-48">
-                <span class="font-medium" :class="{ 'animate-pulse': plan.status === 'running' }">{{ TITLES[plan.status] }}</span>
+                <span class="font-medium" :class="{ 'animate-pulse': plan.status === 'running' }">{{ PLAN_TITLES[plan.status] }}</span>
                 <span v-if="outcome.summary" class="text-stone-500 dark:text-stone-400"> · {{ outcome.summary }}</span>
                 <span v-else-if="isPending" class="text-stone-500 dark:text-stone-400"> · belum ada yang diubah</span>
             </p>

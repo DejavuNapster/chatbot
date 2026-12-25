@@ -21,7 +21,7 @@ class SkillTurnTest extends TestCase
     private const ONLINE = 'openrouter.ai/*';
 
     #[DataProvider('calls')]
-    public function test_nama_jurus_dikenali_di_awal_pesan(string $text, ?string $name): void
+    public function test_nama_skill_dikenali_di_awal_pesan(string $text, ?string $name): void
     {
         foreach (['Rapikan', 'Rapikan Unduhan', 'C++ (cepat)'] as $known) {
             Skill::factory()->create(['name' => $known]);
@@ -47,7 +47,7 @@ class SkillTurnTest extends TestCase
         ];
     }
 
-    public function test_jurus_yang_dipanggil_pengguna_ikut_di_petunjuk(): void
+    public function test_skill_yang_dipanggil_pengguna_ikut_di_petunjuk(): void
     {
         $this->skill();
         $this->fakeSteps(['Beres.', 'Sama-sama.']);
@@ -56,7 +56,7 @@ class SkillTurnTest extends TestCase
         $model = ProviderModel::factory()->create(['supports_tools' => false]);
         $percakapan = $this->send('/rapikan unduhan, PDF biarkan', model: $model)[0]['conversation_id'];
 
-        $this->assertStringContainsString("Langkah jurus \"Rapikan Unduhan\":\n1. Kelompokkan.", $this->sentInstructions()[0]);
+        $this->assertStringContainsString("Langkah skill \"Rapikan Unduhan\":\n1. Kelompokkan.", $this->sentInstructions()[0]);
         $this->assertSame('/rapikan unduhan, PDF biarkan', $this->sent()[0]['messages'][1]['content']);
         $this->get("/c/{$percakapan}")->assertInertia(fn (Assert $page) => $page
             ->where('messages.0.text', '/rapikan unduhan, PDF biarkan')
@@ -69,42 +69,42 @@ class SkillTurnTest extends TestCase
         $this->assertSame([], ConversationMessage::query()->orderByDesc('id')->first()->meta['skills']);
     }
 
-    public function test_model_memilih_jurus_lalu_menerima_langkahnya(): void
+    public function test_model_memilih_skill_lalu_menerima_langkahnya(): void
     {
         $this->skill();
-        $this->fakeSteps([['Saya bereskan.', ['pakai_jurus', ['nama' => 'rapikan unduhan']]], 'Beres.']);
+        $this->fakeSteps([['Saya bereskan.', ['pakai_skill', ['nama' => 'rapikan unduhan']]], 'Beres.']);
 
         $events = $this->send('Tolong bereskan Unduhan');
 
-        $this->assertContains('Membuka jurus rapikan unduhan…', array_column($events, 'activity'));
+        $this->assertContains('Membuka skill rapikan unduhan…', array_column($events, 'activity'));
         $this->assertStringContainsString('- Rapikan Unduhan: Saat Unduhan berantakan.', $this->sent()[0]['messages'][1]['content']);
         $this->assertStringNotContainsString('1. Kelompokkan.', $this->sent()[0]->body());
         $this->assertSame('Tolong bereskan Unduhan', ConversationMessage::query()->where('role', 'user')->sole()->content);
         $this->assertStringContainsString('1. Kelompokkan.', $this->toolReplies()[0]);
-        // Tanpa kalimat ini, model menjawab koreksi dengan mengaku jurusnya sudah diperbarui.
-        $this->assertStringContainsString('jangan katakan jurusnya berubah', $this->toolReplies()[0]);
+        // Tanpa kalimat ini, model menjawab koreksi dengan mengaku skill-nya sudah diperbarui.
+        $this->assertStringContainsString('jangan katakan skill-nya berubah', $this->toolReplies()[0]);
         $this->get("/c/{$events[0]['conversation_id']}")->assertInertia(fn (Assert $page) => $page->where('messages.1.skills', ['Rapikan Unduhan']));
     }
 
-    public function test_nama_yang_salah_dijawab_dengan_daftar_jurus(): void
+    public function test_nama_yang_salah_dijawab_dengan_daftar_skill(): void
     {
         $this->skill();
         Skill::factory()->create(['name' => 'Buat laporan']);
-        $this->fakeSteps([[['pakai_jurus', ['nama' => 'Bersih-bersih']]], 'Baik.']);
+        $this->fakeSteps([[['pakai_skill', ['nama' => 'Bersih-bersih']]], 'Baik.']);
 
         $percakapan = $this->send('Bersihkan')[0]['conversation_id'];
 
-        $this->assertSame(['Jurus "Bersih-bersih" tidak ada. Yang ada: Rapikan Unduhan, Buat laporan.'], $this->toolReplies());
+        $this->assertSame(['Skill "Bersih-bersih" tidak ada. Yang ada: Rapikan Unduhan, Buat laporan.'], $this->toolReplies());
         $this->get("/c/{$percakapan}")->assertInertia(fn (Assert $page) => $page->where('messages.1.skills', []));
     }
 
-    public function test_alat_jurus_tidak_ditawarkan_kalau_belum_ada_jurus(): void
+    public function test_alat_skill_tidak_ditawarkan_kalau_belum_ada_skill(): void
     {
         $this->fakeSteps(['Halo.']);
 
         $this->send('Halo');
 
-        $this->assertNotContains('pakai_jurus', array_column(array_column($this->sent()->last()['tools'], 'function'), 'name'));
+        $this->assertNotContains('pakai_skill', array_column(array_column($this->sent()->last()['tools'], 'function'), 'name'));
     }
 
     public function test_langkahnya_ikut_lagi_saat_jawaban_dilanjutkan(): void
@@ -137,7 +137,7 @@ class SkillTurnTest extends TestCase
 
         $messages = $this->sent()->last()['messages'];
         $this->assertSame(['system', 'user', 'assistant', 'user', 'assistant', 'tool', 'assistant', 'user'], array_column($messages, 'role'));
-        $this->assertSame('pakai_jurus', $messages[4]['tool_calls'][0]['function']['name']);
+        $this->assertSame('pakai_skill', $messages[4]['tool_calls'][0]['function']['name']);
         $this->assertStringContainsString('1. Hapus duplikat.', $messages[5]['content']);
 
         $skill->delete();
@@ -147,12 +147,12 @@ class SkillTurnTest extends TestCase
         $this->get("/c/{$percakapan}")->assertInertia(fn (Assert $page) => $page->where('messages.3.skills', ['Rapikan Unduhan']));
     }
 
-    public function test_jurus_khusus_lokal_tidak_pernah_dikirim_ke_model_online(): void
+    public function test_skill_khusus_lokal_tidak_pernah_dikirim_ke_model_online(): void
     {
         Skill::factory()->localOnly()->create(['name' => 'Catat Gaji', 'when_to_use' => 'Saat gajian.', 'steps' => '1. Tulis 7 juta.']);
         $local = ProviderModel::factory()->create();
         $online = $this->onlineModel();
-        $this->fakeSteps(['Sudah dicatat 7 juta.', 'Halo.', [['pakai_jurus', ['nama' => 'Catat Gaji']]], 'Selesai.']);
+        $this->fakeSteps(['Sudah dicatat 7 juta.', 'Halo.', [['pakai_skill', ['nama' => 'Catat Gaji']]], 'Selesai.']);
         $this->fakeSteps(['Baik.', [['cari_percakapan', ['kata_kunci' => 'catat gaji']]], 'Tidak ketemu.'], self::ONLINE);
 
         $percakapan = $this->send('/catat gaji bulan ini', model: $local)[0]['conversation_id'];
@@ -161,8 +161,8 @@ class SkillTurnTest extends TestCase
         $this->send('Apa yang saya catat?', model: $online);
 
         $sent = json_encode($this->sent()->filter(fn ($request): bool => str_contains($request->url(), 'openrouter'))->map->data()->values(), JSON_UNESCAPED_SLASHES);
-        $this->assertStringContainsString('/(jurus khusus lokal) bulan ini', $sent);
-        foreach (['catat gaji bulan', 'Saat gajian', '7 juta', 'pakai_jurus'] as $secret) {
+        $this->assertStringContainsString('/(skill khusus lokal) bulan ini', $sent);
+        foreach (['catat gaji bulan', 'Saat gajian', '7 juta', 'pakai_skill'] as $secret) {
             $this->assertStringNotContainsStringIgnoringCase($secret, $sent);
         }
 
@@ -172,11 +172,11 @@ class SkillTurnTest extends TestCase
         $this->assertTrue(ConversationMessage::query()->orderByDesc('id')->first()->meta['secret']);
     }
 
-    public function test_jurus_khusus_lokal_tidak_bisa_dipanggil_untuk_model_online(): void
+    public function test_skill_khusus_lokal_tidak_bisa_dipanggil_untuk_model_online(): void
     {
         Skill::factory()->localOnly()->create(['name' => 'Catat Gaji']);
         $online = $this->onlineModel();
-        $problem = 'Jurus "Catat Gaji" hanya untuk model lokal. Pilih model lokal untuk memakainya.';
+        $problem = 'Skill "Catat Gaji" hanya untuk model lokal. Pilih model lokal untuk memakainya.';
 
         $this->postJson('/turns', ['model_id' => $online->id, 'text' => '/catat gaji'])->assertJsonValidationErrors(['text' => $problem]);
 
@@ -187,7 +187,7 @@ class SkillTurnTest extends TestCase
         $this->assertDatabaseCount('agent_conversation_messages', 2);
     }
 
-    public function test_halaman_obrolan_menerima_daftar_jurus_tanpa_langkahnya(): void
+    public function test_halaman_obrolan_menerima_daftar_skill_tanpa_langkahnya(): void
     {
         $skill = $this->skill();
         $online = $this->onlineModel();

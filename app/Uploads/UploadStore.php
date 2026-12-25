@@ -47,6 +47,14 @@ class UploadStore
     }
 
     /**
+     * @param  list<string>  $ids
+     */
+    public function deleteMany(array $ids): void
+    {
+        $this->delete(Upload::query()->whereKey($ids));
+    }
+
+    /**
      * Hapus file yang diunggah tetapi tidak pernah dikirim.
      */
     public function purgeUnsent(): void

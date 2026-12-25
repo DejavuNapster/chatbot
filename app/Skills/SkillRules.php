@@ -7,7 +7,7 @@ use Closure;
 use Illuminate\Support\Str;
 
 /**
- * Aturan isi jurus, untuk formulir pengguna dan draf dari model.
+ * Aturan isi skill, untuk formulir pengguna dan draf dari model.
  */
 class SkillRules
 {
@@ -34,7 +34,7 @@ class SkillRules
     }
 
     /**
-     * @param  ?Skill  $changing  jurus yang isinya akan diganti
+     * @param  ?Skill  $changing  skill yang isinya akan diganti
      * @return array<string, list<mixed>>
      */
     public static function for(?Skill $changing): array
@@ -54,10 +54,10 @@ class SkillRules
     public static function messages(): array
     {
         return [
-            'name.required' => 'Isi nama jurusnya.',
-            'name.max' => 'Nama jurus maksimal :max huruf.',
-            'name.regex' => 'Nama jurus harus diawali huruf atau angka.',
-            'when_to_use.required' => 'Jelaskan kapan jurus ini dipakai.',
+            'name.required' => 'Isi nama skill-nya.',
+            'name.max' => 'Nama skill maksimal :max huruf.',
+            'name.regex' => 'Nama skill harus diawali huruf atau angka.',
+            'when_to_use.required' => 'Jelaskan kapan skill ini dipakai.',
             'when_to_use.max' => 'Kapan dipakai maksimal :max huruf.',
             'steps.required' => 'Isi langkahnya.',
             'steps.max' => 'Langkah maksimal :max huruf.',
@@ -71,9 +71,9 @@ class SkillRules
             $same = $store->named($name);
 
             if ($same !== null && ! $same->is($changing)) {
-                $fail('Sudah ada jurus dengan nama ini.');
+                $fail('Sudah ada skill dengan nama ini.');
             } elseif ($changing === null && $store->isFull()) {
-                $fail('Sudah ada '.config('chat.skills.max_count').' jurus. Hapus yang tidak dipakai dulu.');
+                $fail('Sudah ada '.config('chat.skills.max_count').' skill. Hapus yang tidak dipakai dulu.');
             }
         };
     }

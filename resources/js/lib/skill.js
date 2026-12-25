@@ -2,7 +2,7 @@ import { matches } from './search';
 
 const escaped = (text) => text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
 
-/** Jurus yang dipanggil di awal pesan. Aturannya sama dengan SkillCall di server. */
+/** Skill yang dipanggil di awal pesan. Aturannya sama dengan SkillCall di server. */
 export function calledSkill(text, skills) {
     return (
         skills
@@ -11,7 +11,7 @@ export function calledSkill(text, skills) {
     );
 }
 
-/** Jurus yang ditawarkan selama pengguna masih mengetik namanya. */
+/** Skill yang ditawarkan selama pengguna masih mengetik namanya. */
 export function suggestSkills(text, skills) {
     if (!text.startsWith('/') || text.includes('\n')) {
         return [];

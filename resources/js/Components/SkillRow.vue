@@ -53,7 +53,7 @@ function destroy() {
                     <Link v-if="skill.conversation" :href="`/c/${skill.conversation.id}`" class="underline">{{ skill.conversation.title }}</Link>
                 </p>
                 <div v-if="mode === 'delete'" class="flex flex-wrap items-center gap-2">
-                    <span>Hapus jurus ini?</span>
+                    <span>Hapus skill ini?</span>
                     <button type="button" class="button text-red-700 dark:text-red-400" @click="destroy">Ya, hapus</button>
                     <button type="button" class="button" @click="mode = 'view'">Batal</button>
                 </div>

@@ -12,7 +12,7 @@ use Laravel\Ai\Models\ConversationMessage;
 
 class SkillStore
 {
-    /** Jurus dengan nama ini, tanpa membedakan huruf besar dan spasi ganda. */
+    /** Skill dengan nama ini, tanpa membedakan huruf besar dan spasi ganda. */
     public function named(string $name): ?Skill
     {
         return Skill::query()->get()->first(fn (Skill $skill): bool => self::comparable($skill->name) === self::comparable($name));
@@ -58,7 +58,7 @@ class SkillStore
 
     /**
      * @param  array{name: string, when_to_use: string, steps: string, local_only?: bool}  $details  isi yang disetujui pengguna, mungkin sudah diubahnya
-     * @return bool salah kalau jurusnya sudah berubah sejak draf ini disusun
+     * @return bool salah kalau skill-nya sudah berubah sejak draf ini disusun
      */
     public function save(SkillDraft $draft, array $details): bool
     {
@@ -107,7 +107,7 @@ class SkillStore
         return SkillDraft::query()->where('conversation_id', $conversationId)->whereNull('message_id')->exists();
     }
 
-    /** Percakapannya dihapus: jurusnya tetap ada tanpa tautan asal, dan drafnya ikut terhapus. */
+    /** Percakapannya dihapus: skill-nya tetap ada tanpa tautan asal, dan drafnya ikut terhapus. */
     public function releaseConversation(string $conversationId): void
     {
         Skill::query()->where('conversation_id', $conversationId)->update(['conversation_id' => null]);

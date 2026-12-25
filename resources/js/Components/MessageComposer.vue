@@ -2,6 +2,7 @@
 import { computed, ref, useTemplateRef } from 'vue';
 import { post, RequestFailed } from '../lib/http';
 import { calledSkill } from '../lib/skill';
+import AppIcon from './AppIcon.vue';
 import SkillMenu from './SkillMenu.vue';
 
 const props = defineProps({
@@ -21,13 +22,14 @@ const files = ref([]);
 const problem = ref('');
 const picker = useTemplateRef('picker');
 const menu = useTemplateRef('menu');
+const field = useTemplateRef('field');
 let nextKey = 0;
 
 const hasUnreadableImage = computed(
     () => props.model && !props.model.supports_images && files.value.some(({ upload }) => upload?.kind === 'image'),
 );
 
-/** Jurus khusus lokal yang dipanggil saat model online dipilih. */
+/** Skill khusus lokal yang dipanggil saat model online dipilih. */
 const withheldSkill = computed(() => {
     const skill = props.model && !props.model.is_local ? calledSkill(text.value, props.skills) : null;
 
@@ -123,46 +125,66 @@ function onKeydown(event) {
 
 <template>
     <form class="space-y-2" @submit.prevent="send">
-        <ul v-if="files.length" class="flex flex-wrap gap-2">
-            <li v-for="file in files" :key="file.key" class="max-w-72 rounded-lg border border-stone-300 px-3 py-1.5 text-sm dark:border-stone-700">
-                <div class="flex items-center gap-2">
-                    <span class="truncate">{{ file.name }}</span>
-                    <span v-if="!file.upload && !file.error" class="text-stone-500">Mengunggah…</span>
-                    <button type="button" class="ml-auto" :aria-label="`Hapus ${file.name}`" @click="remove(file.key)">×</button>
-                </div>
-                <p v-if="file.error" class="text-red-700 dark:text-red-400">{{ file.error }}</p>
-                <p v-else-if="file.upload?.is_truncated" class="text-amber-700 dark:text-amber-400">Terlalu panjang, hanya bagian awal yang dibaca.</p>
-            </li>
-        </ul>
-
-        <p v-if="hasUnreadableImage" class="text-sm text-amber-700 dark:text-amber-400" role="alert">
-            Model {{ model.name }} tidak bisa membaca gambar. Pilih model lain atau hapus gambarnya.
-        </p>
-        <p v-if="withheldSkill" class="text-sm text-amber-700 dark:text-amber-400" role="alert">
-            Jurus “{{ withheldSkill.name }}” hanya untuk model lokal. Pilih model lokal untuk memakainya.
-        </p>
+        <p v-if="hasUnreadableImage" class="text-sm text-amber-700 dark:text-amber-400" role="alert">Model {{ model.name }} tidak bisa membaca gambar. Pilih model lain atau hapus gambarnya.</p>
+        <p v-if="withheldSkill" class="text-sm text-amber-700 dark:text-amber-400" role="alert">Skill “{{ withheldSkill.name }}” hanya untuk model lokal. Pilih model lokal untuk memakainya.</p>
         <p v-if="problem" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ problem }}</p>
 
         <SkillMenu ref="menu" v-model="text" :skills="skills" />
 
-        <div class="flex items-end gap-2">
-            <input ref="picker" type="file" class="hidden" multiple :accept="limits.extensions.map((extension) => `.${extension}`).join(',')" @change="pick" />
-            <button type="button" class="button py-2.5" :disabled="busy" @click="picker.click()">+ File</button>
+        <div class="rounded-3xl border border-stone-300 bg-white shadow-sm transition-colors focus-within:border-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:focus-within:border-stone-500" @click.self="field.focus()">
+            <ul v-if="files.length" class="flex flex-wrap gap-2 px-4 pt-4">
+                <li v-for="file in files" :key="file.key" class="max-w-72 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-800">
+                    <div class="flex items-center gap-2">
+                        <span class="truncate">{{ file.name }}</span>
+                        <span v-if="!file.upload && !file.error" class="text-stone-500 dark:text-stone-400">Mengunggah…</span>
+                        <button type="button" class="-mr-1 ml-auto rounded p-0.5 text-stone-500 hover:text-stone-900 dark:hover:text-stone-100" :aria-label="`Hapus ${file.name}`" @click="remove(file.key)"><AppIcon name="close" class="size-3.5!" /></button>
+                    </div>
+                    <p v-if="file.error" class="text-red-700 dark:text-red-400">{{ file.error }}</p>
+                    <p v-else-if="file.upload?.is_truncated" class="text-amber-700 dark:text-amber-400">Terlalu panjang, hanya bagian awal yang dibaca.</p>
+                </li>
+            </ul>
+
             <textarea
+                ref="field"
                 v-model="text"
-                class="field field-sizing-content max-h-60 min-h-11 resize-none py-2.5 text-base"
+                class="field-sizing-content block max-h-60 min-h-14 w-full resize-none bg-transparent px-5 pt-4 pb-1 outline-none placeholder:text-stone-500 dark:placeholder:text-stone-400"
                 rows="1"
-                :placeholder="skills.length ? 'Tulis pesan, atau / untuk memakai jurus…' : 'Tulis pesan…'"
+                :placeholder="skills.length ? 'Tulis pesan, atau / untuk memakai skill…' : 'Tulis pesan…'"
                 aria-label="Pesan"
                 aria-autocomplete="list"
                 :aria-controls="menu?.listId"
                 :aria-activedescendant="menu?.activeOption"
+                autofocus
                 @keydown="onKeydown"
             />
-            <button v-if="busy" type="button" class="button py-2.5" :disabled="stopping" @click="$emit('stop')">
-                {{ stopping ? 'Menghentikan…' : 'Stop' }}
-            </button>
-            <button v-else type="submit" class="button button-primary py-2.5" :disabled="!canSend">Kirim</button>
+
+            <div class="flex items-center gap-1 p-2.5 pt-1">
+                <input ref="picker" type="file" class="hidden" multiple :accept="limits.extensions.map((extension) => `.${extension}`).join(',')" @change="pick" />
+                <button type="button" class="icon-button size-9! rounded-full!" :disabled="busy" aria-label="Tambah file" title="Tambah file" @click="picker.click()"><AppIcon name="plus" /></button>
+                <span class="flex-1" />
+                <slot />
+                <button
+                    v-if="busy"
+                    type="button"
+                    class="grid size-9 shrink-0 place-items-center rounded-full bg-stone-800 text-white hover:bg-stone-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:opacity-50 dark:bg-stone-200 dark:text-stone-900 dark:hover:bg-white"
+                    :disabled="stopping"
+                    :aria-label="stopping ? 'Menghentikan…' : 'Stop'"
+                    :title="stopping ? 'Menghentikan…' : 'Stop'"
+                    @click="$emit('stop')"
+                >
+                    <span class="size-3 rounded-xs bg-current" :class="{ 'animate-pulse': stopping }" />
+                </button>
+                <button
+                    v-else
+                    type="submit"
+                    class="grid size-9 shrink-0 place-items-center rounded-full bg-teal-700 text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:bg-stone-200 disabled:text-stone-500 dark:bg-teal-600 dark:hover:bg-teal-700 dark:disabled:bg-stone-800"
+                    :disabled="!canSend"
+                    aria-label="Kirim"
+                    title="Kirim"
+                >
+                    <AppIcon name="send" />
+                </button>
+            </div>
         </div>
     </form>
 </template>

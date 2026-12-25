@@ -7,7 +7,7 @@ use App\Models\Skill;
 use Illuminate\Support\Collection;
 
 /**
- * Jurus yang dipanggil pengguna dengan "/Nama jurus" di awal pesan. Pesannya disimpan apa adanya.
+ * Skill yang dipanggil pengguna dengan "/Nama skill" di awal pesan. Pesannya disimpan apa adanya.
  */
 class SkillCall
 {
@@ -21,17 +21,17 @@ class SkillCall
             ->first(fn (Skill $skill): bool => preg_match('~^\s*'.self::pattern($skill).'~iu', $text) === 1);
     }
 
-    /** Penjelasan kalau jurus yang dipanggil tidak boleh diketahui model ini. */
+    /** Penjelasan kalau skill yang dipanggil tidak boleh diketahui model ini. */
     public static function problemFor(string $text, ProviderModel $model): ?string
     {
         $skill = self::in($text);
 
         return $skill?->local_only && ! $model->provider->is_local
-            ? "Jurus \"{$skill->name}\" hanya untuk model lokal. Pilih model lokal untuk memakainya."
+            ? "Skill \"{$skill->name}\" hanya untuk model lokal. Pilih model lokal untuk memakainya."
             : null;
     }
 
-    /** Pesan lama bisa memuat nama jurus khusus lokal. Model online tidak perlu mengetahuinya. */
+    /** Pesan lama bisa memuat nama skill khusus lokal. Model online tidak perlu mengetahuinya. */
     public static function hideLocal(string $text): string
     {
         if (! str_contains($text, '/')) {
@@ -39,7 +39,7 @@ class SkillCall
         }
 
         return self::longestFirst(Skill::query()->where('local_only', true)->get())
-            ->reduce(fn (string $text, Skill $skill): string => preg_replace('~'.self::pattern($skill).'~iu', '/(jurus khusus lokal)', $text) ?? $text, $text);
+            ->reduce(fn (string $text, Skill $skill): string => preg_replace('~'.self::pattern($skill).'~iu', '/(skill khusus lokal)', $text) ?? $text, $text);
     }
 
     /**

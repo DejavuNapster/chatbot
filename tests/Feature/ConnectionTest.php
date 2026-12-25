@@ -81,7 +81,7 @@ class ConnectionTest extends TestCase
 
         $this->postJson('/settings/connections', ['driver' => 'anthropic', 'api_key' => 'kunci-baru'])
             ->assertUnprocessable()
-            ->assertJsonPath('message', 'Claude sudah ada di Pengaturan. Ganti key-nya lewat tombol Ubah.');
+            ->assertJsonPath('message', 'Claude sudah ada di halaman Model. Ganti key-nya lewat tombol Ubah.');
 
         $this->assertSame('kunci-lama', Provider::query()->sole()->api_key);
         Http::assertNothingSent();

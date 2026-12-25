@@ -61,6 +61,15 @@ export function groupItems(items) {
     return [...groups.values()].sort((a, b) => b.isDeletion - a.isDeletion);
 }
 
+export const PLAN_TITLES = {
+    pending: 'Rencana perubahan file',
+    running: 'Rencana sedang dijalankan…',
+    applied: 'Rencana sudah dijalankan',
+    declined: 'Rencana tidak dijalankan',
+    cancelled: 'Rencana tidak dijalankan',
+    undone: 'Rencana sudah diurungkan',
+};
+
 const OUTCOMES = {
     applied: { done: 'selesai', skipped: 'dilewati', failed: 'gagal', blocked: 'tidak bisa dijalankan' },
     undone: { undone: 'dikembalikan', done: 'tidak bisa dikembalikan' },

@@ -1,13 +1,18 @@
 <script setup>
-import { Head, Link, router, usePoll } from '@inertiajs/vue3';
+import { Head, Link, router, usePage, usePoll } from '@inertiajs/vue3';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import AppFrame from '../Components/AppFrame.vue';
+import AppIcon from '../Components/AppIcon.vue';
+import AppMark from '../Components/AppMark.vue';
 import ConversationSidebar from '../Components/ConversationSidebar.vue';
+import DropMenu from '../Components/DropMenu.vue';
 import MessageComposer from '../Components/MessageComposer.vue';
 import MessageItem from '../Components/MessageItem.vue';
 import ModelPicker from '../Components/ModelPicker.vue';
 import { TURN_PROPS, useTurn } from '../composables/useTurn';
 import { isRunning } from '../lib/command';
 import { post } from '../lib/http';
+import { greeting } from '../lib/panel';
 
 const props = defineProps({
     conversations: { type: Array, required: true },
@@ -20,12 +25,14 @@ const props = defineProps({
     uploadLimits: { type: Object, required: true },
 });
 
+const page = usePage();
 const { turn, run, stop, refresh } = useTurn();
+
+const hello = `${greeting(new Date().getHours())}, ${page.props.user.name}`;
 
 const modelId = ref(props.selectedModelId);
 const model = computed(() => props.models.find(({ id }) => id === modelId.value) ?? null);
 const problem = ref('');
-const sidebarOpen = ref(false);
 
 const isLive = computed(() => turn.phase !== 'idle');
 
@@ -70,6 +77,9 @@ const shown = computed(() => {
         ? [...saved, { id: 'pertanyaan', role: 'user', text: detachedTurn.value.text, attachments: detachedTurn.value.attachments }]
         : saved;
 });
+
+// Kotak tulisnya tetap elemen yang sama saat pindah dari tengah ke bawah, supaya tulisan yang gagal terkirim bisa dikembalikan.
+const isEmpty = computed(() => shown.value.length === 0);
 
 const status = computed(() => {
     if (detachedTurn.value) {
@@ -139,7 +149,7 @@ function rename() {
 const isDeleting = ref(false);
 
 function destroy() {
-    router.delete(`/c/${props.conversation.id}`);
+    router.delete(`/c/${props.conversation.id}`, { onFinish: () => (isDeleting.value = false) });
 }
 
 const scroller = useTemplateRef('scroller');
@@ -164,84 +174,86 @@ watch(
 </script>
 
 <template>
-    <div class="flex h-dvh">
-        <Head :title="conversation?.title" />
+    <AppFrame>
+        <template #sidebar="{ isCollapsed }">
+            <ConversationSidebar :conversations="conversations" :current-id="conversation?.id" :is-collapsed="isCollapsed" />
+        </template>
 
-        <div v-if="sidebarOpen" class="fixed inset-0 z-10 bg-black/40 md:hidden" @click="sidebarOpen = false" />
-        <aside
-            class="fixed inset-y-0 left-0 z-20 w-72 shrink-0 border-r border-stone-200 bg-stone-100 md:static md:block dark:border-stone-800 dark:bg-stone-900"
-            :class="{ hidden: !sidebarOpen }"
-        >
-            <ConversationSidebar :conversations="conversations" :current-id="conversation?.id" />
-        </aside>
+        <template #default="{ openMenu }">
+            <main class="flex min-h-0 flex-1 flex-col">
+                <Head :title="conversation?.title" />
 
-        <main class="flex min-w-0 flex-1 flex-col">
-            <header class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-stone-200 px-4 py-2.5 dark:border-stone-800">
-                <button type="button" class="button md:hidden" aria-label="Buka daftar percakapan" @click="sidebarOpen = true">☰</button>
+                <header class="flex min-h-13 flex-wrap items-center gap-2 px-3 py-2">
+                    <button type="button" class="icon-button md:hidden" aria-label="Buka daftar percakapan" @click="openMenu"><AppIcon name="menu" /></button>
 
-                <form v-if="isRenaming" class="flex min-w-0 flex-1 gap-2" @submit.prevent="rename">
-                    <input v-model="title" class="field" maxlength="255" required aria-label="Judul percakapan" @keydown.esc="isRenaming = false" />
-                    <button class="button">Simpan</button>
-                </form>
-                <template v-else>
-                    <h1 class="min-w-0 flex-1 truncate font-medium">{{ conversation?.title ?? 'Obrolan baru' }}</h1>
-                    <template v-if="conversation && !isLive">
-                        <template v-if="isDeleting">
-                            <span class="text-sm">Hapus percakapan ini?</span>
-                            <button type="button" class="button text-red-700 dark:text-red-400" @click="destroy">Ya, hapus</button>
-                            <button type="button" class="button" @click="isDeleting = false">Batal</button>
-                        </template>
-                        <template v-else>
-                            <button type="button" class="button" @click="startRenaming">Ubah judul</button>
-                            <button type="button" class="button" @click="isDeleting = true">Hapus</button>
-                        </template>
+                    <form v-if="isRenaming" class="flex max-w-xl min-w-0 flex-1 gap-2" @submit.prevent="rename">
+                        <input v-model="title" class="field" maxlength="255" required autofocus aria-label="Judul percakapan" @keydown.esc="isRenaming = false" />
+                        <button class="button">Simpan</button>
+                    </form>
+                    <template v-else-if="isDeleting">
+                        <span class="text-sm" role="alert">Hapus percakapan ini?</span>
+                        <button type="button" class="button text-red-700 dark:text-red-400" @click="destroy">Ya, hapus</button>
+                        <button type="button" class="button" @click="isDeleting = false">Batal</button>
                     </template>
-                </template>
+                    <h1 v-else-if="conversation" class="min-w-0 text-sm font-medium">
+                        <span v-if="isLive" class="block truncate px-2 py-1.5">{{ conversation.title }}</span>
+                        <DropMenu v-else :label="`Menu percakapan: ${conversation.title}`" button-class="flex w-full max-w-xl items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-stone-200/70 dark:hover:bg-stone-800">
+                            <template #button>
+                                <span class="truncate">{{ conversation.title }}</span><AppIcon name="chevron" class="size-4! text-stone-500" />
+                            </template>
+                            <button type="button" class="menu-item" role="menuitem" @click="startRenaming"><AppIcon name="edit" />Ubah judul</button>
+                            <button type="button" class="menu-item text-red-700 dark:text-red-400" role="menuitem" @click="isDeleting = true"><AppIcon name="trash" />Hapus</button>
+                        </DropMenu>
+                    </h1>
+                    <h1 v-else class="sr-only">Obrolan baru</h1>
+                </header>
 
-                <ModelPicker v-if="models.length" v-model="modelId" class="max-md:w-full max-md:max-w-none" :models="models" />
-            </header>
-
-            <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto" @scroll="onScroll">
-                <div class="mx-auto max-w-3xl space-y-6 px-4 py-6">
-                    <div v-if="models.length === 0" class="space-y-3 py-20 text-center">
-                        <p class="text-lg font-medium">Belum ada model yang bisa dipakai</p>
-                        <p class="text-stone-500">Tambahkan provider, misalnya LM Studio, lalu ambil daftar modelnya.</p>
-                        <Link href="/settings" class="button button-primary inline-block">Buka Pengaturan</Link>
-                    </div>
-                    <p v-else-if="shown.length === 0" class="py-20 text-center text-lg text-stone-500">Apa yang ingin Anda kerjakan?</p>
-
-                    <MessageItem
-                        v-for="message in shown"
-                        :key="message.id"
-                        :message="message"
-                        :can-retry="!isBusy && message.can_retry && model !== null"
-                        :can-resume="!isBusy && message.can_resume"
-                        :busy="isBusy"
-                        @retry="retry"
-                        @resume="resume"
-                        @command-started="isStartingCommand = true"
-                        @decided="onDecided"
-                        @plan-undone="refresh"
-                    />
-
-                    <MessageItem v-if="turn.answer && !turn.resumes" :message="{ role: 'assistant', text: turn.answer, model: turn.model, status: 'answering' }" />
-                    <p v-if="status" class="animate-pulse text-sm text-stone-500" role="status">{{ status }}</p>
-                    <p v-if="problem" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ problem }}</p>
+                <div v-if="isEmpty" class="mt-auto px-4 pb-7 text-center">
+                    <template v-if="models.length === 0">
+                        <p class="font-serif text-4xl">Belum ada model yang bisa dipakai</p>
+                        <p class="mt-2 text-stone-600 dark:text-stone-400">Hubungkan langganan Anda, atau tambahkan LM Studio.</p>
+                        <Link href="/settings" class="button button-primary mt-5 inline-block">Buka halaman Model</Link>
+                    </template>
+                    <p v-else class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 font-serif text-4xl text-balance md:text-5xl"><AppMark class="size-9" />{{ hello }}</p>
                 </div>
-            </div>
 
-            <div class="border-t border-stone-200 px-4 py-3 dark:border-stone-800">
-                <MessageComposer
-                    class="mx-auto max-w-3xl"
-                    :model="model"
-                    :skills="skills"
-                    :limits="uploadLimits"
-                    :busy="isBusy"
-                    :stopping="turn.phase === 'stopping' || runningCommand?.status === 'stopping'"
-                    :submit="send"
-                    @stop="stopActive"
-                />
-            </div>
-        </main>
-    </div>
+                <div v-show="!isEmpty" ref="scroller" class="relative min-h-0 flex-1 overflow-y-auto" @scroll="onScroll">
+                    <div class="mx-auto max-w-3xl space-y-8 px-4 pt-4 pb-10">
+                        <MessageItem
+                            v-for="message in shown"
+                            :key="message.id"
+                            :message="message"
+                            :can-retry="!isBusy && message.can_retry && model !== null"
+                            :can-resume="!isBusy && message.can_resume"
+                            :busy="isBusy"
+                            @retry="retry"
+                            @resume="resume"
+                            @command-started="isStartingCommand = true"
+                            @decided="onDecided"
+                            @plan-undone="refresh"
+                        />
+
+                        <MessageItem v-if="turn.answer && !turn.resumes" :message="{ role: 'assistant', text: turn.answer, model: turn.model, status: 'answering' }" />
+                        <p v-if="status" class="flex animate-pulse items-center gap-2 text-sm text-stone-600 dark:text-stone-400" role="status"><AppMark class="size-5" />{{ status }}</p>
+                    </div>
+                </div>
+
+                <div class="px-4 pb-4" :class="{ 'mb-auto pb-24!': isEmpty }">
+                    <p v-if="problem || page.props.problem" class="mx-auto mb-2 max-w-3xl text-sm text-red-700 dark:text-red-400" role="alert">{{ problem || page.props.problem }}</p>
+                    <MessageComposer
+                        class="mx-auto max-w-3xl"
+                        :model="model"
+                        :skills="skills"
+                        :limits="uploadLimits"
+                        :busy="isBusy"
+                        :stopping="turn.phase === 'stopping' || runningCommand?.status === 'stopping'"
+                        :submit="send"
+                        @stop="stopActive"
+                    >
+                        <ModelPicker v-if="models.length" v-model="modelId" :models="models" :opens="isEmpty ? 'down' : 'up'" />
+                    </MessageComposer>
+                </div>
+            </main>
+        </template>
+    </AppFrame>
 </template>

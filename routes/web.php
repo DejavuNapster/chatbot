@@ -7,8 +7,14 @@ use App\Http\Controllers\CommandController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\FilePlanController;
 use App\Http\Controllers\FolderController;
+use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MemoryChangeController;
 use App\Http\Controllers\MemoryController;
+use App\Http\Controllers\OwnerController;
+use App\Http\Controllers\PanelController;
+use App\Http\Controllers\PanelConversationController;
+use App\Http\Controllers\PanelFileController;
+use App\Http\Controllers\PanelHistoryController;
 use App\Http\Controllers\PcAccessController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ProviderModelController;
@@ -18,62 +24,85 @@ use App\Http\Controllers\TurnController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [ChatController::class, 'index'])->name('chat.index');
-Route::get('/c/{conversation}', [ChatController::class, 'show'])->name('chat.show');
-Route::patch('/c/{conversation}', [ChatController::class, 'update'])->name('chat.update');
-Route::delete('/c/{conversation}', [ChatController::class, 'destroy'])->name('chat.destroy');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::post('/login/create', [LoginController::class, 'create'])->name('login.create');
+});
 
-Route::post('/turns', [TurnController::class, 'store'])->name('turns.store');
-Route::post('/c/{conversation}/retry', [TurnController::class, 'retry'])->name('turns.retry');
-Route::post('/c/{conversation}/resume', [TurnController::class, 'resume'])->name('turns.resume');
-Route::post('/turns/{turn}/stop', [TurnController::class, 'stop'])->whereUuid('turn')->name('turns.stop');
+Route::middleware(['auth', 'auth.session'])->group(function () {
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-Route::post('/uploads', [UploadController::class, 'store'])->name('uploads.store');
-Route::get('/uploads/{upload}', [UploadController::class, 'show'])->name('uploads.show');
+    Route::get('/', [ChatController::class, 'index'])->name('chat.index');
+    Route::get('/c/{conversation}', [ChatController::class, 'show'])->name('chat.show');
+    Route::patch('/c/{conversation}', [ChatController::class, 'update'])->name('chat.update');
+    Route::delete('/c/{conversation}', [ChatController::class, 'destroy'])->name('chat.destroy');
 
-Route::get('/memories', [MemoryController::class, 'index'])->name('memories');
-Route::post('/memories', [MemoryController::class, 'store'])->name('memories.store');
-Route::patch('/memories/{memory}', [MemoryController::class, 'update'])->name('memories.update');
-Route::delete('/memories/{memory}', [MemoryController::class, 'destroy'])->name('memories.destroy');
-Route::post('/memory-changes/{change}/accept', [MemoryChangeController::class, 'accept'])->name('memory-changes.accept');
-Route::post('/memory-changes/{change}/cancel', [MemoryChangeController::class, 'cancel'])->name('memory-changes.cancel');
+    Route::post('/turns', [TurnController::class, 'store'])->name('turns.store');
+    Route::post('/c/{conversation}/retry', [TurnController::class, 'retry'])->name('turns.retry');
+    Route::post('/c/{conversation}/resume', [TurnController::class, 'resume'])->name('turns.resume');
+    Route::post('/turns/{turn}/stop', [TurnController::class, 'stop'])->whereUuid('turn')->name('turns.stop');
 
-Route::get('/skills', [SkillController::class, 'index'])->name('skills');
-Route::post('/skills', [SkillController::class, 'store'])->name('skills.store');
-Route::patch('/skills/{skill}', [SkillController::class, 'update'])->name('skills.update');
-Route::delete('/skills/{skill}', [SkillController::class, 'destroy'])->name('skills.destroy');
+    Route::post('/uploads', [UploadController::class, 'store'])->name('uploads.store');
+    Route::get('/uploads/{upload}', [UploadController::class, 'show'])->name('uploads.show');
 
-Route::post('/skill-drafts/{draft}/save', [SkillDraftController::class, 'save'])->name('skill-drafts.save');
-Route::post('/skill-drafts/{draft}/discard', [SkillDraftController::class, 'discard'])->name('skill-drafts.discard');
+    Route::get('/memories', [MemoryController::class, 'index'])->name('memories');
+    Route::post('/memories', [MemoryController::class, 'store'])->name('memories.store');
+    Route::patch('/memories/{memory}', [MemoryController::class, 'update'])->name('memories.update');
+    Route::delete('/memories/{memory}', [MemoryController::class, 'destroy'])->name('memories.destroy');
+    Route::post('/memory-changes/{change}/accept', [MemoryChangeController::class, 'accept'])->name('memory-changes.accept');
+    Route::post('/memory-changes/{change}/cancel', [MemoryChangeController::class, 'cancel'])->name('memory-changes.cancel');
 
-Route::post('/file-plans/{plan}/run', [FilePlanController::class, 'run'])->name('file-plans.run');
-Route::post('/file-plans/{plan}/decline', [FilePlanController::class, 'decline'])->name('file-plans.decline');
-Route::post('/file-plans/{plan}/undo', [FilePlanController::class, 'undo'])->name('file-plans.undo');
+    Route::get('/skills', [SkillController::class, 'index'])->name('skills');
+    Route::post('/skills', [SkillController::class, 'store'])->name('skills.store');
+    Route::patch('/skills/{skill}', [SkillController::class, 'update'])->name('skills.update');
+    Route::delete('/skills/{skill}', [SkillController::class, 'destroy'])->name('skills.destroy');
 
-Route::post('/commands/{command}/run', [CommandController::class, 'run'])->name('commands.run');
-Route::post('/commands/{command}/stop', [CommandController::class, 'stop'])->name('commands.stop');
-Route::post('/commands/{command}/decline', [CommandController::class, 'decline'])->name('commands.decline');
-Route::post('/commands/{command}/share', [CommandController::class, 'share'])->name('commands.share');
+    Route::post('/skill-drafts/{draft}/save', [SkillDraftController::class, 'save'])->name('skill-drafts.save');
+    Route::post('/skill-drafts/{draft}/discard', [SkillDraftController::class, 'discard'])->name('skill-drafts.discard');
 
-Route::prefix('settings')->group(function () {
-    Route::get('/', [ProviderController::class, 'index'])->name('settings');
-    Route::get('/accounts/{driver}', [AccountController::class, 'show'])->name('accounts.show');
-    Route::post('/accounts/{driver}/sign-in', [AccountController::class, 'signIn'])->name('accounts.sign-in');
-    Route::get('/accounts/{driver}/usage', [AccountController::class, 'usage'])->name('accounts.usage');
-    Route::post('/connections', [ConnectionController::class, 'store'])->name('connections.store');
-    Route::post('/models/{model}/try', [ConnectionController::class, 'try'])->name('models.try');
-    Route::post('/providers', [ProviderController::class, 'store'])->name('providers.store');
-    Route::patch('/providers/{provider}', [ProviderController::class, 'update'])->name('providers.update');
-    Route::delete('/providers/{provider}', [ProviderController::class, 'destroy'])->name('providers.destroy');
-    Route::post('/providers/{provider}/test', [ProviderController::class, 'test'])->name('providers.test');
-    Route::post('/providers/{provider}/fetch-models', [ProviderController::class, 'fetchModels'])->name('providers.fetch-models');
-    Route::post('/providers/{provider}/models', [ProviderModelController::class, 'store'])->name('models.store');
-    Route::patch('/models/{model}', [ProviderModelController::class, 'update'])->name('models.update');
-    Route::delete('/models/{model}', [ProviderModelController::class, 'destroy'])->name('models.destroy');
-    Route::get('/folders/browse', [FolderController::class, 'browse'])->name('folders.browse');
-    Route::post('/folders', [FolderController::class, 'store'])->name('folders.store');
-    Route::patch('/folders/{folder}', [FolderController::class, 'update'])->name('folders.update');
-    Route::delete('/folders/{folder}', [FolderController::class, 'destroy'])->name('folders.destroy');
-    Route::put('/pc-access', [PcAccessController::class, 'update'])->name('pc-access.update');
-    Route::put('/command-access', [CommandAccessController::class, 'update'])->name('command-access.update');
+    Route::post('/file-plans/{plan}/run', [FilePlanController::class, 'run'])->name('file-plans.run');
+    Route::post('/file-plans/{plan}/decline', [FilePlanController::class, 'decline'])->name('file-plans.decline');
+    Route::post('/file-plans/{plan}/undo', [FilePlanController::class, 'undo'])->name('file-plans.undo');
+
+    Route::post('/commands/{command}/run', [CommandController::class, 'run'])->name('commands.run');
+    Route::post('/commands/{command}/stop', [CommandController::class, 'stop'])->name('commands.stop');
+    Route::post('/commands/{command}/decline', [CommandController::class, 'decline'])->name('commands.decline');
+    Route::post('/commands/{command}/share', [CommandController::class, 'share'])->name('commands.share');
+
+    Route::prefix('settings')->group(function () {
+        Route::get('/', [ProviderController::class, 'index'])->name('settings');
+        Route::get('/accounts/{driver}', [AccountController::class, 'show'])->name('accounts.show');
+        Route::post('/accounts/{driver}/sign-in', [AccountController::class, 'signIn'])->name('accounts.sign-in');
+        Route::get('/accounts/{driver}/usage', [AccountController::class, 'usage'])->name('accounts.usage');
+        Route::post('/connections', [ConnectionController::class, 'store'])->name('connections.store');
+        Route::post('/models/{model}/try', [ConnectionController::class, 'try'])->name('models.try');
+        Route::post('/providers', [ProviderController::class, 'store'])->name('providers.store');
+        Route::patch('/providers/{provider}', [ProviderController::class, 'update'])->name('providers.update');
+        Route::delete('/providers/{provider}', [ProviderController::class, 'destroy'])->name('providers.destroy');
+        Route::post('/providers/{provider}/test', [ProviderController::class, 'test'])->name('providers.test');
+        Route::post('/providers/{provider}/fetch-models', [ProviderController::class, 'fetchModels'])->name('providers.fetch-models');
+        Route::post('/providers/{provider}/models', [ProviderModelController::class, 'store'])->name('models.store');
+        Route::patch('/models/{model}', [ProviderModelController::class, 'update'])->name('models.update');
+        Route::delete('/models/{model}', [ProviderModelController::class, 'destroy'])->name('models.destroy');
+        Route::get('/computer', [FolderController::class, 'index'])->name('computer');
+        Route::get('/folders/browse', [FolderController::class, 'browse'])->name('folders.browse');
+        Route::post('/folders', [FolderController::class, 'store'])->name('folders.store');
+        Route::patch('/folders/{folder}', [FolderController::class, 'update'])->name('folders.update');
+        Route::delete('/folders/{folder}', [FolderController::class, 'destroy'])->name('folders.destroy');
+        Route::put('/pc-access', [PcAccessController::class, 'update'])->name('pc-access.update');
+        Route::put('/command-access', [CommandAccessController::class, 'update'])->name('command-access.update');
+    });
+
+    Route::prefix('panel')->name('panel.')->group(function () {
+        Route::get('/', [PanelController::class, 'index'])->name('overview');
+        Route::get('/conversations', [PanelConversationController::class, 'index'])->name('conversations');
+        Route::delete('/conversations', [PanelConversationController::class, 'destroy'])->name('conversations.destroy');
+        Route::get('/files', [PanelFileController::class, 'index'])->name('files');
+        Route::delete('/files', [PanelFileController::class, 'destroy'])->name('files.destroy');
+        Route::get('/history', [PanelHistoryController::class, 'index'])->name('history');
+        Route::get('/account', [OwnerController::class, 'edit'])->name('account');
+        Route::patch('/account/name', [OwnerController::class, 'updateName'])->name('account.name');
+        Route::put('/account/password', [OwnerController::class, 'updatePassword'])->name('account.password');
+    });
 });

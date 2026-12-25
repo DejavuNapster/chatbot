@@ -13,18 +13,18 @@ class UseSkill implements Tool
 
     public function name(): string
     {
-        return 'pakai_jurus';
+        return 'pakai_skill';
     }
 
     public function description(): string
     {
-        return 'Ambil langkah sebuah jurus, yaitu cara kerja yang sudah diajarkan pengguna, lalu ikuti langkahnya. '
-            .'Panggil sebelum mengerjakan permintaan yang cocok dengan jurus itu.';
+        return 'Ambil langkah sebuah skill, yaitu cara kerja yang sudah diajarkan pengguna, lalu ikuti langkahnya. '
+            .'Panggil sebelum mengerjakan permintaan yang cocok dengan skill itu.';
     }
 
     public function schema(JsonSchema $schema): array
     {
-        return ['nama' => $schema->string()->description('Nama jurus, sama persis dengan yang ada di daftar')->required()];
+        return ['nama' => $schema->string()->description('Nama skill, sama persis dengan yang ada di daftar')->required()];
     }
 
     public function handle(Request $request): string
@@ -33,7 +33,7 @@ class UseSkill implements Tool
         $skill = $this->turn->find($name);
 
         if ($skill === null) {
-            return "Jurus \"{$name}\" tidak ada. Yang ada: {$this->turn->visible()->implode('name', ', ')}.";
+            return "Skill \"{$name}\" tidak ada. Yang ada: {$this->turn->visible()->implode('name', ', ')}.";
         }
 
         $this->turn->use($skill);

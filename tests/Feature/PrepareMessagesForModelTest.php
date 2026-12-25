@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Ai\PrepareMessagesForModel;
 use App\Models\Upload;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Messages\UserMessage;
@@ -13,7 +14,9 @@ class PrepareMessagesForModelTest extends TestCase
 {
     public function test_gambar_lama_diganti_keterangan_kalau_model_tidak_mendukung(): void
     {
+        Storage::fake(Upload::DISK);
         $gambar = Upload::factory()->image('panel.png')->create();
+        Storage::disk(Upload::DISK)->put($gambar->path, 'isi');
         $messages = [new UserMessage('Apa ini?', [$gambar->toAttachment()])];
 
         [$tanpaGambar] = (new PrepareMessagesForModel(supportsImages: false))->prepare($messages);

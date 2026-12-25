@@ -25,7 +25,7 @@ return [
         'max_changes_per_turn' => 10,
     ],
 
-    // Batas jurus, dalam huruf. Nama dan kapan dipakainya ikut di setiap permintaan ke model.
+    // Batas skill, dalam huruf. Nama dan kapan dipakainya ikut di setiap permintaan ke model.
     'skills' => [
         'max_count' => 40,
         'max_name_length' => 50,

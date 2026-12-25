@@ -4,8 +4,9 @@ defineProps({ attachments: { type: Array, required: true } });
 
 <template>
     <ul v-if="attachments.length" class="flex flex-wrap gap-2">
-        <li v-for="file in attachments" :key="file.id">
-            <a :href="file.url" target="_blank" rel="noopener" class="block rounded-lg border border-stone-300 text-sm dark:border-stone-700">
+        <li v-for="(file, index) in attachments" :key="file.id ?? index">
+            <p v-if="file.kind === 'missing'" class="max-w-56 truncate rounded-lg border border-dashed border-stone-300 px-3 py-2 text-sm text-stone-500 dark:border-stone-700 dark:text-stone-400">{{ file.name }} · sudah dihapus</p>
+            <a v-else :href="file.url" target="_blank" rel="noopener" class="block rounded-lg border border-stone-300 text-sm dark:border-stone-700">
                 <img v-if="file.kind === 'image'" :src="file.url" :alt="file.name" class="h-28 max-w-56 rounded-lg object-cover" />
                 <span v-else class="block max-w-56 truncate px-3 py-2">{{ file.name }}</span>
             </a>

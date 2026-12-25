@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             append: [HandleInertiaRequests::class],
             prepend: [EnsureLocalAccess::class],
         );
+        $middleware->redirectTo(guests: '/login', users: '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

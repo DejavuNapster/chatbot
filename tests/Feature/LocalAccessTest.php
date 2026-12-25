@@ -2,20 +2,11 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class LocalAccessTest extends TestCase
 {
-    public function test_pc_ini_bisa_membuka_aplikasi_tanpa_login(): void
-    {
-        $this->get('http://chatbot.test/')->assertOk();
-        $this->get('http://chatbot.test/')->assertOk();
-
-        $this->assertSame(1, User::query()->count());
-    }
-
     /**
      * @param  array<string, string>  $server
      */

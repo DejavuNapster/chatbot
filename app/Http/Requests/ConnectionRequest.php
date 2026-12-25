@@ -24,7 +24,7 @@ class ConnectionRequest extends FormRequest
                     $driver = ProviderDriver::from($value);
 
                     if (Provider::query()->where('driver', $driver)->exists()) {
-                        $fail($driver->shortName().' sudah ada di Pengaturan.'.($driver->usesAccount() ? '' : ' Ganti key-nya lewat tombol Ubah.'));
+                        $fail($driver->shortName().' sudah ada di halaman Model.'.($driver->usesAccount() ? '' : ' Ganti key-nya lewat tombol Ubah.'));
                     }
                 },
             ],

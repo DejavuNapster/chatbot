@@ -21,7 +21,7 @@ function setAccess(name, event) {
     <section class="space-y-4" aria-labelledby="judul-akses-pc">
         <header class="flex flex-wrap items-center gap-3">
             <div class="min-w-0 flex-1 basis-64">
-                <h2 id="judul-akses-pc" class="text-lg font-semibold">Folder dan PC</h2>
+                <h2 id="judul-akses-pc" class="font-semibold">Folder</h2>
                 <p class="text-sm text-stone-500">Model hanya bisa memakai folder yang ada di daftar ini.</p>
             </div>
             <button v-if="!isAdding" type="button" class="button" @click="isAdding = true">Tambah folder</button>

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Ai\Models\Conversation;
 
 /**
- * Jurus: cara kerja yang diajarkan pengguna, dan bisa dipanggil lagi di percakapan mana pun.
+ * Skill: cara kerja yang diajarkan pengguna, dan bisa dipanggil lagi di percakapan mana pun.
  *
  * @property int $id
  * @property string $name
@@ -43,7 +43,7 @@ class Skill extends Model
     }
 
     /**
-     * Jurus yang boleh diketahui model. Model online tidak pernah menerima jurus "Hanya model lokal".
+     * Skill yang boleh diketahui model. Model online tidak pernah menerima skill "Hanya model lokal".
      *
      * @param  Builder<Skill>  $query
      */
@@ -63,6 +63,6 @@ class Skill extends Model
     /** Langkahnya untuk dibaca model. */
     public function instructions(): string
     {
-        return "Langkah jurus \"{$this->name}\":\n{$this->steps}\n\nIkuti langkah ini. Jangan menghapus apa pun kecuali langkahnya memang menyuruh menghapus. Kalau pesan pengguna meminta sesuatu yang berbeda, permintaan pengguna yang diutamakan. Koreksi dari pengguna berlaku untuk tugas ini saja: kerjakan ulang tugasnya dengan koreksi itu, dan jangan katakan jurusnya berubah.";
+        return "Langkah skill \"{$this->name}\":\n{$this->steps}\n\nIkuti langkah ini. Jangan menghapus apa pun kecuali langkahnya memang menyuruh menghapus. Kalau pesan pengguna meminta sesuatu yang berbeda, permintaan pengguna yang diutamakan. Koreksi dari pengguna berlaku untuk tugas ini saja: kerjakan ulang tugasnya dengan koreksi itu, dan jangan katakan skill-nya berubah.";
     }
 }

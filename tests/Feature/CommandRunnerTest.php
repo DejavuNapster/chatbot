@@ -180,7 +180,7 @@ class CommandRunnerTest extends TestCase
 
         foreach ([PcAccess::Off, PcAccess::Local] as $access) {
             $this->allowCommands($access);
-            $this->postJson("/commands/{$online->id}/run")->assertJsonValidationErrors(['command' => 'dimatikan di Pengaturan']);
+            $this->postJson("/commands/{$online->id}/run")->assertJsonValidationErrors(['command' => 'dimatikan di halaman Folder dan PC']);
         }
 
         Process::assertNothingRan();

@@ -84,7 +84,7 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
             ]),
             ...$this->canRunCommands() ? [app()->makeWith(RunCommand::class, ['turn' => $this->context->commands])] : [],
             ...$this->context->skills->visible()->isEmpty() ? [] : [app()->makeWith(UseSkill::class, ['turn' => $this->context->skills])],
-            app()->makeWith(DraftSkill::class, ['turn' => $this->context]),
+            ...$this->context->skills->offersDraft() ? [app()->makeWith(DraftSkill::class, ['turn' => $this->context])] : [],
         ];
     }
 
@@ -179,14 +179,14 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
     }
 
     /**
-     * Langkah jurus yang dipanggil pengguna dengan garis miring.
+     * Langkah skill yang dipanggil pengguna dengan garis miring.
      *
      * @return list<string>
      */
     private function skillInstructions(): array
     {
         return $this->context->skills->called()
-            ->map(fn (Skill $skill): string => "\nPengguna memanggil jurus untuk pesan terakhirnya, jadi pakai_jurus tidak perlu dipanggil lagi. {$skill->instructions()}")
+            ->map(fn (Skill $skill): string => "\nPengguna memanggil skill untuk pesan terakhirnya, jadi pakai_skill tidak perlu dipanggil lagi. {$skill->instructions()}")
             ->values()->all();
     }
 
@@ -212,8 +212,8 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
     }
 
     /**
-     * Catatan di bawah pesan terakhir pengguna. Kalau ditaruh di petunjuk utama, model lokal sering melewatkan jurus
-     * yang cocok, atau hanya menulis jurus baru di jawaban lalu mengaku sudah menyimpannya.
+     * Catatan di bawah pesan terakhir pengguna. Kalau ditaruh di petunjuk utama, model lokal sering melewatkan skill
+     * yang cocok, atau hanya menulis skill baru di jawaban lalu mengaku sudah menyimpannya.
      */
     private function skillReminder(): string
     {
@@ -224,13 +224,13 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
         }
 
         return implode("\n\n", [
-            ...$skills->isMentioned ? [
-                'Kalau pengguna meminta jurus dibuat, disimpan, atau diubah, panggil ajukan_jurus sekarang. Jurus yang hanya ditulis di jawaban tidak tersimpan. Masukkan semua koreksi pengguna di percakapan ini.',
+            ...$skills->isRequested ? [
+                'Kalau pengguna meminta skill dibuat, disimpan, atau diubah, panggil ajukan_skill sekarang. Skill yang hanya ditulis di jawaban tidak tersimpan. Masukkan semua koreksi pengguna di percakapan ini.',
             ] : [],
             ...$skills->visible()->isNotEmpty() && $skills->called()->isEmpty() ? [implode("\n", [
-                'Jurus yang sudah diajarkan pengguna:',
+                'Skill yang sudah diajarkan pengguna:',
                 ...$skills->visible()->map(fn (Skill $skill): string => "- {$skill->name}: {$skill->when_to_use}"),
-                'Kalau pesan di atas memang meminta hal yang disebut salah satu jurus, panggil pakai_jurus dulu. Kalau hanya mirip topiknya, abaikan daftar ini dan kerjakan seperti biasa.',
+                'Kalau pesan di atas memang meminta hal yang disebut salah satu skill, panggil pakai_skill dulu. Kalau hanya mirip topiknya, abaikan daftar ini dan kerjakan seperti biasa.',
             ])] : [],
         ]);
     }

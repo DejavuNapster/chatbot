@@ -281,11 +281,11 @@ class ClaudeTurnTest extends TestCase
         $limit = fn (string $time): array => ['kejadian' => ['type' => 'rate_limit_event', 'rate_limit_info' => ['status' => 'rejected', 'resetsAt' => strtotime("{$time} Asia/Singapore")]]];
 
         return [
-            'login berakhir' => [$failure('authentication_failed'), 'Claude Code tidak sedang login dengan langganan Claude. Login lagi lewat Pengaturan.'],
+            'login berakhir' => [$failure('authentication_failed'), 'Claude Code tidak sedang login dengan langganan Claude. Login lagi lewat halaman Model.'],
             'jatah habis hari ini' => [[$limit('2026-12-25 15:05'), ...$failure('rate_limit')], 'Jatah langganan Claude Anda habis. Pulih hari ini pukul 15.05. Tunggu atau ganti model.'],
             'jatah habis lain hari' => [[$limit('2026-12-28 09:00'), ...$failure('rate_limit')], 'Jatah langganan Claude Anda habis. Pulih Senin, 28 Desember pukul 09.00. Tunggu atau ganti model.'],
             'jatah habis tanpa waktu' => [$failure('rate_limit'), 'Jatah langganan Claude Anda habis. Tunggu atau ganti model.'],
-            'model tidak ada' => [$failure('model_not_found'), 'Model claude-a tidak tersedia di langganan Anda. Ambil ulang daftar model di Pengaturan.'],
+            'model tidak ada' => [$failure('model_not_found'), 'Model claude-a tidak tersedia di langganan Anda. Ambil ulang daftar model di halaman Model.'],
             'server sibuk' => [$failure('overloaded'), 'Server Claude sedang sibuk. Coba lagi sebentar lagi.'],
             'terlalu panjang' => [$failure('invalid_request', 'Prompt is too long'), 'Obrolan ini terlalu panjang untuk model claude-a. Mulai obrolan baru atau pilih model lain.'],
             'mati mendadak' => [[['berhenti' => 3]], 'Claude Code berhenti sebelum jawabannya selesai. Coba lagi.'],
@@ -296,7 +296,7 @@ class ClaudeTurnTest extends TestCase
     {
         $this->fakeClaude(['akun' => ['tokenSource' => 'none'], 'giliran' => [['Halo']]]);
 
-        $this->assertSame('Claude Code tidak sedang login dengan langganan Claude. Login lagi lewat Pengaturan.', last($this->send('Halo', model: $this->claudeModel()))['message']);
+        $this->assertSame('Claude Code tidak sedang login dengan langganan Claude. Login lagi lewat halaman Model.', last($this->send('Halo', model: $this->claudeModel()))['message']);
 
         $this->assertCount(0, $this->claudeReceived('pesan'));
     }
@@ -306,6 +306,6 @@ class ClaudeTurnTest extends TestCase
         $this->fakeClaude();
         config(['chat.claude.command' => []]);
 
-        $this->assertSame('Claude Code tidak ditemukan di PC ini. Hubungkan lagi lewat Pengaturan.', last($this->send('Halo', model: $this->claudeModel()))['message']);
+        $this->assertSame('Claude Code tidak ditemukan di PC ini. Hubungkan lagi lewat halaman Model.', last($this->send('Halo', model: $this->claudeModel()))['message']);
     }
 }
