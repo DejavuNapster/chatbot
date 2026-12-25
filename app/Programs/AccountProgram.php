@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Programs;
+
+/**
+ * Program resmi yang terpasang di PC ini, untuk memakai langganan pengguna. Login dan tokennya hanya diurus program itu sendiri.
+ */
+interface AccountProgram
+{
+    /**
+     * @return array{installed: bool, signed_in: bool, other_account: bool, plan: ?string}
+     */
+    public function status(): array;
+
+    /**
+     * Program membuka halaman login di browser, dan baru kembali setelah pengguna selesai.
+     *
+     * @return array{installed: bool, signed_in: bool, other_account: bool, plan: ?string}
+     */
+    public function signIn(): array;
+
+    /**
+     * Model untuk akun ini. Tidak memakai jatah.
+     *
+     * @return list<string>
+     */
+    public function models(): array;
+
+    /**
+     * @return array{remaining: float, resets_at: int}|null bagian jatah yang tersisa dan waktu pulihnya dalam detik Unix, atau kosong kalau tidak diketahui
+     */
+    public function usage(): ?array;
+
+    /**
+     * @param  list<array<string, string>>  $content  isi pesan dari ProgramPrompt
+     * @param  int  $maxSteps  langkah terakhir hanya untuk menjawab, seperti di SDK
+     */
+    public function answer(string $instructions, string $model, array $content, ProgramTools $tools = new ProgramTools([]), int $maxSteps = 1, ?int $quietSeconds = null): ProgramAnswer;
+}

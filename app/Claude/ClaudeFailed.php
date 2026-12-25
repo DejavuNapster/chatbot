@@ -3,19 +3,14 @@
 namespace App\Claude;
 
 use App\Ai\TranslatedError;
-use Illuminate\Support\Carbon;
-use RuntimeException;
+use App\Programs\ProgramFailed;
+use App\Programs\ResetTime;
 
 /**
- * Claude Code tidak bisa menyelesaikan permintaan. Pesan untuk pengguna sudah disiapkan, dan rincian teknisnya untuk log.
+ * Claude Code tidak bisa menyelesaikan permintaan.
  */
-class ClaudeFailed extends RuntimeException
+class ClaudeFailed extends ProgramFailed
 {
-    private function __construct(public readonly TranslatedError $error, string $detail)
-    {
-        parent::__construct($detail);
-    }
-
     public static function notInstalled(): self
     {
         return new self(new TranslatedError('Claude Code tidak ditemukan di PC ini. Hubungkan lagi lewat Pengaturan.', needsSettings: true), 'Program claude tidak ditemukan.');
@@ -52,23 +47,12 @@ class ClaudeFailed extends RuntimeException
     {
         return match (true) {
             in_array($category, ['authentication_failed', 'oauth_org_not_allowed'], true) => self::notSignedIn($detail),
-            $category === 'rate_limit' => new self(new TranslatedError('Jatah langganan Claude Anda habis.'.self::resetTime($resetsAt).' Tunggu atau ganti model.'), $detail),
+            $category === 'rate_limit' => new self(new TranslatedError('Jatah langganan Claude Anda habis.'.ResetTime::describe($resetsAt).' Tunggu atau ganti model.'), $detail),
             $category === 'billing_error' => new self(new TranslatedError('Langganan Claude Anda tidak bisa dipakai untuk model ini. Periksa langganannya di claude.ai atau ganti model.'), $detail),
             $category === 'model_not_found' => new self(new TranslatedError("Model {$model} tidak tersedia di langganan Anda. Ambil ulang daftar model di Pengaturan.", needsSettings: true), $detail),
             in_array($category, ['overloaded', 'server_error'], true) => new self(new TranslatedError('Server Claude sedang sibuk. Coba lagi sebentar lagi.'), $detail),
             preg_match('/prompt is too long|context.?(length|window)/i', $detail) === 1 => new self(new TranslatedError("Obrolan ini terlalu panjang untuk model {$model}. Mulai obrolan baru atau pilih model lain."), $detail),
             default => self::stopped($detail),
         };
-    }
-
-    private static function resetTime(?int $resetsAt): string
-    {
-        if ($resetsAt === null) {
-            return '';
-        }
-
-        $time = Carbon::createFromTimestamp($resetsAt, config('app.timezone'))->locale('id');
-
-        return ' Pulih '.($time->isToday() ? 'hari ini' : $time->isoFormat('dddd, D MMMM')).' pukul '.$time->format('H.i').'.';
     }
 }

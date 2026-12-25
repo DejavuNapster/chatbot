@@ -2,11 +2,10 @@
 
 namespace App\Ai;
 
-use App\Claude\ClaudeAnswer;
-use App\Claude\ClaudeProgram;
-use App\Claude\ClaudePrompt;
 use App\Models\Provider;
 use App\Models\ProviderModel;
+use App\Programs\AccountPrograms;
+use App\Programs\ProgramPrompt;
 use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Models\ConversationMessage;
 
@@ -23,7 +22,7 @@ class ModelProbe
 
     private const MESSAGE = 'Balas dengan satu kata: siap';
 
-    public function __construct(private readonly ProviderRegistry $registry, private readonly ClaudeProgram $claude) {}
+    public function __construct(private readonly ProviderRegistry $registry, private readonly AccountPrograms $programs) {}
 
     /**
      * Kirim satu pesan pendek tanpa data pengguna. Kegagalannya dilempar sebagai exception.
@@ -33,8 +32,8 @@ class ModelProbe
         // PHP di Windows berhenti setelah 30 detik, padahal model yang berpikir bisa lebih lama.
         set_time_limit(180);
 
-        if ($model->provider->driver === ProviderDriver::ClaudeSubscription) {
-            iterator_count(new ClaudeAnswer($this->claude, self::INSTRUCTIONS, $model->model, ClaudePrompt::content([new UserMessage(self::MESSAGE)]), quietSeconds: self::TIMEOUT));
+        if ($program = $this->programs->for($model->provider->driver)) {
+            iterator_count($program->answer(self::INSTRUCTIONS, $model->model, ProgramPrompt::content([new UserMessage(self::MESSAGE)]), quietSeconds: self::TIMEOUT));
 
             return;
         }

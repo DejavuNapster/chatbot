@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Claude;
+namespace App\Programs;
 
 use App\Ai\ChatAgent;
 use App\Chat\PendingTurn;
@@ -10,18 +10,18 @@ use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Responses\Data\ToolResult;
 
 /**
- * Satu giliran obrolan yang dijawab Claude Code, termasuk melanjutkan jawaban yang dijeda.
+ * Satu giliran obrolan yang dijawab program resmi, termasuk melanjutkan jawaban yang dijeda.
  */
-class ClaudeTurn
+class ProgramTurn
 {
     /**
      * @param  list<array<string, mixed>>  $earlierSteps  langkah sebelum jawabannya dijeda, sudah berisi laporan usulannya
      */
-    private function __construct(public readonly ClaudeAnswer $answer, private readonly array $earlierSteps) {}
+    private function __construct(public readonly ProgramAnswer $answer, private readonly array $earlierSteps) {}
 
-    public static function start(ClaudeProgram $program, PendingTurn $turn, ChatAgent $agent): self
+    public static function start(AccountProgram $program, PendingTurn $turn, ChatAgent $agent): self
     {
-        $tools = new ClaudeTools($agent->tools());
+        $tools = new ProgramTools($agent->tools());
         $steps = $turn->resumes->steps ?? [];
         $reports = [];
 
@@ -37,11 +37,10 @@ class ClaudeTurn
 
         $messages = $agent->preparedMessages($turn->resumes === null ? new UserMessage($turn->text, $turn->attachments()) : null);
 
-        return new self(new ClaudeAnswer(
-            $program,
+        return new self($program->answer(
             $agent->instructions(),
             $turn->model->model,
-            ClaudePrompt::content([...$messages, ...$reports === [] ? [] : [new ToolResultMessage(collect($reports))]], $turn->resumes !== null),
+            ProgramPrompt::content([...$messages, ...$reports === [] ? [] : [new ToolResultMessage(collect($reports))]], $turn->resumes !== null),
             $tools,
             ChatAgent::MAX_STEPS,
         ), $steps);

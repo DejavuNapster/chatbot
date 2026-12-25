@@ -1,15 +1,18 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { planName, signInState } from '../lib/connect';
+import { ACCOUNTS, signedInAs, signInState } from '../lib/connect';
 import { get, post } from '../lib/http';
 
-defineProps({
+const props = defineProps({
+    driver: { type: String, required: true },
     action: { type: String, required: true },
     isWorking: { type: Boolean, default: false },
 });
 
 defineEmits(['ready', 'cancel']);
 
+const account = ACCOUNTS[props.driver];
+const url = `/settings/accounts/${props.driver}`;
 const status = ref(null);
 const task = ref('');
 const problem = ref('');
@@ -32,8 +35,8 @@ async function run(name, action) {
     }
 }
 
-const check = () => run('check', () => get('/settings/claude'));
-const signIn = () => run('login', async () => (await post('/settings/claude/sign-in', {}, leaving.signal)).json());
+const check = () => run('check', () => get(url));
+const signIn = () => run('login', async () => (await post(`${url}/sign-in`, {}, leaving.signal)).json());
 
 onMounted(check);
 onBeforeUnmount(() => leaving.abort());
@@ -41,20 +44,20 @@ onBeforeUnmount(() => leaving.abort());
 
 <template>
     <div class="space-y-4 text-sm">
-        <p>Claude dipakai lewat Claude Code, program resmi Anthropic di PC ini. Aplikasi ini tidak pernah melihat atau menyimpan data login Anda.</p>
+        <p>{{ account.intro }} Aplikasi ini tidak pernah melihat atau menyimpan data login Anda.</p>
 
-        <p v-if="task === 'check'" role="status">Memeriksa Claude Code…</p>
-        <p v-else-if="task === 'login'" role="status">Selesaikan login di halaman Anthropic yang terbuka di browser. Setelah itu, kembali ke sini.</p>
+        <p v-if="task === 'check'" role="status">Memeriksa {{ account.program }}…</p>
+        <p v-else-if="task === 'login'" role="status">Selesaikan login di halaman {{ account.page }} yang terbuka di browser. Setelah itu, kembali ke sini.</p>
         <template v-else-if="state === 'missing'">
-            <p>Claude Code belum terpasang. Buka PowerShell, jalankan perintah resmi ini, lalu klik Periksa lagi.</p>
-            <code class="block rounded-lg bg-stone-100 p-3 select-all dark:bg-stone-800">irm https://claude.ai/install.ps1 | iex</code>
-            <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener noreferrer" class="underline">Panduan pemasangan</a>
+            <p>{{ account.program }} belum terpasang. Buka PowerShell, jalankan perintah resmi ini, lalu klik Periksa lagi.</p>
+            <code class="block rounded-lg bg-stone-100 p-3 select-all dark:bg-stone-800">{{ account.install }}</code>
+            <a :href="account.installUrl" target="_blank" rel="noopener noreferrer" class="underline">Panduan pemasangan</a>
         </template>
-        <p v-else-if="state === 'signed-out'">Anda belum login. Login ini juga berlaku untuk Claude Code di luar aplikasi ini.</p>
-        <p v-else-if="state === 'other-account'">Claude Code sedang memakai akun API, bukan langganan. Login dengan langganan juga mengganti akun Claude Code di luar aplikasi ini.</p>
+        <p v-else-if="state === 'signed-out'">Anda belum login. Login ini juga berlaku untuk {{ account.program }} di luar aplikasi ini.</p>
+        <p v-else-if="state === 'other-account'">{{ account.program }} sedang memakai akun API, bukan langganan. Login dengan langganan juga mengganti akun {{ account.program }} di luar aplikasi ini.</p>
         <template v-else-if="state === 'ready'">
-            <p class="rounded-lg border border-teal-300 bg-teal-50 p-3 text-teal-900 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200" role="status">Sudah login dengan langganan {{ planName(status.plan) }}.</p>
-            <p>Jatahnya dibagi dengan pemakaian Claude Anda yang lain. Selain isi obrolan, Claude Code mengirim email akun, tanggal, dan versi Windows ke Anthropic.</p>
+            <p class="rounded-lg border border-teal-300 bg-teal-50 p-3 text-teal-900 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200" role="status">{{ signedInAs(driver, status.plan) }}</p>
+            <p>{{ account.dataNote }}</p>
         </template>
 
         <p v-if="problem" class="rounded-lg border border-red-300 bg-red-50 p-3 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200" role="alert">{{ problem }}</p>

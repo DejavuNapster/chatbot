@@ -26,7 +26,7 @@ class ClaudeConnectionTest extends TestCase
     {
         $this->fakeClaude(['status' => $status]);
 
-        $this->getJson('/settings/claude')->assertOk()->assertExactJson(['installed' => true, ...$expected]);
+        $this->getJson('/settings/accounts/claude-subscription')->assertOk()->assertExactJson(['installed' => true, ...$expected]);
     }
 
     /**
@@ -45,15 +45,15 @@ class ClaudeConnectionTest extends TestCase
     {
         config(['chat.claude.command' => []]);
 
-        $this->getJson('/settings/claude')->assertOk()->assertExactJson(['installed' => false, 'signed_in' => false, 'other_account' => false, 'plan' => null]);
-        $this->postJson('/settings/claude/sign-in')->assertUnprocessable()->assertJsonPath('message', 'Claude Code tidak ditemukan di PC ini. Hubungkan lagi lewat Pengaturan.');
+        $this->getJson('/settings/accounts/claude-subscription')->assertOk()->assertExactJson(['installed' => false, 'signed_in' => false, 'other_account' => false, 'plan' => null]);
+        $this->postJson('/settings/accounts/claude-subscription/sign-in')->assertUnprocessable()->assertJsonPath('message', 'Claude Code tidak ditemukan di PC ini. Hubungkan lagi lewat Pengaturan.');
     }
 
     public function test_login_dijalankan_oleh_claude_code(): void
     {
         $this->fakeClaude(['status' => self::SIGNED_OUT, 'statusSesudahLogin' => ['loggedIn' => true, 'authMethod' => 'claude.ai', 'subscriptionType' => 'pro']]);
 
-        $this->postJson('/settings/claude/sign-in')->assertOk()->assertJson(['signed_in' => true, 'plan' => 'pro']);
+        $this->postJson('/settings/accounts/claude-subscription/sign-in')->assertOk()->assertJson(['signed_in' => true, 'plan' => 'pro']);
 
         $this->assertContains('auth login --claudeai', $this->claudeReceived('perintah'));
     }
@@ -62,8 +62,14 @@ class ClaudeConnectionTest extends TestCase
     {
         $this->fakeClaude(['status' => self::SIGNED_OUT, 'statusSesudahLogin' => self::SIGNED_OUT]);
 
-        $this->postJson('/settings/claude/sign-in')->assertUnprocessable()
+        $this->postJson('/settings/accounts/claude-subscription/sign-in')->assertUnprocessable()
             ->assertJsonPath('message', 'Login belum selesai. Coba lagi, atau jalankan “claude auth login” di PowerShell lalu klik Periksa lagi.');
+    }
+
+    public function test_penyedia_tanpa_akun_tidak_punya_alamat_login(): void
+    {
+        $this->getJson('/settings/accounts/openai')->assertNotFound();
+        $this->getJson('/settings/accounts/tidak-ada')->assertNotFound();
     }
 
     public function test_langganan_disimpan_sebagai_penyedia_online_tanpa_key(): void
@@ -144,6 +150,6 @@ class ClaudeConnectionTest extends TestCase
             $provider->name, $provider->is_active, $provider->is_local, $provider->driver, $provider->url, $provider->api_key,
         ]);
         $this->get('/settings')->assertInertia(fn (Assert $page) => $page
-            ->where('drivers', fn ($drivers): bool => $drivers->where('uses_account', true)->pluck('value')->all() === ['claude-subscription']));
+            ->where('drivers', fn ($drivers): bool => $drivers->where('uses_account', true)->pluck('value')->all() === ['claude-subscription', 'gemini-subscription']));
     }
 }

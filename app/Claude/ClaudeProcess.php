@@ -2,6 +2,7 @@
 
 namespace App\Claude;
 
+use App\Programs\JsonLines;
 use Generator;
 use Illuminate\Contracts\Process\InvokedProcess;
 use Illuminate\Support\Facades\File;
@@ -14,10 +15,6 @@ use Symfony\Component\Process\InputStream;
 class ClaudeProcess
 {
     private const INITIALIZE = 'initialize';
-
-    private const LOOK_EVERY_MICROSECONDS = 20_000;
-
-    private const WAITING_EVERY_SECONDS = 1.0;
 
     public function __construct(
         private readonly InvokedProcess $process,
@@ -53,13 +50,15 @@ class ClaudeProcess
     }
 
     /**
-     * @param  list<array<string, mixed>>  $content
+     * @param  list<array<string, string>>  $content  isi pesan dari ProgramPrompt
      */
     public function ask(array $content): void
     {
         File::delete($this->instructionsFile);
 
-        $this->send(['type' => 'user', 'message' => ['role' => 'user', 'content' => $content]]);
+        $this->send(['type' => 'user', 'message' => ['role' => 'user', 'content' => array_map(fn (array $part): array => $part['type'] === 'image'
+            ? ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $part['mime'], 'data' => $part['data']]]
+            : $part, $content)]]);
     }
 
     /**
@@ -87,46 +86,10 @@ class ClaudeProcess
      */
     public function messages(int $quietSeconds): Generator
     {
-        $buffer = '';
-        $heardAt = $toldAt = microtime(true);
-
-        while (true) {
-            // Ditanyakan sebelum membaca, supaya baris terakhirnya tidak terlewat.
-            $isRunning = $this->process->running();
-            $output = $this->process->latestOutput();
-            $buffer .= $output;
-
-            while (($end = strpos($buffer, "\n")) !== false) {
-                $message = json_decode(substr($buffer, 0, $end), true);
-                $buffer = substr($buffer, $end + 1);
-
-                if (is_string($message['type'] ?? null)) {
-                    yield $message;
-                }
-
-                // Alat yang lama berjalan di antara dua pesan bukan berarti Claude Code diam.
-                $heardAt = $toldAt = microtime(true);
+        foreach (JsonLines::read($this->process, $quietSeconds, fn (): ClaudeFailed => ClaudeFailed::stopped('Tidak ada kabar dari Claude Code sampai batas waktu.')) as $message) {
+            if ($message === null || is_string($message['type'] ?? null)) {
+                yield $message;
             }
-
-            if (! $isRunning) {
-                return;
-            }
-
-            if ($output !== '') {
-                continue;
-            }
-
-            if (microtime(true) - $heardAt > $quietSeconds) {
-                throw ClaudeFailed::stopped('Tidak ada kabar dari Claude Code sampai batas waktu.');
-            }
-
-            if (microtime(true) - $toldAt >= self::WAITING_EVERY_SECONDS) {
-                $toldAt = microtime(true);
-
-                yield null;
-            }
-
-            usleep(self::LOOK_EVERY_MICROSECONDS);
         }
     }
 

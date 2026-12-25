@@ -3,6 +3,8 @@
 namespace App\Claude;
 
 use App\Pc\ChildEnvironment;
+use App\Programs\AccountProgram;
+use App\Programs\ProgramTools;
 use Illuminate\Contracts\Process\ProcessResult;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Process\PendingProcess;
@@ -14,9 +16,9 @@ use Symfony\Component\Process\InputStream;
 use Throwable;
 
 /**
- * Claude Code yang terpasang di PC ini. Login dan tokennya hanya diurus program itu sendiri.
+ * Claude Code, program resmi Anthropic untuk langganan Claude.
  */
-class ClaudeProgram
+class ClaudeProgram implements AccountProgram
 {
     /** Server alat milik aplikasi ini, dan awalan yang diberikan Claude Code untuk nama alatnya. */
     public const TOOL_SERVER = 'chatbot';
@@ -27,9 +29,6 @@ class ClaudeProgram
 
     private const OLD_FILE_SECONDS = 3600;
 
-    /**
-     * @return array{installed: bool, signed_in: bool, other_account: bool, plan: ?string}
-     */
     public function status(): array
     {
         if ($this->command() === null) {
@@ -48,11 +47,6 @@ class ClaudeProgram
         ];
     }
 
-    /**
-     * Claude Code membuka halaman Anthropic di browser, dan baru kembali setelah pengguna selesai login.
-     *
-     * @return array{installed: bool, signed_in: bool, other_account: bool, plan: ?string}
-     */
     public function signIn(): array
     {
         try {
@@ -67,11 +61,6 @@ class ClaudeProgram
         return $status['signed_in'] ? $status : throw ClaudeFailed::signInUnfinished("Program login berakhir dengan kode {$exitCode}.");
     }
 
-    /**
-     * Model untuk akun ini, menurut Claude Code. Tidak memakai jatah.
-     *
-     * @return list<string>
-     */
     public function models(): array
     {
         $process = $this->open('Jawab sesingkat mungkin.', needsNewestModels: true);
@@ -91,6 +80,17 @@ class ClaudeProgram
         }
 
         throw ClaudeFailed::stopped('Daftar model tidak diterima.');
+    }
+
+    /** Claude Code tidak menyediakan cara resmi untuk membacanya dari program lain. */
+    public function usage(): ?array
+    {
+        return null;
+    }
+
+    public function answer(string $instructions, string $model, array $content, ProgramTools $tools = new ProgramTools([]), int $maxSteps = 1, ?int $quietSeconds = null): ClaudeAnswer
+    {
+        return new ClaudeAnswer($this, $instructions, $model, $content, $tools, $maxSteps, $quietSeconds);
     }
 
     /**

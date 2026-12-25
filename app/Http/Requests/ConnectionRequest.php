@@ -19,7 +19,7 @@ class ConnectionRequest extends FormRequest
             'driver' => [
                 'bail',
                 'required',
-                Rule::enum(ProviderDriver::class)->only([ProviderDriver::Gemini, ProviderDriver::Anthropic, ProviderDriver::ClaudeSubscription]),
+                Rule::enum(ProviderDriver::class)->only([ProviderDriver::Gemini, ProviderDriver::Anthropic, ProviderDriver::ClaudeSubscription, ProviderDriver::GeminiSubscription]),
                 function (string $attribute, string $value, Closure $fail): void {
                     $driver = ProviderDriver::from($value);
 

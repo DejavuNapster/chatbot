@@ -1,7 +1,7 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ChatController;
-use App\Http\Controllers\ClaudeSignInController;
 use App\Http\Controllers\CommandAccessController;
 use App\Http\Controllers\CommandController;
 use App\Http\Controllers\ConnectionController;
@@ -57,8 +57,9 @@ Route::post('/commands/{command}/share', [CommandController::class, 'share'])->n
 
 Route::prefix('settings')->group(function () {
     Route::get('/', [ProviderController::class, 'index'])->name('settings');
-    Route::get('/claude', [ClaudeSignInController::class, 'show'])->name('claude.show');
-    Route::post('/claude/sign-in', [ClaudeSignInController::class, 'store'])->name('claude.sign-in');
+    Route::get('/accounts/{driver}', [AccountController::class, 'show'])->name('accounts.show');
+    Route::post('/accounts/{driver}/sign-in', [AccountController::class, 'signIn'])->name('accounts.sign-in');
+    Route::get('/accounts/{driver}/usage', [AccountController::class, 'usage'])->name('accounts.usage');
     Route::post('/connections', [ConnectionController::class, 'store'])->name('connections.store');
     Route::post('/models/{model}/try', [ConnectionController::class, 'try'])->name('models.try');
     Route::post('/providers', [ProviderController::class, 'store'])->name('providers.store');
