@@ -51,4 +51,10 @@ class Skill extends Model
     {
         $query->when(! $isLocal, fn (Builder $query) => $query->where('local_only', false));
     }
+
+    /** Langkahnya untuk dibaca model. */
+    public function instructions(): string
+    {
+        return "Langkah jurus \"{$this->name}\":\n{$this->steps}\n\nIkuti langkah ini. Jangan menghapus apa pun kecuali langkahnya memang menyuruh menghapus. Kalau pesan pengguna meminta sesuatu yang berbeda, permintaan pengguna yang diutamakan.";
+    }
 }

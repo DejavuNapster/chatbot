@@ -10,6 +10,7 @@ use App\Chat\TurnRegistry;
 use App\Http\Requests\SendMessageRequest;
 use App\Models\ProviderModel;
 use App\Models\Upload;
+use App\Skills\SkillCall;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Laravel\Ai\Models\Conversation;
@@ -38,6 +39,13 @@ class TurnController extends Controller
     {
         $model = ProviderModel::usable()->with('provider')->find($request->integer('model_id'))
             ?? throw ValidationException::withMessages(['model_id' => 'Model ini tidak tersedia. Pilih model lain.']);
+
+        // Diperiksa sebelum giliran gagalnya dihapus, karena model penggantinya bisa model online.
+        $question = $conversation->messages()->where('role', 'user')->orderByDesc('id')->value('content');
+
+        if ($problem = SkillCall::problemFor((string) $question, $model)) {
+            throw ValidationException::withMessages(['model_id' => $problem]);
+        }
 
         $failed = $this->recorder->takeBackFailedTurn($conversation->id)
             ?? throw ValidationException::withMessages(['conversation_id' => 'Tidak ada pesan gagal yang bisa dikirim ulang.']);

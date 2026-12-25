@@ -57,6 +57,7 @@ class ConversationPresenter
                         'awaits_sharing' => $message->is($last) && $message->status === MessageStatus::Paused && $command->awaitsSharing(),
                     ])->all(),
                 'files' => $message->meta['files'] ?? [],
+                'skills' => array_column($message->meta['skills'] ?? [], 'name'),
                 'sources' => collect($message->meta['sources'] ?? [])
                     ->map(fn (string $id): ?array => $sources->get($id)?->only(['id', 'title']))
                     ->filter()->values()->all(),

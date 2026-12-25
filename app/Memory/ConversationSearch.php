@@ -2,6 +2,7 @@
 
 namespace App\Memory;
 
+use App\Skills\SkillCall;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
@@ -35,6 +36,7 @@ class ConversationSearch
         }
 
         $excerpts = [];
+        $shareable = $isLocal ? strval(...) : SkillCall::hideLocal(...);
 
         foreach ($this->matches($words, $except, $isLocal) as $message) {
             [$question, $answer] = $this->turn($message);
@@ -46,9 +48,9 @@ class ConversationSearch
             // Pertanyaan dan jawabannya bisa sama-sama cocok, tetapi cukup dikutip sekali.
             $excerpts[$question?->id ?? $message->id] ??= [
                 'conversation_id' => $message->conversation_id,
-                'title' => (string) Conversation::query()->whereKey($message->conversation_id)->value('title'),
+                'title' => $shareable((string) Conversation::query()->whereKey($message->conversation_id)->value('title')),
                 'date' => Carbon::parse($message->created_at)->locale('id')->translatedFormat('j F Y'),
-                'question' => $this->excerpt((string) $question?->content, $words, self::QUESTION_LENGTH),
+                'question' => $this->excerpt($shareable((string) $question?->content), $words, self::QUESTION_LENGTH),
                 'answer' => $this->excerpt((string) $answer?->content, $words, self::ANSWER_LENGTH),
                 'secret' => $answer?->meta['secret'] ?? false,
             ];
