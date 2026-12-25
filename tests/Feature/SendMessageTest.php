@@ -10,6 +10,7 @@ use App\Models\Upload;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
@@ -86,7 +87,7 @@ class SendMessageTest extends TestCase
 
         Http::assertSent(fn (Request $request) => $request['model'] === 'model-b'
             && $request->url() === 'http://localhost:1234/v1/chat/completions'
-            && collect($request['messages'])->where('role', '!=', 'system')->map(fn ($message) => [$message['role'], $message['content']])->values()->all() === [
+            && collect($request['messages'])->where('role', '!=', 'system')->map(fn ($message) => [$message['role'], Str::before($message['content'], "\n\n(Catatan aplikasi: Penulis jawaban")])->values()->all() === [
                 ['user', 'Nama saya Budi'], ['assistant', 'Salam kenal'], ['user', 'Siapa nama saya?'],
             ]);
         $this->assertSame(['model-a', 'model-b'], ConversationMessage::query()->where('role', 'assistant')->orderBy('id')->get()->pluck('meta.model')->all());
@@ -107,6 +108,27 @@ class SendMessageTest extends TestCase
         Http::assertSent(fn (Request $request) => $request['model'] === 'model-b'
             && str_contains($request['messages'][0]['content'], 'Kamu sedang dijalankan oleh model model-b.')
             && ! str_contains($request['messages'][0]['content'], 'model-a'));
+    }
+
+    public function test_model_diberi_tahu_siapa_yang_menulis_jawaban_sebelumnya(): void
+    {
+        $this->fakeOpenAiCompatible(['Saya model-a.']);
+        $pertama = ProviderModel::factory()->create(['model' => 'model-a']);
+        $kedua = ProviderModel::factory()->create(['model' => 'model-b', 'supports_tools' => false]);
+        $percakapan = [];
+
+        foreach ([[$pertama, 'Satu'], [$pertama, 'Dua'], [$kedua, 'Tiga'], [$kedua, 'Empat']] as [$model, $text]) {
+            $events = $this->events($this->postJson('/turns', ['model_id' => $model->id, 'text' => $text, ...$percakapan]));
+            $percakapan = ['conversation_id' => $events[0]['conversation_id']];
+        }
+
+        $questions = $this->sent()->map(fn (Request $request): string => collect($request['messages'])->last()['content'])->values()->all();
+
+        // Selama modelnya belum pernah diganti, tidak ada catatan yang ditambahkan.
+        $this->assertStringNotContainsString('Penulis jawaban', $questions[1]);
+        $this->assertStringContainsString('Penulis jawaban di percakapan ini: jawaban ke-1 sampai ke-2 oleh model-a. Jawaban berikutnya ditulis olehmu, model-b.', $questions[2]);
+        $this->assertStringContainsString('jawaban ke-1 sampai ke-2 oleh model-a, jawaban ke-3 oleh model-b. Jawaban berikutnya ditulis olehmu, model-b.', $questions[3]);
+        $this->assertSame(['Satu', 'Dua', 'Tiga', 'Empat'], ConversationMessage::query()->where('role', 'user')->orderBy('id')->pluck('content')->all());
     }
 
     public function test_model_diberi_tahu_tanggal_menurut_zona_waktu_aplikasi(): void

@@ -65,6 +65,19 @@ class ConversationHistory
     }
 
     /**
+     * Nama model yang menulis setiap jawaban, dari yang paling lama. Kosong kalau tidak tercatat.
+     *
+     * @return Collection<int, ?string>
+     */
+    public function authors(string $conversationId): Collection
+    {
+        return ConversationMessage::query()
+            ->where('conversation_id', $conversationId)->where('role', 'assistant')
+            ->orderBy('id')->pluck('meta')
+            ->map(fn (array $meta): ?string => $meta['model'] ?? null);
+    }
+
+    /**
      * @return Collection<int, ConversationMessage>
      */
     private function rows(string $conversationId, int $limit): Collection
