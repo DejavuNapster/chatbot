@@ -53,6 +53,9 @@ class TurnFiles
             $files->continueFrom($turn->resumes);
         }
 
+        // Model lokal masih membaca jawaban rahasia sebelumnya, jadi jawabannya bisa mengulang isinya.
+        $files->isSecret = $files->isSecret || ($isLocal && self::hasSecretsIn($turn->conversationId));
+
         return $files;
     }
 
@@ -148,6 +151,12 @@ class TurnFiles
     {
         $this->isUsed = true;
         $this->isSecret = $this->isSecret || $this->isLocal;
+    }
+
+    /** Jawabannya memakai data lain yang hanya boleh dibaca model lokal. */
+    public function markSecret(): void
+    {
+        $this->isSecret = true;
     }
 
     /** Isi file ini, sebagian atau seluruhnya, sudah terkirim ke model. */

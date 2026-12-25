@@ -24,7 +24,7 @@ class ConversationSearch
 
     /**
      * @param  bool  $isLocal  salah kalau hasilnya akan dikirim ke model online
-     * @return list<array{conversation_id: string, title: string, date: string, question: string, answer: string}>
+     * @return list<array{conversation_id: string, title: string, date: string, question: string, answer: string, secret: bool}>
      */
     public function search(string $keywords, string $except, bool $isLocal): array
     {
@@ -50,6 +50,7 @@ class ConversationSearch
                 'date' => Carbon::parse($message->created_at)->locale('id')->translatedFormat('j F Y'),
                 'question' => $this->excerpt((string) $question?->content, $words, self::QUESTION_LENGTH),
                 'answer' => $this->excerpt((string) $answer?->content, $words, self::ANSWER_LENGTH),
+                'secret' => $answer?->meta['secret'] ?? false,
             ];
         }
 

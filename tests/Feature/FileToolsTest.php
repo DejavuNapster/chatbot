@@ -170,6 +170,51 @@ class FileToolsTest extends TestCase
         $this->assertSame([true, false, false], $instructions->all());
     }
 
+    public function test_jawaban_lokal_yang_mengulang_data_rahasia_ikut_ditahan(): void
+    {
+        $this->folder('Brankas', ['gaji.txt' => 'lima juta'], ['local_only' => true]);
+        $local = ProviderModel::factory()->create();
+        $online = $this->onlineModel();
+        $this->fakeSteps([[['baca_file', ['jalur' => 'Brankas/gaji.txt']]], 'Sudah saya baca.', 'Isinya lima juta.', [['cari_percakapan', ['kata_kunci' => 'gaji']]], 'Dulu lima juta.', 'Halo.']);
+        $this->fakeSteps(['Baik.', 'Baik.'], 'openrouter.ai/*');
+
+        $rahasia = $this->send('Baca gaji saya', model: $local)[0]['conversation_id'];
+        $this->send('Berapa isinya?', ['conversation_id' => $rahasia], $local);
+        $this->send('Terima kasih', ['conversation_id' => $rahasia], $online);
+
+        // Percakapan lama yang ditemukan bisa memuat jawaban rahasia juga.
+        $lain = $this->send('Gaji saya dulu berapa?', model: $local)[0]['conversation_id'];
+        $this->send('Terima kasih', ['conversation_id' => $lain], $online);
+
+        $sent = $this->sent()->filter(fn (Request $request): bool => str_contains($request->url(), 'openrouter.ai'));
+        $this->assertCount(2, $sent);
+        $sent->each(fn (Request $request) => $this->assertStringNotContainsString('lima juta', $request->body()));
+
+        $this->send('Halo', model: $local);
+        $this->assertFalse(ConversationMessage::query()->orderByDesc('id')->first()->meta['secret']);
+    }
+
+    public function test_jawaban_lama_setelah_jawaban_rahasia_ikut_ditandai(): void
+    {
+        $this->fakeSteps(['Satu.', 'Dua.', 'Tiga.', 'Empat.', 'Lima.', 'Enam.']);
+        $this->fakeSteps(['Online.'], 'openrouter.ai/*');
+        $rahasia = $this->send('a', model: ProviderModel::factory()->create())[0]['conversation_id'];
+        $this->send('b', ['conversation_id' => $rahasia]);
+        $this->send('c', ['conversation_id' => $rahasia]);
+        $this->send('d', ['conversation_id' => $rahasia], $this->onlineModel());
+        $mengutip = $this->send('e')[0]['conversation_id'];
+        $this->send('f', ['conversation_id' => $mengutip]);
+        $this->send('g');
+        $answer = fn (string $text) => ConversationMessage::query()->where('role', 'assistant')->where('content', $text);
+        $answer('Dua.')->update(['meta->secret' => true]);
+        $answer('Empat.')->update(['meta->sources' => [$rahasia]]);
+
+        (require database_path('migrations/2026_12_25_000008_withhold_answers_after_secret_ones.php'))->up();
+
+        $this->assertSame(['Dua.', 'Tiga.', 'Empat.', 'Lima.'], ConversationMessage::query()->where('meta->secret', true)->orderBy('id')->pluck('content')->all());
+        $this->assertSame([$rahasia], $answer('Empat.')->sole()->meta['sources']);
+    }
+
     public function test_folder_khusus_lokal_di_dalam_folder_biasa_ikut_dirahasiakan(): void
     {
         $this->folder('Dokumen', ['Pribadi/gaji.txt' => 'x', 'umum.txt' => 'x']);

@@ -64,11 +64,15 @@ class TurnMemory
     }
 
     /**
-     * @param  list<string>  $conversationIds
+     * @param  list<array{conversation_id: string, secret: bool}>  $excerpts  kutipan percakapan lama yang diberikan ke model
      */
-    public function addSources(array $conversationIds): void
+    public function addSources(array $excerpts): void
     {
-        $this->sources = array_values(array_unique([...$this->sources, ...$conversationIds]));
+        $this->sources = array_values(array_unique([...$this->sources, ...array_column($excerpts, 'conversation_id')]));
+
+        if (in_array(true, array_column($excerpts, 'secret'), true)) {
+            $this->files->markSecret();
+        }
     }
 
     /**
