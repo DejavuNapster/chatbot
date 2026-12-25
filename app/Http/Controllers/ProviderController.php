@@ -50,6 +50,7 @@ class ProviderController extends Controller
                 'exists' => is_dir($folder->path),
             ]),
             'pcAccess' => Setting::pcAccess(),
+            'commandAccess' => Setting::commandAccess(),
         ]);
     }
 

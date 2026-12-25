@@ -75,9 +75,7 @@ class TurnController extends Controller
 
     private function stream(PendingTurn $turn): StreamedResponse
     {
-        // Menutup tab tidak menghentikan jawaban, dan batas 30 detik bawaan Herd terlalu pendek untuk model AI.
-        ignore_user_abort(true);
-        set_time_limit(0);
+        $this->finishEvenIfClosed();
 
         return response()->stream(function () use ($turn) {
             foreach ($this->sendMessage->handle($turn) as $event) {
