@@ -26,4 +26,14 @@ class InvalidPlan extends RuntimeException
             'Perbaiki, lalu ajukan lagi seluruhnya.',
         ]));
     }
+
+    /**
+     * @param  list<string>  $paths
+     */
+    public static function refused(array $paths): self
+    {
+        $names = implode(', ', array_slice($paths, 0, self::MAX_PROBLEMS)).(count($paths) > self::MAX_PROBLEMS ? ', dan lainnya' : '');
+
+        return new self("Belum diajukan, karena pengguna baru saja menolak {$names}. Jangan mengajukannya lagi. Kalau tidak ada langkah lain, selesaikan jawabanmu sekarang.");
+    }
 }

@@ -178,6 +178,7 @@ Aturan:
 - Menjalankan rencana tidak bergantung pada model. Kalau model mati setelah tombol ditekan, perubahan tetap selesai dan tercatat.
 - Giliran **dilanjutkan oleh model yang menyusun rencana**, walaupun pengguna sudah memilih model lain. Hasil bacaan dari folder rahasia tidak boleh berpindah ke model online di tengah giliran.
 - Kalau semua rencana ditolak, model tidak dipanggil lagi.
+- File yang centangnya dilepas atau yang rencananya ditolak tidak bisa diajukan lagi di jawaban yang sama. Setelah pengguna mengirim pesan baru, boleh.
 - Pesan baru membatalkan rencana yang belum diputuskan.
 - Kalau halaman ditutup setelah rencana dijalankan tetapi sebelum dilanjutkan, tombol **Lanjutkan jawaban** tampil saat halaman dibuka lagi.
 - Kalau lanjutannya gagal, **Coba lagi** tidak ditawarkan karena filenya sudah berubah. Pengguna cukup mengirim pesan baru.
@@ -278,5 +279,6 @@ Keputusan pengguna di bagian 2 tidak berubah. Yang disesuaikan:
 | Riwayat rencana lama | Satu kalimat ringkasan | Panggilan alat dan hasilnya | Model meniru kalimatnya dan mengaku sudah memindahkan file tanpa mengajukan apa pun |
 | Jawaban yang ditahan dari model online | Keterangan di riwayat | Ditambah larangan di petunjuk utama | Model mengarang angka 4 dari 4 kali |
 | Jumlah file per jenis | Hanya kalau isinya lebih dari 200 | Selalu | Model salah menghitung |
+| File yang baru saja ditolak | Model diminta tidak mengajukannya lagi | Ditahan oleh kode | Permintaan lewat kalimat tidak selalu dituruti model |
 | Letak penghapusan di kartu | Terpisah | Terpisah dan paling atas | Tersembunyi di bawah daftar yang panjang |
 | Rencana yang terhenti karena PC mati | Belum diatur | Bisa diurungkan | Rencananya tertinggal di keadaan "sedang dijalankan" |

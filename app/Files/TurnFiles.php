@@ -4,6 +4,7 @@ namespace App\Files;
 
 use App\Chat\PendingTurn;
 use App\Models\FilePlan;
+use App\Models\FilePlanItem;
 use App\Models\Folder;
 use App\Models\Setting;
 use App\Pc\PcAccess;
@@ -24,6 +25,9 @@ class TurnFiles
 
     /** @var array<string, FilePlan> rencana di jawaban ini, menurut panggilan alatnya */
     private array $plans = [];
+
+    /** @var list<string> jalur yang ditolak pengguna di jawaban ini */
+    private array $refused = [];
 
     public function __construct(
         public readonly string $conversationId,
@@ -89,6 +93,17 @@ class TurnFiles
     public function addPlan(FilePlan $plan): void
     {
         $this->plans[$plan->tool_call_id] = $plan;
+    }
+
+    /**
+     * Yang baru saja ditolak pengguna di jawaban ini. Model lokal sering langsung mengajukannya lagi.
+     *
+     * @param  list<array<string, mixed>>  $items  isi kolom untuk setiap item
+     * @return list<string>
+     */
+    public function refusedAmong(array $items): array
+    {
+        return array_values(array_intersect(array_map(fn (array $item): string => $item['source'] ?? $item['target'], $items), $this->refused));
     }
 
     public function canSeePc(): bool
@@ -162,7 +177,14 @@ class TurnFiles
         $this->isUsed = $answer->meta['used_files'] ?? false;
         $this->isSecret = $answer->meta['secret'] ?? false;
 
-        FilePlan::query()->where('message_id', $answer->id)->with('items')->orderBy('id')->get()->each($this->addPlan(...));
+        $plans = FilePlan::query()->where('message_id', $answer->id)->with('items')->orderBy('id')->get()->each($this->addPlan(...));
+
+        // Folder baru tidak dihitung, karena bisa dibutuhkan lagi oleh file lain.
+        $this->refused = $plans
+            ->flatMap(fn (FilePlan $plan): Collection => $plan->status === PlanStatus::Declined ? $plan->items : $plan->items->where('note', FilePlanItem::NOT_CHOSEN))
+            ->reject(fn (FilePlanItem $item): bool => $item->action === FileAction::MakeFolder)
+            ->map(fn (FilePlanItem $item): string => $item->source ?? $item->target)
+            ->values()->all();
     }
 
     private static function wasUsedIn(string $conversationId): bool

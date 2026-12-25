@@ -54,7 +54,14 @@ abstract class ProposalTool implements Approvable, Tool
         }
 
         try {
-            $this->turn->addPlan($this->plans->propose($this->turn, new ToolCall($callId, $this->name(), $request->all()), $this->arrange($request)));
+            $items = $this->arrange($request);
+            $refused = $this->turn->refusedAmong($items);
+
+            if ($refused !== []) {
+                throw InvalidPlan::refused($refused);
+            }
+
+            $this->turn->addPlan($this->plans->propose($this->turn, new ToolCall($callId, $this->name(), $request->all()), $items));
         } catch (InvalidPlan $exception) {
             // Tidak dijeda, supaya model langsung menerima penjelasannya dan memperbaiki rencananya.
             $this->problems[$callId] = $exception->getMessage();

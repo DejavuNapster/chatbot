@@ -277,6 +277,27 @@ class FilePlanTurnTest extends TestCase
         $this->assertSame(2, FilePlan::query()->whereNotNull('message_id')->count());
     }
 
+    public function test_yang_baru_saja_ditolak_tidak_bisa_langsung_diajukan_lagi(): void
+    {
+        $again = ['ajukan_perubahan', ['langkah' => [['aksi' => 'pindah', 'dari' => 'Unduhan/b.txt', 'ke' => 'Unduhan/Teks/']]]];
+        $this->fakeSteps([[self::MOVE, self::DELETE], [$again], [self::DELETE], 'Selesai.', [$again]]);
+        $percakapan = $this->send('Rapikan lalu hapus')[0]['conversation_id'];
+        [$move, $delete] = FilePlan::query()->orderBy('id')->get();
+        $this->approve($move, except: ['Unduhan/b.txt']);
+        $this->postJson("/file-plans/{$delete->id}/decline")->assertNoContent();
+
+        $this->events($this->postJson("/c/{$percakapan}/resume"));
+
+        $this->assertSame(2, FilePlan::query()->count());
+        [, , $unchosen, $declined] = $this->toolReplies();
+        $this->assertStringContainsString('baru saja menolak Unduhan/b.txt', $unchosen);
+        $this->assertStringContainsString('baru saja menolak Unduhan/c.exe', $declined);
+
+        // Di pesan berikutnya, pengguna boleh memintanya lagi.
+        $this->send('Pindahkan b.txt juga', ['conversation_id' => $percakapan]);
+        $this->assertSame('Unduhan/b.txt', FilePlan::query()->orderByDesc('id')->first()->items->sole()->source);
+    }
+
     public function test_nomor_panggilan_yang_dipakai_ulang_menghasilkan_rencana_baru(): void
     {
         $this->fakeSteps([[self::MOVE], [self::DELETE], 'Selesai.']);
