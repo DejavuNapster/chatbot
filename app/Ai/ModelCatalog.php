@@ -2,9 +2,9 @@
 
 namespace App\Ai;
 
-use App\Claude\ClaudeProgram;
 use App\Models\Provider;
 use App\Models\ProviderModel;
+use App\Programs\AccountPrograms;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -14,7 +14,7 @@ class ModelCatalog
     /** Model yang jelas bukan model obrolan. Tetap disimpan, tetapi tidak langsung diaktifkan. */
     private const NOT_CHAT = '/embed|whisper|tts|transcribe|dall-e|image|imagen|veo|sora|audio|realtime|moderation|rerank/i';
 
-    public function __construct(private readonly ClaudeProgram $claude) {}
+    public function __construct(private readonly AccountPrograms $programs) {}
 
     /**
      * Ambil daftar model langsung dari penyedia. Kemampuan yang tidak disebutkan penyedia bernilai null.
@@ -25,7 +25,7 @@ class ModelCatalog
     {
         return match ($provider->driver) {
             ProviderDriver::Anthropic => $this->anthropic($provider),
-            ProviderDriver::ClaudeSubscription => $this->claudeSubscription(),
+            ProviderDriver::ClaudeSubscription => $this->subscription($provider),
             ProviderDriver::Gemini => $this->gemini($provider),
             ProviderDriver::OpenAi, ProviderDriver::OpenAiCompatible => $this->openAi($provider),
         };
@@ -170,9 +170,9 @@ class ModelCatalog
      *
      * @return list<array{model: string, supports_images: true, supports_tools: true}>
      */
-    private function claudeSubscription(): array
+    private function subscription(Provider $provider): array
     {
-        return array_map(fn (string $model): array => ['model' => $model, 'supports_images' => true, 'supports_tools' => true], $this->claude->models());
+        return array_map(fn (string $model): array => ['model' => $model, 'supports_images' => true, 'supports_tools' => true], $this->programs->for($provider->driver)->models());
     }
 
     private function request(Provider $provider): PendingRequest

@@ -2,8 +2,8 @@
 
 namespace App\Ai;
 
-use App\Claude\ClaudeFailed;
 use App\Models\Provider;
+use App\Programs\ProgramFailed;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Log;
@@ -35,7 +35,7 @@ class ErrorTranslator
         $streamError = $exception instanceof StreamErrorException ? (string) $exception->error?->type : '';
 
         return match (true) {
-            $exception instanceof ClaudeFailed => $exception->error,
+            $exception instanceof ProgramFailed => $exception->error,
 
             $exception instanceof InvalidApiKeyException,
             $status === 401,

@@ -32,8 +32,8 @@ async function run(name, action) {
     }
 }
 
-const check = () => run('check', () => get('/settings/claude'));
-const signIn = () => run('login', async () => (await post('/settings/claude/sign-in', {}, leaving.signal)).json());
+const check = () => run('check', () => get('/settings/accounts/claude-subscription'));
+const signIn = () => run('login', async () => (await post('/settings/accounts/claude-subscription/sign-in', {}, leaving.signal)).json());
 
 onMounted(check);
 onBeforeUnmount(() => leaving.abort());

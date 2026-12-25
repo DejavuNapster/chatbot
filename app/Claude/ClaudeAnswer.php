@@ -2,55 +2,53 @@
 
 namespace App\Claude;
 
-use App\Ai\PrepareMessagesForModel;
+use App\Programs\AnswerSteps;
+use App\Programs\ProgramAnswer;
+use App\Programs\ProgramTools;
+use App\Programs\Waiting;
 use Generator;
 use Illuminate\Support\Str;
-use IteratorAggregate;
 use Laravel\Ai\Responses\Data\ToolCall;
-use Laravel\Ai\Responses\Data\ToolResult;
 use Laravel\Ai\Streaming\Events;
 use Laravel\Ai\Streaming\Events\StreamEvent;
 
 /**
- * Satu jawaban dari Claude Code. Kejadiannya sama dengan aliran dari SDK, dan prosesnya selalu diakhiri
- * saat jawabannya selesai, dijeda, gagal, atau tidak dibaca lagi.
- *
- * @implements IteratorAggregate<int, StreamEvent|Waiting>
+ * Satu jawaban dari Claude Code.
  */
-class ClaudeAnswer implements IteratorAggregate
+class ClaudeAnswer implements ProgramAnswer
 {
     /** Kesempatan untuk menjawab setelah alatnya habis. Setelah itu Claude Code berhenti sendiri. */
     private const SPARE_STEPS = 2;
 
-    /** @var list<array<string, mixed>> */
-    private array $steps = [];
+    private readonly AnswerSteps $steps;
 
-    private bool $isPaused = false;
+    private ?ClaudeProcess $process = null;
 
     private ?string $errorCategory = null;
 
     private ?int $resetsAt = null;
 
     /**
-     * @param  list<array<string, mixed>>  $content  isi pesan dari ClaudePrompt
-     * @param  int  $maxSteps  langkah terakhir hanya untuk menjawab, seperti di SDK
+     * @param  list<array<string, string>>  $content
      */
     public function __construct(
         private readonly ClaudeProgram $program,
         private readonly string $instructions,
         private readonly string $model,
         private readonly array $content,
-        private readonly ClaudeTools $tools = new ClaudeTools([]),
-        private readonly int $maxSteps = 1,
-        private readonly ?int $quietSeconds = null,
-    ) {}
+        private readonly ProgramTools $tools,
+        private readonly int $maxSteps,
+        private readonly ?int $quietSeconds,
+    ) {
+        $this->steps = new AnswerSteps($tools, $maxSteps);
+    }
 
     /**
      * @return Generator<int, StreamEvent|Waiting>
      */
     public function getIterator(): Generator
     {
-        $process = $this->program->open($this->instructions, $this->model, ! $this->tools->isEmpty(), $this->maxSteps + self::SPARE_STEPS);
+        $process = $this->process = $this->program->open($this->instructions, $this->model, ! $this->tools->isEmpty(), $this->maxSteps + self::SPARE_STEPS);
 
         try {
             $process->initialize();
@@ -70,31 +68,31 @@ class ClaudeAnswer implements IteratorAggregate
                     yield from $this->read($message);
                 }
 
-                if ($this->isPaused) {
+                if ($this->isPaused()) {
                     return;
                 }
             }
 
             throw ClaudeFailed::stopped('Proses berakhir tanpa hasil. '.$process->errorOutput());
         } finally {
-            $process->stop();
+            $this->stop();
         }
     }
 
-    /** Benar kalau ada usulan yang menunggu keputusan pengguna. */
     public function isPaused(): bool
     {
-        return $this->isPaused;
+        return $this->steps->isPaused();
     }
 
-    /**
-     * Langkah jawaban ini, dalam bentuk yang disimpan SDK.
-     *
-     * @return list<array<string, mixed>>
-     */
     public function steps(): array
     {
-        return array_values(array_filter($this->steps, fn (array $step): bool => $step['content'] !== '' || $step['tool_calls'] !== []));
+        return $this->steps->all();
+    }
+
+    public function stop(): void
+    {
+        $this->process?->stop();
+        $this->process = null;
     }
 
     /**
@@ -104,7 +102,7 @@ class ClaudeAnswer implements IteratorAggregate
     private function read(array $message): Generator
     {
         // Dikirim sebelum model diminta menjawab, jadi alat yang tidak dikenal belum sempat berjalan.
-        if ($message['type'] === 'system' && ($message['subtype'] ?? null) === 'init' && ! $this->tools->match($message['tools'] ?? [])) {
+        if ($message['type'] === 'system' && ($message['subtype'] ?? null) === 'init' && ! $this->hasOnlyOurTools($message['tools'] ?? [])) {
             throw ClaudeFailed::unexpectedTools($message['tools'] ?? []);
         }
 
@@ -128,11 +126,11 @@ class ClaudeAnswer implements IteratorAggregate
         $delta = $event['delta'] ?? [];
 
         if ($event['type'] === 'message_start') {
-            $this->steps[] = ['content' => '', 'tool_calls' => [], 'reasoning' => '', 'replay_blocks' => [], 'provider_tool_calls' => []];
+            $this->steps->begin();
         } elseif (($block['type'] ?? null) === 'tool_use') {
             yield new Events\ToolInputStart($id, $block['id'], $this->shortName($block['name']), time());
         } elseif (($delta['type'] ?? null) === 'text_delta') {
-            $this->steps[array_key_last($this->steps)]['content'] .= $delta['text'];
+            $this->steps->write($delta['text']);
 
             yield new Events\TextDelta($id, $id, $delta['text'], time());
         } elseif (($delta['type'] ?? null) === 'input_json_delta') {
@@ -143,7 +141,7 @@ class ClaudeAnswer implements IteratorAggregate
     }
 
     /**
-     * Layani server alat. Alatnya berjalan di proses ini, karena batas dan catatan satu giliran ada di sini.
+     * Layani server alat.
      *
      * @param  array<string, mixed>  $request
      * @return Generator<int, StreamEvent>
@@ -153,7 +151,7 @@ class ClaudeAnswer implements IteratorAggregate
         $message = $request['request']['message'] ?? [];
 
         if (($message['method'] ?? null) !== 'tools/call') {
-            $process->reply($request, $this->tools->answer($message));
+            $process->reply($request, $this->describe($message));
 
             return;
         }
@@ -164,24 +162,44 @@ class ClaudeAnswer implements IteratorAggregate
             $message['params']['arguments'] ?? [],
         );
 
-        yield new Events\ToolCall($call->id, $call, time());
+        $result = yield from $this->steps->call($call);
 
-        $result = count($this->steps) >= $this->maxSteps ? PrepareMessagesForModel::TOOLS_USED_UP : $this->tools->call($call->name, $call->arguments, $call->id);
-
-        $this->steps[array_key_last($this->steps)]['tool_calls'][] = [
-            'id' => $call->id, 'name' => $call->name, 'arguments' => $call->arguments, 'result_id' => null,
-            ...$result === null ? ['approval_reason' => null] : ['result' => $result],
-        ];
-
-        if ($result === null) {
-            $this->isPaused = true;
-
-            return;
+        if ($result !== null) {
+            $process->reply($request, ['content' => [['type' => 'text', 'text' => $result]]]);
         }
+    }
 
-        yield new Events\ToolResult($call->id, new ToolResult($call->id, $call->name, $call->arguments, $result), true, null, time());
+    /**
+     * Balasan untuk permintaan selain pemanggilan alat.
+     *
+     * @param  array<string, mixed>  $message
+     * @return array<string, mixed>|object
+     */
+    private function describe(array $message): array|object
+    {
+        return match ($message['method'] ?? null) {
+            'initialize' => [
+                'protocolVersion' => $message['params']['protocolVersion'] ?? '2025-06-18',
+                'capabilities' => ['tools' => (object) []],
+                'serverInfo' => ['name' => ClaudeProgram::TOOL_SERVER, 'version' => '1.0.0'],
+            ],
+            'tools/list' => ['tools' => $this->tools->definitions()],
+            default => (object) [],
+        };
+    }
 
-        $process->reply($request, ['content' => [['type' => 'text', 'text' => $result]]]);
+    /**
+     * Benar kalau semua alat aplikasi ini tersambung, dan tidak ada alat lain.
+     *
+     * @param  list<string>  $reported
+     */
+    private function hasOnlyOurTools(array $reported): bool
+    {
+        $offered = array_map(fn (string $name): string => ClaudeProgram::TOOL_PREFIX.$name, $this->tools->names());
+        sort($offered);
+        sort($reported);
+
+        return $offered === $reported;
     }
 
     /**

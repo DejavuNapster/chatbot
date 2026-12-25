@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Claude;
+namespace App\Programs;
 
 use Laravel\Ai\Files\StoredImage;
 use Laravel\Ai\Messages\AssistantMessage;
@@ -11,9 +11,9 @@ use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Responses\Data\ToolResult;
 
 /**
- * Menulis riwayat menjadi satu pesan, karena Claude Code hanya menerima pesan pengguna.
+ * Menulis riwayat menjadi satu pesan, karena program resmi hanya menerima pesan pengguna.
  */
-class ClaudePrompt
+class ProgramPrompt
 {
     private const HISTORY = '(Catatan aplikasi: Di bawah ini percakapan sejauh ini. [Pengguna] adalah pesan pengguna, [Kamu] adalah jawabanmu, dan [Hasil alat] adalah balasan alat. '
         .'Alat yang hanya membaca atau mencari tidak dicantumkan di jawaban lama, jadi jangan menyimpulkan bahwa kamu tidak memakainya. '
@@ -24,7 +24,7 @@ class ClaudePrompt
     /**
      * @param  list<Message>  $messages  riwayat yang sudah disiapkan, diakhiri pesan yang harus dijawab
      * @param  bool  $isResuming  benar kalau jawaban terakhir dijeda dan sekarang dilanjutkan
-     * @return list<array<string, mixed>>
+     * @return list<array<string, string>> potongan teks, dan gambar dalam base64
      */
     public static function content(array $messages, bool $isResuming = false): array
     {
@@ -40,7 +40,7 @@ class ClaudePrompt
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return list<array<string, string>>
      */
     private static function blocks(Message $message): array
     {
@@ -59,13 +59,12 @@ class ClaudePrompt
     }
 
     /**
-     * @return list<array<string, mixed>>
+     * @return list<array<string, string>>
      */
     private static function images(UserMessage $message): array
     {
         return $message->attachments->whereInstanceOf(StoredImage::class)->map(fn (StoredImage $image): array => [
-            'type' => 'image',
-            'source' => ['type' => 'base64', 'media_type' => $image->mimeType(), 'data' => base64_encode($image->content())],
+            'type' => 'image', 'mime' => $image->mimeType(), 'data' => base64_encode($image->content()),
         ])->values()->all();
     }
 

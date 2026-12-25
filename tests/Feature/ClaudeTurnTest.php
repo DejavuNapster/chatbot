@@ -229,6 +229,22 @@ class ClaudeTurnTest extends TestCase
         $this->assertClaudeCleanedUp();
     }
 
+    public function test_stop_di_tengah_kalimat_menghapus_proses_dan_file_petunjuknya(): void
+    {
+        $this->fakeClaude(['giliran' => [[[['diam' => 1.5], 'Satu', ['diam' => 1.5], ' dua', ['diam' => 30]]]]]);
+
+        foreach (app(SendMessage::class)->handle($this->pendingTurn('Hitung', $this->claudeModel())) as $event) {
+            $turnId ??= $event['turn_id'];
+
+            if ($event['type'] === 'text') {
+                $this->post("/turns/{$turnId}/stop")->assertNoContent();
+            }
+        }
+
+        $this->assertSame('stopped', $event['type']);
+        $this->assertClaudeCleanedUp();
+    }
+
     public function test_diam_melewati_batas_waktu_dianggap_gagal(): void
     {
         config(['chat.request_timeout' => 1]);

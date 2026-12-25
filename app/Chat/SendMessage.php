@@ -4,12 +4,11 @@ namespace App\Chat;
 
 use App\Ai\ChatAgent;
 use App\Ai\ErrorTranslator;
-use App\Ai\ProviderDriver;
 use App\Ai\ProviderRegistry;
 use App\Ai\ToolActivity;
-use App\Claude\ClaudeProgram;
-use App\Claude\ClaudeTurn;
-use App\Claude\Waiting;
+use App\Programs\AccountPrograms;
+use App\Programs\ProgramTurn;
+use App\Programs\Waiting;
 use Generator;
 use Laravel\Ai\Approvals\Decision;
 use Laravel\Ai\Approvals\Decisions;
@@ -31,7 +30,7 @@ class SendMessage
         private readonly TurnRecorder $recorder,
         private readonly Proposals $proposals,
         private readonly ErrorTranslator $errors,
-        private readonly ClaudeProgram $claude,
+        private readonly AccountPrograms $programs,
     ) {}
 
     /**
@@ -52,13 +51,15 @@ class SendMessage
         $lastMessageId = $this->recorder->lastMessageId($turn->conversationId);
         $partial = '';
         $startsNewPart = false;
+        $answered = null;
 
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
 
             $agent = (new ChatAgent($turn->model, $context, isResuming: $turn->resumes !== null))->continue($turn->conversationId, as: $turn->user);
-            $claude = $provider->driver === ProviderDriver::ClaudeSubscription ? ClaudeTurn::start($this->claude, $turn, $agent) : null;
-            $stream = $claude?->answer ?? $agent->stream(
+            $program = $this->programs->for($provider->driver);
+            $answered = $program === null ? null : ProgramTurn::start($program, $turn, $agent);
+            $stream = $answered?->answer ?? $agent->stream(
                 $turn->resumes === null ? $turn->text : $this->decisions($turn->resumes),
                 $turn->attachments(),
                 provider: $this->registry->register($provider),
@@ -102,10 +103,10 @@ class SendMessage
                 }
             }
 
-            if ($claude === null) {
+            if ($answered === null) {
                 $this->recorder->recordCompleted($turn, $stream->assistantMessageId, $context);
             } else {
-                $this->recorder->recordAnswered($turn, $partial, $claude->steps(), $claude->answer->isPaused(), $context);
+                $this->recorder->recordAnswered($turn, $partial, $answered->steps(), $answered->answer->isPaused(), $context);
             }
 
             yield ['type' => 'done'];
@@ -118,6 +119,7 @@ class SendMessage
 
             yield ['type' => 'failed', 'message' => $error->message];
         } finally {
+            $answered?->answer->stop();
             $this->turns->finish($turn->conversationId, $turnId);
         }
     }

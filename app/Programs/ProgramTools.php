@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Claude;
+namespace App\Programs;
 
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Laravel\Ai\Contracts\Approvable;
@@ -9,9 +9,9 @@ use Laravel\Ai\ObjectSchema;
 use Laravel\Ai\Tools\Request;
 
 /**
- * Alat aplikasi ini, dalam bentuk server MCP yang dikenal Claude Code.
+ * Alat aplikasi ini, dalam bentuk yang dikenal server MCP.
  */
-class ClaudeTools
+class ProgramTools
 {
     /**
      * @param  list<Tool>  $tools
@@ -24,36 +24,19 @@ class ClaudeTools
     }
 
     /**
-     * Benar kalau Claude Code hanya punya alat dari aplikasi ini, dan semuanya tersambung.
-     *
-     * @param  list<string>  $reported
+     * @return list<string>
      */
-    public function match(array $reported): bool
+    public function names(): array
     {
-        $offered = array_map(fn (Tool $tool): string => ClaudeProgram::TOOL_PREFIX.$tool->name(), $this->tools);
-        sort($offered);
-        sort($reported);
-
-        return $offered === $reported;
+        return array_map(fn (Tool $tool): string => $tool->name(), $this->tools);
     }
 
     /**
-     * Balasan untuk permintaan selain pemanggilan alat.
-     *
-     * @param  array<string, mixed>  $message
-     * @return array<string, mixed>|object
+     * @return list<array<string, mixed>>
      */
-    public function answer(array $message): array|object
+    public function definitions(): array
     {
-        return match ($message['method'] ?? null) {
-            'initialize' => [
-                'protocolVersion' => $message['params']['protocolVersion'] ?? '2025-06-18',
-                'capabilities' => ['tools' => (object) []],
-                'serverInfo' => ['name' => ClaudeProgram::TOOL_SERVER, 'version' => '1.0.0'],
-            ],
-            'tools/list' => ['tools' => array_map($this->definition(...), $this->tools)],
-            default => (object) [],
-        };
+        return array_map($this->definition(...), $this->tools);
     }
 
     /**
