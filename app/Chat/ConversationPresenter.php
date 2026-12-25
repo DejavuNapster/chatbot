@@ -44,6 +44,7 @@ class ConversationPresenter
                 },
                 'error' => $message->status === MessageStatus::Failed ? ($message->meta['error'] ?? null) : null,
                 'needs_settings' => $message->meta['needs_settings'] ?? false,
+                'help_url' => $message->meta['help_url'] ?? null,
                 'can_retry' => $message->is($last) && $message->status === MessageStatus::Failed && ! $this->proposals->hasRun($message->id),
                 'can_resume' => $message->is($last) && $this->proposals->canResume($message) && ProviderModel::thatAnswered($message->meta) !== null,
                 'attachments' => collect($message->attachments ?? [])

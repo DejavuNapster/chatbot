@@ -209,7 +209,7 @@ class ProviderSettingsTest extends TestCase
         );
 
         $this->post("/settings/providers/{$provider->id}/test")
-            ->assertSessionHas('problem', 'API key untuk OpenAI ditolak. Periksa kembali di Pengaturan.');
+            ->assertSessionHas('problem', 'API key untuk OpenAI ditolak. Pastikan key-nya disalin utuh dan masih aktif.');
     }
 
     public function test_hanya_satu_model_bawaan(): void

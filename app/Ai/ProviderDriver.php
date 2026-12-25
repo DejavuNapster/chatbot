@@ -29,6 +29,18 @@ enum ProviderDriver: string
         };
     }
 
+    /**
+     * Halaman tempat pengguna melihat kredit dan tagihannya.
+     */
+    public function billingUrl(): ?string
+    {
+        return match ($this) {
+            self::Anthropic => 'https://platform.claude.com/spending/billing',
+            self::Gemini => 'https://aistudio.google.com/billing',
+            self::OpenAi, self::OpenAiCompatible => null,
+        };
+    }
+
     public function requiresApiKey(): bool
     {
         return $this !== self::OpenAiCompatible;

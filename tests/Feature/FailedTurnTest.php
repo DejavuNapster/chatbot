@@ -96,8 +96,41 @@ class FailedTurnTest extends TestCase
         $this->assertSame(2, ConversationMessage::query()->count());
     }
 
+    public function test_kredit_habis_disertai_tautan_ke_halaman_tagihan(): void
+    {
+        Http::fake(['api.anthropic.com/*' => Http::response(['error' => ['message' => 'Your credit balance is too low to access the Anthropic API.']], 400)]);
+        $model = ProviderModel::factory()->for(Provider::factory()->cloud(ProviderDriver::Anthropic))->create();
+
+        $this->events($this->postJson('/turns', ['model_id' => $model->id, 'text' => 'Halo']));
+
+        $this->get('/c/'.Conversation::query()->sole()->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('messages.1.help_url', 'https://platform.claude.com/spending/billing')
+            ->where('messages.1.needs_settings', false));
+    }
+
+    public function test_tautan_tagihan_tidak_diberikan_untuk_alamat_lain(): void
+    {
+        Http::fake(['perantara.example/*' => Http::response(['error' => ['message' => 'Payment required']], 402)]);
+        $provider = Provider::factory()->cloud(ProviderDriver::Anthropic)->create(['url' => 'https://perantara.example/v1']);
+
+        $this->events($this->postJson('/turns', ['model_id' => ProviderModel::factory()->for($provider)->create()->id, 'text' => 'Halo']));
+
+        $this->get('/c/'.Conversation::query()->sole()->id)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('messages.1.help_url', null));
+    }
+
+    public function test_server_yang_penuh_di_tengah_aliran_disebut_sibuk(): void
+    {
+        Http::fake(['api.anthropic.com/*' => Http::response("event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}\n\n")]);
+        $provider = Provider::factory()->cloud(ProviderDriver::Anthropic)->create(['name' => 'Claude']);
+
+        $events = $this->events($this->postJson('/turns', ['model_id' => ProviderModel::factory()->for($provider)->create()->id, 'text' => 'Halo']));
+
+        $this->assertSame(['type' => 'failed', 'message' => 'Server Claude sedang sibuk. Coba lagi sebentar lagi.'], end($events));
+    }
+
     /**
-     * @param  array<string, mixed>  $body
+     * @param  array<mixed>  $body
      */
     #[DataProvider('kesalahanPenyedia')]
     public function test_penyebab_error_dijelaskan(ProviderDriver $driver, int $status, array $body, string $expected): void
@@ -116,10 +149,17 @@ class FailedTurnTest extends TestCase
         return [
             'API key salah' => [ProviderDriver::Anthropic, 401, ['error' => ['message' => 'invalid x-api-key']], 'API key untuk Penyedia ditolak'],
             'API key Gemini salah' => [ProviderDriver::Gemini, 400, ['error' => ['message' => 'API key not valid. Please pass a valid API key.', 'status' => 'INVALID_ARGUMENT']], 'API key untuk Penyedia ditolak'],
-            'kuota habis' => [ProviderDriver::OpenAi, 429, ['error' => ['code' => 'insufficient_quota', 'message' => 'quota']], 'Batas pemakaian Penyedia sudah tercapai'],
+            'API key Gemini yang baru dibuat' => [ProviderDriver::Gemini, 401, [['error' => ['message' => 'Request had invalid authentication credentials.', 'status' => 'UNAUTHENTICATED']]], 'butuh sekitar satu menit untuk aktif'],
+            'API key Gemini bocor' => [ProviderDriver::Gemini, 403, [['error' => ['message' => 'Your API key was reported as leaked.']]], 'API key untuk Penyedia ditolak'],
+            'kuota habis' => [ProviderDriver::OpenAi, 429, ['error' => ['code' => 'insufficient_quota', 'message' => 'quota']], 'Kredit atau batas biaya Penyedia habis'],
+            'kredit Claude habis' => [ProviderDriver::Anthropic, 400, ['error' => ['type' => 'invalid_request_error', 'message' => 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.']], 'Kredit atau batas biaya Penyedia habis'],
+            'kredit Gemini habis' => [ProviderDriver::Gemini, 402, [['error' => ['message' => 'Prepay credits depleted.']]], 'Kredit atau batas biaya Penyedia habis'],
+            'terlalu banyak permintaan' => [ProviderDriver::Gemini, 429, [['error' => ['message' => 'Resource has been exhausted.', 'status' => 'RESOURCE_EXHAUSTED']]], 'Terlalu banyak permintaan ke Penyedia'],
+            'proyek ditolak' => [ProviderDriver::Gemini, 403, [['error' => ['message' => 'Your project has been denied access.', 'status' => 'PERMISSION_DENIED']]], 'Penyedia menolak akun atau proyek ini'],
             'model tidak ada' => [ProviderDriver::OpenAiCompatible, 404, ['error' => ['message' => 'model not found']], 'Model model-x tidak tersedia di Penyedia'],
             'obrolan terlalu panjang' => [ProviderDriver::OpenAiCompatible, 400, ['error' => ['message' => 'This model has a maximum context length of 4096 tokens']], 'terlalu panjang untuk model model-x'],
             'model tanpa alat' => [ProviderDriver::OpenAiCompatible, 404, ['error' => ['message' => 'No endpoints found that support tool use.']], 'Model model-x tidak bisa memakai alat'],
+            'server Claude sibuk' => [ProviderDriver::Anthropic, 529, ['error' => ['type' => 'overloaded_error', 'message' => 'Overloaded']], 'Server Penyedia sedang sibuk'],
             'server sibuk' => [ProviderDriver::OpenAiCompatible, 503, ['error' => ['message' => 'overloaded']], 'Server Penyedia sedang sibuk'],
             'lainnya' => [ProviderDriver::OpenAiCompatible, 500, ['error' => ['message' => 'boom']], 'Terjadi kesalahan saat menghubungi Penyedia'],
         ];
