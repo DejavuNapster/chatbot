@@ -2,7 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, ref, useId, useTemplateRef } from 'vue';
 import { post } from '../lib/http';
-import ClaudeSignIn from './ClaudeSignIn.vue';
+import AccountSignIn from './AccountSignIn.vue';
 
 const props = defineProps({
     guide: { type: Object, required: true },
@@ -114,9 +114,9 @@ onMounted(() => dialog.value.showModal());
                 </h2>
             </header>
 
-            <ClaudeSignIn v-if="step === 'account'" action="Pakai langganan ini" :is-working="isWorking" @ready="connect" @cancel="dialog.close()">
+            <AccountSignIn v-if="step === 'account'" :driver="guide.driver" action="Pakai langganan ini" :is-working="isWorking" @ready="connect" @cancel="dialog.close()">
                 <button v-if="keyGuide" type="button" class="mr-auto underline" :disabled="isWorking" @click="useApiKey">Pakai API key saja</button>
-            </ClaudeSignIn>
+            </AccountSignIn>
 
             <div v-else-if="step === 'key'" class="space-y-4 text-sm">
                 <p>Buka {{ guide.keyPage }}, masuk dengan akun Anda, lalu buat API key baru dan salin.</p>

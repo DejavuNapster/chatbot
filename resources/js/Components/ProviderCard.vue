@@ -1,8 +1,10 @@
 <script setup>
 import { router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { ACCOUNTS, describeUsage } from '../lib/connect';
+import { get } from '../lib/http';
 import { matches } from '../lib/search';
-import ClaudeSignIn from './ClaudeSignIn.vue';
+import AccountSignIn from './AccountSignIn.vue';
 import LoadingModal from './LoadingModal.vue';
 import ProviderForm from './ProviderForm.vue';
 
@@ -20,6 +22,7 @@ const isDeleting = ref(false);
 const isSigningIn = ref(false);
 const working = ref('');
 const search = ref('');
+const usage = ref('');
 
 const driver = computed(() => props.drivers.find(({ value }) => value === props.provider.driver));
 const models = computed(() => props.provider.models.filter(({ model }) => matches(search.value, model)));
@@ -42,6 +45,20 @@ const manual = useForm({ model: '' });
 function addModel() {
     manual.post(`${url}/models`, { ...withModal, onSuccess: () => manual.reset() });
 }
+
+onMounted(async () => {
+    if (!ACCOUNTS[props.provider.driver]?.reportsUsage) {
+        return;
+    }
+
+    usage.value = 'Memeriksa sisa jatah…';
+
+    try {
+        usage.value = describeUsage((await get(`/settings/accounts/${props.provider.driver}/usage`)).usage);
+    } catch (error) {
+        usage.value = error.message;
+    }
+});
 
 /** Isi modal selama model sedang ditambahkan, atau null kalau tidak ada yang berjalan. */
 const loading = computed(() => {
@@ -67,6 +84,7 @@ const loading = computed(() => {
                 <p class="truncate text-sm text-stone-500">
                     {{ provider.is_active ? '' : 'Nonaktif · ' }}{{ provider.is_local ? 'Di PC ini · ' : '' }}{{ provider.url ?? driver.label }}
                 </p>
+                <p v-if="usage" class="text-sm text-stone-500" role="status">{{ usage }}</p>
             </div>
             <button type="button" class="button" :disabled="working !== ''" @click="contact('test')">{{ working === 'test' ? 'Menguji…' : 'Tes koneksi' }}</button>
             <button type="button" class="button" :disabled="working === 'test'" @click="contact('fetch-models')">Ambil daftar model</button>
@@ -79,7 +97,7 @@ const loading = computed(() => {
             <button v-else type="button" class="button" @click="isDeleting = true">Hapus</button>
         </div>
 
-        <ClaudeSignIn v-if="isSigningIn" action="Selesai" @ready="isSigningIn = false" @cancel="isSigningIn = false" />
+        <AccountSignIn v-if="isSigningIn" :driver="provider.driver" action="Selesai" @ready="isSigningIn = false" @cancel="isSigningIn = false" />
 
         <input v-if="provider.models.length > 10" v-model="search" type="search" class="field" placeholder="Cari model…" aria-label="Cari model" />
 

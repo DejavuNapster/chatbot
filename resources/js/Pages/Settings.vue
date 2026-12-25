@@ -5,7 +5,7 @@ import ComputerAccess from '../Components/ComputerAccess.vue';
 import ConnectWizard from '../Components/ConnectWizard.vue';
 import ProviderCard from '../Components/ProviderCard.vue';
 import ProviderForm from '../Components/ProviderForm.vue';
-import { availableGuides, guideButtons } from '../lib/connect';
+import { availableGuides, guideButtons, keyGuideFor } from '../lib/connect';
 
 const props = defineProps({
     providers: { type: Array, required: true },
@@ -49,7 +49,7 @@ const guides = computed(() => availableGuides(props.providers));
         <ConnectWizard
             v-if="connecting"
             :guide="connecting"
-            :key-guide="connecting.driver === 'claude-subscription' ? guides.find(({ driver }) => driver === 'anthropic') : null"
+            :key-guide="keyGuideFor(connecting, guides)"
             @close="connecting = null"
         />
 
