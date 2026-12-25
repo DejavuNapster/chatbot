@@ -47,7 +47,7 @@ Tombol **Hubungkan Claude** di Pengaturan membuka panduan dua langkah. API key t
    Langkah ini juga memberi tahu bahwa jatahnya dibagi dengan pemakaian Claude yang lain, dan bahwa Claude Code selalu menyertakan email akun, tanggal, dan versi Windows.
 2. **Pilih model dan coba.** Daftar model berasal dari Claude Code dan tidak memakai jatah. Selanjutnya sama dengan panduan tahap 6: **Coba**, dan **Jadikan model bawaan** yang tidak dicentang dari awal.
 
-Provider ini hanya bisa dibuat lewat panduan. Di **Ubah**, hanya nama dan status aktifnya yang bisa diganti.
+Provider ini hanya bisa dibuat lewat panduan. Di **Ubah**, hanya nama dan status aktifnya yang bisa diganti. Kalau login-nya berakhir, tombol **Login** di kartunya membuka langkah pertama lagi.
 
 ## 4. Satu giliran
 
@@ -63,7 +63,7 @@ Setiap giliran memakai proses baru dan `--no-session-persistence`. Sumber riwaya
 - ingatan atau percakapan yang dihapus tidak tertinggal di Claude Code,
 - tidak ada tabel baru.
 
-Riwayat dikirim sebagai teks bertanda **[Pengguna]** dan **[Kamu]**. Panggilan alat yang ikut di riwayat ditulis sebagai catatan, bukan panggilan sungguhan.
+Riwayat dikirim sebagai teks bertanda **[Pengguna]** dan **[Kamu]**. Panggilan alat yang ikut di riwayat ditulis sebagai catatan, bukan panggilan sungguhan. Riwayat juga menjelaskan bahwa alat yang hanya membaca tidak dicantumkan, supaya Claude tidak mengaku belum pernah mencarinya.
 
 ### Diam terlalu lama
 Selama menunggu, aplikasi mengirim tanda hidup setiap detik. Tanda ini menjaga nginx agar tidak memutus aliran, dan membuat **Stop** berlaku dalam sekitar satu detik walaupun Claude sedang berpikir. Kalau Claude Code tidak mengirim apa pun selama `chat.request_timeout`, giliran dianggap gagal.
@@ -88,7 +88,7 @@ Dibanding rancangan Gemini, cara ini tidak membutuhkan alamat MCP, kunci sementa
 2. **Pemeriksaan setiap giliran.** Claude Code melaporkan daftar alatnya sebelum meminta jawaban ke model. Kalau daftarnya berbeda dari alat aplikasi, prosesnya langsung diakhiri, sebelum ada alat yang bisa berjalan. Ini juga berlaku setelah Claude Code memperbarui dirinya.
 3. **Pengaturan pribadi tidak dimuat** (`--setting-sources=`, `--strict-mcp-config`, `--disable-slash-commands`): `CLAUDE.md`, hook, plugin, skill, dan server MCP pengguna. Pengaturan itu sendiri tidak pernah diubah.
 4. **Folder kerja khusus** di `%LOCALAPPDATA%\Chatbot\claude`, di luar proyek, supaya keterangan git proyek tidak ikut terkirim.
-5. **Lingkungan proses** tanpa isi `.env` dan tanpa variabel `ANTHROPIC_*` dan `CLAUDE*`, supaya langganan yang dipakai, bukan API key berbayar.
+5. **Lingkungan proses** tanpa isi `.env` dan tanpa variabel `ANTHROPIC_*` dan `CLAUDE*`, supaya langganan yang dipakai, bukan API key berbayar. Setiap giliran juga memastikan akunnya punya langganan sebelum pesan dikirim.
 6. **Petunjuk** ditulis ke file sementara, karena batas panjang baris perintah Windows dan supaya ingatan tidak terlihat di daftar proses. File itu dihapus begitu selesai dibaca.
 7. Sebagai model online, provider ini tidak menerima folder rahasia, ingatan khusus lokal, jurus khusus lokal, atau jawaban rahasia.
 
@@ -97,9 +97,9 @@ Dibanding rancangan Gemini, cara ini tidak membutuhkan alamat MCP, kunci sementa
 | Keadaan | Pesan |
 |---|---|
 | Program tidak ada | Claude Code tidak ditemukan di PC ini. Hubungkan lagi lewat Pengaturan. |
-| Belum login atau login berakhir | Login Claude sudah berakhir. Login lagi lewat Pengaturan. |
+| Belum login, login berakhir, atau login dengan akun API | Claude Code tidak sedang login dengan langganan Claude. Login lagi lewat Pengaturan. |
 | Jatah habis | Jatah langganan Claude Anda habis. Pulih *waktu*. Tunggu atau ganti model. |
-| Alat tak dikenal | Claude Code membawa alat di luar aplikasi ini, jadi jawabannya dihentikan. |
+| Alat tak dikenal | Alat Claude Code berbeda dari alat aplikasi ini, jadi jawabannya dihentikan. |
 | Model tidak tersedia | Model *nama* tidak tersedia di langganan Anda. Ambil ulang daftar model di Pengaturan. |
 | Server sibuk | Server Claude sedang sibuk. Coba lagi sebentar lagi. |
 | Obrolan terlalu panjang | Sama dengan provider lain |
@@ -117,6 +117,7 @@ Aplikasi tidak pernah beralih sendiri ke model lain atau ke API key.
 | `App\Claude\ClaudeTools` | Daftar alat dan pemanggilannya, termasuk usulan |
 | `App\Claude\ClaudePrompt` | Menulis riwayat menjadi isi pesan |
 | `App\Claude\ClaudeAnswer` | Menjalankan satu giliran dan menghasilkan kejadian yang sama dengan SDK |
+| `App\Claude\ClaudeTurn` | Menyiapkan giliran baru atau lanjutan jawaban yang dijeda |
 | `App\Claude\ClaudeFailed` | Kegagalan beserta pesannya untuk pengguna |
 | `App\Chat\SendMessage`, `TurnRecorder` | Memilih SDK atau Claude Code, dan menyimpan jawabannya |
 | `ClaudeSignInController` | Status dan login untuk panduan |
@@ -137,6 +138,7 @@ Dijalankan pada 25 Desember 2026 dengan Claude Code 2.1.352, langganan Pro, pesa
 7. Setelah dihentikan, tidak ada proses yang tertinggal. Tidak ada sesi yang tersimpan.
 8. Daftar model diterima dalam sekitar 0,5 detik tanpa memakai jatah.
 9. Bentuk kegagalan untuk belum login, model salah, dan batas putaran sudah dicatat.
+10. Prototipe lengkap berjalan di browser dengan Claude Code asli: menghubungkan, mencoba model, mencari percakapan lama, menyetujui perintah `Get-Date`, mengirim hasilnya, dan **Stop**.
 
 Belum dibuktikan, dan diuji bersama pengguna di akhir pengerjaan: login yang dimulai dari aplikasi. Bentuk pesan jatah habis diambil dari dokumentasi, karena jatah tidak sengaja dihabiskan.
 
