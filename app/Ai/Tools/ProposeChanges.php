@@ -6,7 +6,7 @@ use App\Files\PlanBuilder;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Tools\Request;
 
-class ProposeChanges extends ProposalTool
+class ProposeChanges extends ChangeTool
 {
     public function name(): string
     {

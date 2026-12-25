@@ -2,7 +2,6 @@
 
 namespace App\Chat;
 
-use App\Files\PlanStore;
 use App\Models\FilePlan;
 use App\Models\MemoryChange;
 use App\Models\ProviderModel;
@@ -14,7 +13,7 @@ use Laravel\Ai\Models\ConversationMessage;
 
 class ConversationPresenter
 {
-    public function __construct(private readonly PlanStore $plans) {}
+    public function __construct(private readonly Proposals $proposals) {}
 
     /**
      * @return list<array<string, mixed>>
@@ -41,8 +40,8 @@ class ConversationPresenter
                 },
                 'error' => $message->status === MessageStatus::Failed ? ($message->meta['error'] ?? null) : null,
                 'needs_settings' => $message->meta['needs_settings'] ?? false,
-                'can_retry' => $message->is($last) && $message->status === MessageStatus::Failed && ! $this->plans->hasRun($message),
-                'can_resume' => $message->is($last) && $this->plans->canResume($message) && ProviderModel::thatAnswered($message->meta) !== null,
+                'can_retry' => $message->is($last) && $message->status === MessageStatus::Failed && ! $this->proposals->hasRun($message->id),
+                'can_resume' => $message->is($last) && $this->proposals->canResume($message) && ProviderModel::thatAnswered($message->meta) !== null,
                 'attachments' => collect($message->attachments ?? [])
                     ->map(fn (array $file): ?array => $uploads->get($file['path'] ?? '')?->summary())
                     ->filter()->values()->all(),

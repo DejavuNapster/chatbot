@@ -6,7 +6,6 @@ use App\Ai\ChatAgent;
 use App\Ai\ErrorTranslator;
 use App\Ai\ProviderRegistry;
 use App\Ai\ToolActivity;
-use App\Files\PlanStore;
 use App\Files\TurnFiles;
 use App\Memory\TurnMemory;
 use Generator;
@@ -28,7 +27,7 @@ class SendMessage
         private readonly ProviderRegistry $registry,
         private readonly TurnRegistry $turns,
         private readonly TurnRecorder $recorder,
-        private readonly PlanStore $plans,
+        private readonly Proposals $proposals,
         private readonly ErrorTranslator $errors,
     ) {}
 
@@ -42,7 +41,7 @@ class SendMessage
         $turnId = $this->turns->start($turn);
 
         if ($turn->resumes === null) {
-            $this->plans->cancelPending($turn->conversationId);
+            $this->proposals->cancelPending($turn->conversationId);
         }
 
         $provider = $turn->model->provider;
@@ -116,7 +115,7 @@ class SendMessage
     }
 
     /**
-     * Keputusan pengguna sudah tercatat di rencananya, dan alatnya sendiri yang melaporkannya.
+     * Keputusan pengguna sudah tercatat di usulannya, dan alatnya sendiri yang melaporkannya.
      * Jadi bagi SDK, semua panggilan yang dijeda boleh dilanjutkan.
      */
     private function decisions(ConversationMessage $paused): Decisions

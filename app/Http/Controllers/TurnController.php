@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Chat\PendingTurn;
+use App\Chat\Proposals;
 use App\Chat\SendMessage;
 use App\Chat\TurnRecorder;
 use App\Chat\TurnRegistry;
-use App\Files\PlanStore;
 use App\Http\Requests\SendMessageRequest;
 use App\Models\ProviderModel;
 use App\Models\Upload;
@@ -46,21 +46,21 @@ class TurnController extends Controller
     }
 
     /**
-     * Lanjutkan jawaban yang dijeda, setelah pengguna memutuskan semua rencananya.
+     * Lanjutkan jawaban yang dijeda, setelah pengguna memutuskan semua usulannya.
      */
-    public function resume(Request $request, Conversation $conversation, PlanStore $plans, TurnRegistry $turns): StreamedResponse
+    public function resume(Request $request, Conversation $conversation, Proposals $proposals, TurnRegistry $turns): StreamedResponse
     {
         $answer = $conversation->messages()->orderByDesc('id')->first();
 
-        if ($answer === null || ! $plans->canResume($answer) || $turns->active($conversation->id) !== null) {
+        if ($answer === null || ! $proposals->canResume($answer) || $turns->active($conversation->id) !== null) {
             throw ValidationException::withMessages(['conversation_id' => 'Tidak ada jawaban yang bisa dilanjutkan.']);
         }
 
-        // Hasil bacaan dari folder rahasia tidak boleh berpindah ke model lain di tengah jawaban.
+        // Data dari folder rahasia atau hasil perintah tidak boleh berpindah ke model lain di tengah jawaban.
         $model = ProviderModel::thatAnswered($answer->meta);
 
         if ($model === null || $model->provider->is_local !== ($answer->meta['local'] ?? null)) {
-            throw ValidationException::withMessages(['conversation_id' => 'Model yang menyusun rencana ini sudah tidak tersedia. Kirim pesan baru untuk melanjutkan.']);
+            throw ValidationException::withMessages(['conversation_id' => 'Model yang mengajukannya sudah tidak tersedia. Kirim pesan baru untuk melanjutkan.']);
         }
 
         return $this->stream(new PendingTurn($request->user(), $conversation->id, '', collect(), $model, $answer));
