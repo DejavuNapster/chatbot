@@ -32,6 +32,7 @@ const isAdding = ref(props.providers.length === 0);
         </p>
         <p v-if="page.props.problem" class="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200" role="alert">
             {{ page.props.problem }}
+            <a v-if="page.props.problemUrl" :href="page.props.problemUrl" target="_blank" rel="noopener noreferrer" class="font-medium underline">Buka halaman tagihan</a>
         </p>
 
         <section v-if="isAdding" class="rounded-xl border border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900">

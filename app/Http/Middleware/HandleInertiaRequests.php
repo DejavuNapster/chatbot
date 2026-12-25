@@ -18,6 +18,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'notice' => fn () => $request->session()->get('notice'),
             'problem' => fn () => $request->session()->get('problem'),
+            'problemUrl' => fn () => $request->session()->get('problem_url'),
         ];
     }
 }

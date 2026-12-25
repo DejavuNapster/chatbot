@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Ai\ErrorTranslator;
 use App\Ai\ModelCatalog;
+use App\Ai\ModelProbe;
 use App\Ai\ProviderDriver;
 use App\Http\Requests\ProviderRequest;
 use App\Models\Folder;
@@ -20,6 +21,7 @@ class ProviderController extends Controller
 {
     public function __construct(
         private readonly ModelCatalog $catalog,
+        private readonly ModelProbe $probe,
         private readonly ErrorTranslator $errors,
     ) {}
 
@@ -77,29 +79,50 @@ class ProviderController extends Controller
 
     public function test(Provider $provider): RedirectResponse
     {
-        return $this->contact($provider, fn (): string => "Terhubung ke {$provider->name}. ".count($this->catalog->fetch($provider)).' model ditemukan.');
+        return $this->contact($provider, function () use ($provider): RedirectResponse {
+            $found = "Terhubung ke {$provider->name}. ".count($this->catalog->fetch($provider)).' model ditemukan';
+
+            if ($provider->is_local) {
+                return back()->with('notice', "{$found}.");
+            }
+
+            $model = $this->probe->candidate($provider);
+
+            if ($model === null) {
+                return back()->with('notice', "{$found}. Kreditnya belum diperiksa karena belum ada model yang aktif di sini. Ambil daftar modelnya dulu.");
+            }
+
+            return $this->contact($provider, function () use ($model, $found): RedirectResponse {
+                $this->probe->try($model);
+
+                return back()->with('notice', "{$found}, dan {$model->displayName()} menjawab.");
+            }, $model);
+        });
     }
 
     public function fetchModels(Provider $provider): RedirectResponse
     {
-        return $this->contact($provider, function () use ($provider): string {
+        return $this->contact($provider, function () use ($provider): RedirectResponse {
             ['added' => $added, 'marked' => $marked] = $this->catalog->sync($provider);
 
-            return "{$added} model baru ditambahkan.".($marked > 0 ? " {$marked} model lama ditandai bisa membaca gambar." : '');
+            return back()->with('notice', "{$added} model baru ditambahkan.".($marked > 0 ? " {$marked} model lama ditandai bisa membaca gambar." : ''));
         });
     }
 
     /**
-     * @param  Closure(): string  $action
+     * @param  Closure(): RedirectResponse  $action
+     * @param  ?ProviderModel  $model  model yang sedang dihubungi, supaya pesannya bisa menyebut namanya
      */
-    private function contact(Provider $provider, Closure $action): RedirectResponse
+    private function contact(Provider $provider, Closure $action, ?ProviderModel $model = null): RedirectResponse
     {
         try {
-            return back()->with('notice', $action());
+            return $action();
         } catch (Throwable $exception) {
-            $this->errors->log($exception, $provider);
+            $this->errors->log($exception, $provider, $model?->model);
 
-            return back()->with('problem', $this->errors->translate($exception, $provider)->message);
+            $error = $this->errors->translate($exception, $provider, $model?->model);
+
+            return back()->with(['problem' => $error->message, 'problem_url' => $error->helpUrl]);
         }
     }
 }
