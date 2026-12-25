@@ -49,4 +49,21 @@ class MemoryChange extends Model
             && $this->action !== MemoryAction::Forget
             && $this->memory?->text === $this->text;
     }
+
+    /**
+     * @return array{id: int, action: string, status: string, text: ?string, before: ?string, memory_id: ?int, local_only: bool, can_undo: bool}
+     */
+    public function summary(): array
+    {
+        return [
+            'id' => $this->id,
+            'action' => $this->action->value,
+            'status' => $this->status->value,
+            'text' => $this->text,
+            'before' => $this->before,
+            'memory_id' => $this->memory_id,
+            'local_only' => $this->memory->local_only ?? false,
+            'can_undo' => $this->canUndo(),
+        ];
+    }
 }

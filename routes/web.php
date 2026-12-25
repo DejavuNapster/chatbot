@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\MemoryChangeController;
+use App\Http\Controllers\MemoryController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ProviderModelController;
 use App\Http\Controllers\TurnController;
@@ -18,6 +20,13 @@ Route::post('/turns/{turn}/stop', [TurnController::class, 'stop'])->whereUuid('t
 
 Route::post('/uploads', [UploadController::class, 'store'])->name('uploads.store');
 Route::get('/uploads/{upload}', [UploadController::class, 'show'])->name('uploads.show');
+
+Route::get('/memories', [MemoryController::class, 'index'])->name('memories');
+Route::post('/memories', [MemoryController::class, 'store'])->name('memories.store');
+Route::patch('/memories/{memory}', [MemoryController::class, 'update'])->name('memories.update');
+Route::delete('/memories/{memory}', [MemoryController::class, 'destroy'])->name('memories.destroy');
+Route::post('/memory-changes/{change}/accept', [MemoryChangeController::class, 'accept'])->name('memory-changes.accept');
+Route::post('/memory-changes/{change}/cancel', [MemoryChangeController::class, 'cancel'])->name('memory-changes.cancel');
 
 Route::prefix('settings')->group(function () {
     Route::get('/', [ProviderController::class, 'index'])->name('settings');

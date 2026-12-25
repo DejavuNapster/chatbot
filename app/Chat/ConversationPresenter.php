@@ -2,8 +2,10 @@
 
 namespace App\Chat;
 
+use App\Models\MemoryChange;
 use App\Models\ProviderModel;
 use App\Models\Upload;
+use Illuminate\Database\Eloquent\Collection;
 use Laravel\Ai\Enums\MessageStatus;
 use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
@@ -15,9 +17,12 @@ class ConversationPresenter
      */
     public function messages(Conversation $conversation): array
     {
+        $messages = $conversation->messages()->orderBy('id')->get();
         $uploads = Upload::query()->where('conversation_id', $conversation->id)->get()->keyBy('path');
+        $changes = MemoryChange::query()->where('conversation_id', $conversation->id)->with('memory')->orderBy('id')->get()->groupBy('message_id');
+        $sources = $this->sources($messages);
 
-        return $conversation->messages()->orderBy('id')->get()
+        return $messages
             ->map(fn (ConversationMessage $message): array => [
                 'id' => $message->id,
                 'role' => $message->role,
@@ -33,7 +38,25 @@ class ConversationPresenter
                 'attachments' => collect($message->attachments ?? [])
                     ->map(fn (array $file): ?array => $uploads->get($file['path'] ?? '')?->summary())
                     ->filter()->values()->all(),
+                'memory_changes' => $changes->get($message->id, collect())
+                    ->map(fn (MemoryChange $change): array => $change->summary())->all(),
+                'sources' => collect($message->meta['sources'] ?? [])
+                    ->map(fn (string $id): ?array => $sources->get($id)?->only(['id', 'title']))
+                    ->filter()->values()->all(),
             ])->all();
+    }
+
+    /**
+     * Percakapan lama yang dipakai menjawab. Yang sudah dihapus tidak ikut.
+     *
+     * @param  Collection<int, ConversationMessage>  $messages
+     * @return Collection<string, Conversation>
+     */
+    private function sources(Collection $messages): Collection
+    {
+        $ids = $messages->flatMap(fn (ConversationMessage $message): array => $message->meta['sources'] ?? [])->unique();
+
+        return $ids->isEmpty() ? new Collection : Conversation::query()->findMany($ids, ['id', 'title'])->keyBy('id');
     }
 
     /**

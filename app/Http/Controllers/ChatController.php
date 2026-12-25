@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Chat\ConversationPresenter;
 use App\Chat\TurnRegistry;
+use App\Memory\MemoryStore;
 use App\Models\ProviderModel;
 use App\Uploads\UploadStore;
 use Illuminate\Http\RedirectResponse;
@@ -43,8 +44,9 @@ class ChatController extends Controller
         return back();
     }
 
-    public function destroy(Conversation $conversation, UploadStore $uploads): RedirectResponse
+    public function destroy(Conversation $conversation, UploadStore $uploads, MemoryStore $memories): RedirectResponse
     {
+        $memories->releaseConversation($conversation->id);
         $uploads->deleteForConversation($conversation->id);
         $conversation->messages()->delete();
         $conversation->delete();

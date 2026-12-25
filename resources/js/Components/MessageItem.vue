@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { toSafeHtml } from '../lib/markdown';
 import AttachmentList from './AttachmentList.vue';
+import MemoryChanges from './MemoryChanges.vue';
 
 const props = defineProps({
     message: { type: Object, required: true },
@@ -25,6 +26,13 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
         <!-- eslint-disable-next-line vue/no-v-html -- sudah disaring oleh toSafeHtml -->
         <div v-if="message.text" class="markdown" v-html="html" />
         <p v-if="message.status === 'stopped'" class="text-sm text-stone-500">Dihentikan</p>
+        <p v-if="message.sources?.length" class="text-sm text-stone-500 dark:text-stone-400">
+            Dari percakapan:
+            <template v-for="(source, index) in message.sources" :key="source.id">
+                <template v-if="index">, </template><Link :href="`/c/${source.id}`" class="underline">{{ source.title }}</Link>
+            </template>
+        </p>
+        <MemoryChanges v-if="message.memory_changes?.length" :changes="message.memory_changes" />
 
         <div v-if="message.status === 'failed'" class="space-y-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200" role="alert">
             <p>{{ message.error }}</p>

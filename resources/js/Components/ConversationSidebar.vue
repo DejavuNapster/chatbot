@@ -37,6 +37,7 @@ const matches = computed(() => {
             </li>
         </ul>
 
+        <Link href="/memories" class="button text-center">Ingatan</Link>
         <Link href="/settings" class="button text-center">Pengaturan</Link>
     </nav>
 </template>
