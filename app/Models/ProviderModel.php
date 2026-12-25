@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
  * @property string $model
  * @property ?string $label
  * @property bool $supports_images
+ * @property ?bool $supports_tools kosong berarti belum diketahui
  * @property bool $is_enabled
  * @property bool $is_default
  * @property Provider $provider
@@ -24,12 +25,13 @@ class ProviderModel extends Model
     /** @use HasFactory<ProviderModelFactory> */
     use HasFactory;
 
-    protected $fillable = ['model', 'label', 'supports_images', 'is_enabled'];
+    protected $fillable = ['model', 'label', 'supports_images', 'supports_tools', 'is_enabled'];
 
     protected function casts(): array
     {
         return [
             'supports_images' => 'boolean',
+            'supports_tools' => 'boolean',
             'is_enabled' => 'boolean',
             'is_default' => 'boolean',
         ];
@@ -65,6 +67,11 @@ class ProviderModel extends Model
             self::query()->where('is_default', true)->update(['is_default' => false]);
             $this->forceFill(['is_default' => true, 'is_enabled' => true])->save();
         });
+    }
+
+    public function canUseTools(): bool
+    {
+        return $this->supports_tools ?? true;
     }
 
     public function displayName(): string

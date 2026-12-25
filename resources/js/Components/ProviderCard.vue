@@ -62,7 +62,7 @@ const loading = computed(() => {
             <div class="min-w-0 flex-1">
                 <h2 class="truncate font-semibold">{{ provider.name }}</h2>
                 <p class="truncate text-sm text-stone-500">
-                    {{ provider.is_active ? '' : 'Nonaktif · ' }}{{ provider.url ?? drivers.find(({ value }) => value === provider.driver).label }}
+                    {{ provider.is_active ? '' : 'Nonaktif · ' }}{{ provider.is_local ? 'Di PC ini · ' : '' }}{{ provider.url ?? drivers.find(({ value }) => value === provider.driver).label }}
                 </p>
             </div>
             <button type="button" class="button" :disabled="working !== ''" @click="contact('test')">{{ working === 'test' ? 'Menguji…' : 'Tes koneksi' }}</button>
@@ -84,6 +84,7 @@ const loading = computed(() => {
                         <th class="py-1 pr-3 font-medium">Model</th>
                         <th class="px-3 py-1 font-medium">Tampilkan</th>
                         <th class="px-3 py-1 font-medium">Bisa membaca gambar</th>
+                        <th class="px-3 py-1 font-medium">Bisa memakai alat</th>
                         <th class="px-3 py-1 font-medium">Bawaan</th>
                         <th class="py-1 pl-3"><span class="sr-only">Hapus</span></th>
                     </tr>
@@ -100,6 +101,14 @@ const loading = computed(() => {
                                 :checked="model.supports_images"
                                 :aria-label="`${model.model} bisa membaca gambar`"
                                 @change="updateModel(model, { supports_images: $event.target.checked })"
+                            />
+                        </td>
+                        <td class="px-3">
+                            <input
+                                type="checkbox"
+                                :checked="model.supports_tools"
+                                :aria-label="`${model.model} bisa memakai alat`"
+                                @change="updateModel(model, { supports_tools: $event.target.checked })"
                             />
                         </td>
                         <td class="px-3">

@@ -14,9 +14,9 @@ class ModelCatalog
     private const NOT_CHAT = '/embed|whisper|tts|transcribe|dall-e|image|imagen|veo|sora|audio|realtime|moderation|rerank/i';
 
     /**
-     * Ambil daftar model langsung dari penyedia. `supports_images` bernilai null kalau penyedia tidak menyebutkannya.
+     * Ambil daftar model langsung dari penyedia. Kemampuan yang tidak disebutkan penyedia bernilai null.
      *
-     * @return list<array{model: string, supports_images: ?bool}>
+     * @return list<array{model: string, supports_images: ?bool, supports_tools: ?bool}>
      */
     public function fetch(Provider $provider): array
     {
@@ -28,7 +28,8 @@ class ModelCatalog
     }
 
     /**
-     * Simpan model yang belum ada. Model lama hanya diubah kalau penyedia menyebutnya bisa membaca gambar.
+     * Simpan model yang belum ada. Pada model lama, dukungan gambar hanya bisa bertambah,
+     * dan dukungan alat hanya diisi kalau belum diketahui.
      *
      * @return array{added: int, marked: int} jumlah model baru, dan jumlah model lama yang ditandai bisa membaca gambar
      */
@@ -42,6 +43,7 @@ class ModelCatalog
         $added = ProviderModel::query()->fillAndInsertOrIgnore($new->map(fn (array $details): array => [
             'provider_id' => $provider->id,
             'model' => $details['model'],
+            'supports_tools' => $details['supports_tools'],
             ...$this->initialSettings($provider, $details['model'], $details['supports_images']),
         ])->values()->all());
 
@@ -49,6 +51,13 @@ class ModelCatalog
             ->whereIn('model', $available->where('supports_images', true)->pluck('model'))
             ->where('supports_images', false)
             ->update(['supports_images' => true]);
+
+        foreach ([true, false] as $supported) {
+            $provider->models()
+                ->whereIn('model', $available->where('supports_tools', '===', $supported)->pluck('model'))
+                ->whereNull('supports_tools')
+                ->update(['supports_tools' => $supported]);
+        }
 
         $this->ensureDefault($provider, $new->pluck('model')->all());
 
@@ -88,7 +97,7 @@ class ModelCatalog
     }
 
     /**
-     * @return list<array{model: string, supports_images: ?bool}>
+     * @return list<array{model: string, supports_images: ?bool, supports_tools: ?bool}>
      */
     private function openAi(Provider $provider): array
     {
@@ -103,25 +112,22 @@ class ModelCatalog
             ->unique('id')
             ->map(fn (array $model): array => [
                 'model' => (string) $model['id'],
-                'supports_images' => $this->reportedImageSupport($model),
+                'supports_images' => $this->reported($model['architecture']['input_modalities'] ?? null, 'image'),
+                'supports_tools' => $this->reported($model['supported_parameters'] ?? null, 'tools'),
             ])
             ->values()->all();
     }
 
     /**
-     * OpenRouter menyebutkan jenis masukan setiap model. Kebanyakan server lain tidak.
-     *
-     * @param  array<string, mixed>  $model
+     * OpenRouter menyebutkan kemampuan setiap model. Kebanyakan server lain tidak.
      */
-    private function reportedImageSupport(array $model): ?bool
+    private function reported(mixed $abilities, string $ability): ?bool
     {
-        $inputs = $model['architecture']['input_modalities'] ?? null;
-
-        return is_array($inputs) ? in_array('image', $inputs, true) : null;
+        return is_array($abilities) ? in_array($ability, $abilities, true) : null;
     }
 
     /**
-     * @return list<array{model: string, supports_images: null}>
+     * @return list<array{model: string, supports_images: null, supports_tools: null}>
      */
     private function anthropic(Provider $provider): array
     {
@@ -129,12 +135,12 @@ class ModelCatalog
             ->withHeaders(['x-api-key' => $provider->api_key, 'anthropic-version' => '2023-06-01'])
             ->get('models', ['limit' => 1000])
             ->collect('data')->pluck('id')->filter()
-            ->map(fn (string $model): array => ['model' => $model, 'supports_images' => null])
+            ->map(fn (string $model): array => ['model' => $model, 'supports_images' => null, 'supports_tools' => null])
             ->values()->all();
     }
 
     /**
-     * @return list<array{model: string, supports_images: null}>
+     * @return list<array{model: string, supports_images: null, supports_tools: null}>
      */
     private function gemini(Provider $provider): array
     {
@@ -143,7 +149,7 @@ class ModelCatalog
             ->get('models', ['pageSize' => 1000])
             ->collect('models')
             ->filter(fn (array $model): bool => in_array('generateContent', $model['supportedGenerationMethods'] ?? [], true))
-            ->map(fn (array $model): array => ['model' => Str::after($model['name'], 'models/'), 'supports_images' => null])
+            ->map(fn (array $model): array => ['model' => Str::after($model['name'], 'models/'), 'supports_images' => null, 'supports_tools' => null])
             ->values()->all();
     }
 

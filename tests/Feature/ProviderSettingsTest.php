@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ProviderSettingsTest extends TestCase
@@ -105,6 +106,66 @@ class ProviderSettingsTest extends TestCase
             $provider->models()->pluck('supports_images', 'model')->all(),
         );
         $this->assertFalse($modelProviderLain->refresh()->supports_images);
+    }
+
+    public function test_dukungan_alat_diisi_dari_laporan_tanpa_menimpa_pilihan_pengguna(): void
+    {
+        $provider = Provider::factory()->create(['url' => 'https://openrouter.ai/api/v1']);
+        ProviderModel::factory()->for($provider)->create(['model' => 'lama/belum-diketahui']);
+        ProviderModel::factory()->for($provider)->create(['model' => 'lama/dimatikan-sendiri', 'supports_tools' => false]);
+        ProviderModel::factory()->for($provider)->create(['model' => 'lama/tidak-dilaporkan']);
+        Http::fake(['openrouter.ai/api/v1/models' => Http::response(['data' => [
+            ['id' => 'lama/belum-diketahui', 'supported_parameters' => ['temperature']],
+            ['id' => 'lama/dimatikan-sendiri', 'supported_parameters' => ['tools']],
+            ['id' => 'lama/tidak-dilaporkan'],
+            ['id' => 'baru/dengan-alat', 'supported_parameters' => ['tools', 'temperature']],
+            ['id' => 'baru/tanpa-alat', 'supported_parameters' => []],
+        ]])]);
+
+        $this->post("/settings/providers/{$provider->id}/fetch-models")->assertSessionHas('notice', '2 model baru ditambahkan.');
+
+        $this->assertSame([
+            'baru/dengan-alat' => true,
+            'baru/tanpa-alat' => false,
+            'lama/belum-diketahui' => false,
+            'lama/dimatikan-sendiri' => false,
+            'lama/tidak-dilaporkan' => null,
+        ], $provider->models()->pluck('supports_tools', 'model')->all());
+        $this->get('/settings')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('providers.0.models.4.model', 'lama/tidak-dilaporkan')
+            ->where('providers.0.models.4.supports_tools', true));
+    }
+
+    #[DataProvider('alamatProvider')]
+    public function test_provider_di_pc_ini_dikenali_dari_alamatnya(string $url, bool $isLocal): void
+    {
+        $this->post('/settings/providers', ['name' => 'Server', 'driver' => 'openai-compatible', 'url' => $url])->assertSessionHasNoErrors();
+
+        $this->assertSame($isLocal, Provider::query()->sole()->is_local);
+    }
+
+    public static function alamatProvider(): array
+    {
+        return [
+            'localhost' => ['http://localhost:9887/v1', true],
+            'IPv4 loopback' => ['http://127.0.0.1:1234/v1', true],
+            'IPv6 loopback' => ['http://[::1]:1234/v1', true],
+            'PC lain di jaringan' => ['http://192.168.1.10:1234/v1', false],
+            'online' => ['https://openrouter.ai/api/v1', false],
+            'nama yang menyerupai' => ['https://localhost.example.com/v1', false],
+        ];
+    }
+
+    public function test_pilihan_pengguna_tentang_provider_lokal_dihormati(): void
+    {
+        $provider = Provider::factory()->create(['url' => 'http://192.168.1.10:1234/v1']);
+
+        $this->patch("/settings/providers/{$provider->id}", [
+            'name' => 'Server rumah', 'driver' => 'openai-compatible', 'url' => $provider->url, 'is_local' => true,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue($provider->refresh()->is_local);
+        $this->get('/settings')->assertInertia(fn (AssertableInertia $page) => $page->where('providers.0.is_local', true));
     }
 
     public function test_daftar_model_claude_dan_gemini(): void

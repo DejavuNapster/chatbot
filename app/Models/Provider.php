@@ -15,13 +15,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?string $url
  * @property ?string $api_key
  * @property bool $is_active
+ * @property bool $is_local
  */
 class Provider extends Model
 {
     /** @use HasFactory<ProviderFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'driver', 'url', 'api_key', 'is_active'];
+    protected $fillable = ['name', 'driver', 'url', 'api_key', 'is_active', 'is_local'];
 
     protected $hidden = ['api_key'];
 
@@ -31,6 +32,7 @@ class Provider extends Model
             'driver' => ProviderDriver::class,
             'api_key' => 'encrypted',
             'is_active' => 'boolean',
+            'is_local' => 'boolean',
         ];
     }
 
@@ -45,6 +47,14 @@ class Provider extends Model
     public function baseUrl(): string
     {
         return rtrim($this->url ?: (string) $this->driver->defaultUrl(), '/');
+    }
+
+    /**
+     * Benar kalau alamat ini menunjuk ke PC tempat aplikasi berjalan.
+     */
+    public static function runsOnThisComputer(?string $url): bool
+    {
+        return in_array(strtolower((string) parse_url((string) $url, PHP_URL_HOST)), ['localhost', '127.0.0.1', '[::1]'], true);
     }
 
     /**

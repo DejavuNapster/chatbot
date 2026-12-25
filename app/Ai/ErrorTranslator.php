@@ -18,6 +18,8 @@ class ErrorTranslator
 {
     private const TOO_LONG = '/context.?(length|window|size)|prompt is too long|too many tokens|input token count/i';
 
+    private const NO_TOOLS = '/support tool use|does not support tools|tools? (is|are) not supported/i';
+
     private const INVALID_KEY = '/api.?key not valid|API_KEY_INVALID/i';
 
     /**
@@ -47,6 +49,10 @@ class ErrorTranslator
 
             preg_match(self::TOO_LONG, $detail) === 1 => new TranslatedError(
                 "Obrolan ini terlalu panjang untuk model {$model}. Mulai obrolan baru atau pilih model lain."
+            ),
+
+            preg_match(self::NO_TOOLS, $detail) === 1 => new TranslatedError(
+                "Model {$model} tidak bisa memakai alat. Matikan “Bisa memakai alat” untuk model ini di Pengaturan.", needsSettings: true
             ),
 
             $interrupted => new TranslatedError("Jawaban dari {$provider->name} terputus sebelum selesai."),

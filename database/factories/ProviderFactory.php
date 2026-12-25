@@ -19,6 +19,7 @@ class ProviderFactory extends Factory
             'url' => 'http://localhost:1234/v1',
             'api_key' => null,
             'is_active' => true,
+            'is_local' => true,
         ];
     }
 
@@ -29,6 +30,7 @@ class ProviderFactory extends Factory
             'driver' => $driver,
             'url' => null,
             'api_key' => $key,
+            'is_local' => false,
         ]);
     }
 }

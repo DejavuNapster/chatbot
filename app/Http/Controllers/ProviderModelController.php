@@ -27,6 +27,7 @@ class ProviderModelController extends Controller
         $details = $request->validate([
             'label' => ['sometimes', 'nullable', 'string', 'max:100'],
             'supports_images' => ['sometimes', 'boolean'],
+            'supports_tools' => ['sometimes', 'boolean'],
             'is_enabled' => ['sometimes', 'boolean'],
             'is_default' => ['sometimes', 'accepted'],
         ]);

@@ -1,6 +1,7 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { isThisComputer } from '../lib/address';
 
 const props = defineProps({
     drivers: { type: Array, required: true },
@@ -15,12 +16,14 @@ const form = useForm({
     url: props.provider ? (props.provider.url ?? '') : 'http://localhost:1234/v1',
     api_key: '',
     is_active: props.provider?.is_active ?? true,
+    is_local: props.provider?.is_local ?? true,
 });
 
 const driver = computed(() => props.drivers.find(({ value }) => value === form.driver));
 
 function changeDriver() {
     form.url = '';
+    form.is_local = false;
     form.name = driver.value.label;
 }
 
@@ -58,7 +61,7 @@ function save() {
 
         <label class="space-y-1 text-sm">
             <span class="font-medium">Alamat server{{ driver.default_url ? ' (opsional)' : '' }}</span>
-            <input v-model="form.url" class="field" :placeholder="driver.default_url ?? 'http://localhost:1234/v1'" />
+            <input v-model="form.url" class="field" :placeholder="driver.default_url ?? 'http://localhost:1234/v1'" @input="form.is_local = isThisComputer(form.url)" />
             <span v-if="form.errors.url" class="text-red-700 dark:text-red-400">{{ form.errors.url }}</span>
         </label>
 
@@ -68,10 +71,19 @@ function save() {
             <span v-if="form.errors.api_key" class="text-red-700 dark:text-red-400">{{ form.errors.api_key }}</span>
         </label>
 
-        <label v-if="provider" class="flex items-center gap-2 text-sm">
-            <input v-model="form.is_active" type="checkbox" />
-            Aktif
-        </label>
+        <div class="space-y-2 text-sm sm:col-span-2">
+            <label class="flex items-start gap-2">
+                <input v-model="form.is_local" type="checkbox" class="mt-1" />
+                <span>
+                    Berjalan di PC ini
+                    <span class="block text-stone-500">Provider ini boleh membaca ingatan “Hanya model lokal” dan semua percakapan lama.</span>
+                </span>
+            </label>
+            <label v-if="provider" class="flex items-center gap-2">
+                <input v-model="form.is_active" type="checkbox" />
+                Aktif
+            </label>
+        </div>
 
         <div class="flex gap-2 sm:col-span-2">
             <button class="button button-primary" :disabled="form.processing">{{ provider ? 'Simpan' : 'Tambah provider' }}</button>

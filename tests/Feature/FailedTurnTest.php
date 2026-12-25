@@ -118,6 +118,7 @@ class FailedTurnTest extends TestCase
             'kuota habis' => [ProviderDriver::OpenAi, 429, ['error' => ['code' => 'insufficient_quota', 'message' => 'quota']], 'Batas pemakaian Penyedia sudah tercapai'],
             'model tidak ada' => [ProviderDriver::OpenAiCompatible, 404, ['error' => ['message' => 'model not found']], 'Model model-x tidak tersedia di Penyedia'],
             'obrolan terlalu panjang' => [ProviderDriver::OpenAiCompatible, 400, ['error' => ['message' => 'This model has a maximum context length of 4096 tokens']], 'terlalu panjang untuk model model-x'],
+            'model tanpa alat' => [ProviderDriver::OpenAiCompatible, 404, ['error' => ['message' => 'No endpoints found that support tool use.']], 'Model model-x tidak bisa memakai alat'],
             'server sibuk' => [ProviderDriver::OpenAiCompatible, 503, ['error' => ['message' => 'overloaded']], 'Server Penyedia sedang sibuk'],
             'lainnya' => [ProviderDriver::OpenAiCompatible, 500, ['error' => ['message' => 'boom']], 'Terjadi kesalahan saat menghubungi Penyedia'],
         ];

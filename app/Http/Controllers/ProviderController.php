@@ -31,9 +31,11 @@ class ProviderController extends Controller
                 'url' => $provider->url,
                 'has_api_key' => filled($provider->api_key),
                 'is_active' => $provider->is_active,
-                'models' => $provider->models->map(fn (ProviderModel $model): array => $model->only([
-                    'id', 'model', 'label', 'supports_images', 'is_enabled', 'is_default',
-                ])),
+                'is_local' => $provider->is_local,
+                'models' => $provider->models->map(fn (ProviderModel $model): array => [
+                    ...$model->only(['id', 'model', 'label', 'supports_images', 'is_enabled', 'is_default']),
+                    'supports_tools' => $model->canUseTools(),
+                ]),
             ]),
             'drivers' => array_map(fn (ProviderDriver $driver): array => [
                 'value' => $driver->value,
