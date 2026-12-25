@@ -1,6 +1,6 @@
-# Desain tahap 7: Gemini langganan lewat Antigravity
+# Desain tahap 8: Gemini langganan lewat Antigravity
 
-Tanggal: 25 Desember 2026. Status: disetujui di obrolan. Pembuktian di bagian 9 belum dijalankan.
+Tanggal: 25 Desember 2026. Status: disetujui di obrolan, tetapi ditunda sampai Claude langganan (tahap 7) selesai. Pembuktian di bagian 9 belum dijalankan. Bagian sesi dan alat ditinjau lagi setelah tahap 7.
 
 ## 1. Tujuan
 
@@ -12,7 +12,7 @@ Setelah tahap ini, pengguna bisa:
 - mengobrol dengan model Gemini dari langganannya,
 - memakai ingatan, pencarian percakapan, file, PowerShell, dan jurus dengan persetujuan yang sama seperti model lain.
 
-Claude langganan menyusul di tahap terpisah.
+Claude langganan dikerjakan lebih dulu, di `2026-12-25-claude-langganan-design.md`.
 
 ## 2. Kenapa lewat Antigravity
 
