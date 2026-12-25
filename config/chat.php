@@ -18,4 +18,11 @@ return [
         'unsent_lifetime_hours' => 24,
     ],
 
+    // Batas ingatan, dalam huruf. Semua ingatan ikut di setiap permintaan ke model.
+    'memory' => [
+        'max_fact_length' => 300,
+        'max_total_length' => 8_000,
+        'max_changes_per_turn' => 10,
+    ],
+
 ];
