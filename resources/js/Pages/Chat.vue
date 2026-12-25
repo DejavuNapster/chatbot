@@ -6,6 +6,8 @@ import MessageComposer from '../Components/MessageComposer.vue';
 import MessageItem from '../Components/MessageItem.vue';
 import ModelPicker from '../Components/ModelPicker.vue';
 import { TURN_PROPS, useTurn } from '../composables/useTurn';
+import { isRunning } from '../lib/command';
+import { post } from '../lib/http';
 
 const props = defineProps({
     conversations: { type: Array, required: true },
@@ -28,7 +30,12 @@ const isLive = computed(() => turn.phase !== 'idle');
 
 // Giliran yang masih berjalan di server, tetapi tidak sedang ditampilkan oleh halaman ini.
 const detachedTurn = computed(() => (isLive.value ? null : props.activeTurn));
-const isBusy = computed(() => isLive.value || detachedTurn.value !== null);
+
+// Dimulai dari halaman ini, tetapi halamannya belum menerima keadaan terbarunya.
+const isStartingCommand = ref(false);
+const runningCommand = computed(() => props.messages.flatMap(({ commands }) => commands ?? []).find(isRunning) ?? null);
+const isCommandActive = computed(() => isStartingCommand.value || runningCommand.value !== null);
+const isBusy = computed(() => isLive.value || detachedTurn.value !== null || isCommandActive.value);
 
 // Rencana tetap berjalan di server walaupun halaman yang menjalankannya sudah ditutup.
 const hasRunningPlan = computed(() => props.messages.some(({ plans }) => plans?.some(({ status }) => status === 'running')));
@@ -39,6 +46,10 @@ watch(
     (isWaiting) => (isWaiting ? poll.start() : poll.stop()),
     { immediate: true },
 );
+
+const commandPoll = usePoll(1000, { only: ['messages'] }, { autoStart: false });
+
+watch(isCommandActive, (isActive) => (isActive ? commandPoll.start() : commandPoll.stop()), { immediate: true });
 
 const shown = computed(() => {
     const saved = turn.replaces ? props.messages.slice(0, -turn.replaces) : props.messages;
@@ -92,7 +103,8 @@ async function resume() {
     problem.value = (await run(`/c/${props.conversation.id}/resume`, {}, { resumes: true })) ?? '';
 }
 
-async function onPlanDecided() {
+async function onDecided() {
+    isStartingCommand.value = false;
     await refresh();
 
     if (!isBusy.value && props.messages.at(-1)?.can_resume) {
@@ -104,6 +116,8 @@ async function stopActive() {
     if (detachedTurn.value) {
         await stop(detachedTurn.value.turn_id);
         await refresh();
+    } else if (runningCommand.value) {
+        await post(`/commands/${runningCommand.value.id}/stop`);
     } else {
         await stop();
     }
@@ -136,7 +150,7 @@ function onScroll() {
 }
 
 watch(
-    () => [shown.value.length, turn.answer],
+    () => [shown.value, turn.answer],
     async () => {
         await nextTick();
 
@@ -204,7 +218,8 @@ watch(
                         :busy="isBusy"
                         @retry="retry"
                         @resume="resume"
-                        @plan-decided="onPlanDecided"
+                        @command-started="isStartingCommand = true"
+                        @decided="onDecided"
                         @plan-undone="refresh"
                     />
 
@@ -220,7 +235,7 @@ watch(
                     :model="model"
                     :limits="uploadLimits"
                     :busy="isBusy"
-                    :stopping="turn.phase === 'stopping'"
+                    :stopping="turn.phase === 'stopping' || runningCommand?.status === 'stopping'"
                     :submit="send"
                     @stop="stopActive"
                 />
