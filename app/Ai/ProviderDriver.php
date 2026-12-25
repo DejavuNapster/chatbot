@@ -19,6 +19,16 @@ enum ProviderDriver: string
         };
     }
 
+    public function shortName(): string
+    {
+        return match ($this) {
+            self::Anthropic => 'Claude',
+            self::Gemini => 'Gemini',
+            self::OpenAi => 'OpenAI',
+            self::OpenAiCompatible => 'OpenAI-compatible',
+        };
+    }
+
     public function defaultUrl(): ?string
     {
         return match ($this) {
