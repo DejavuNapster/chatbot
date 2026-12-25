@@ -1,5 +1,10 @@
 /** Kesalahan yang pesannya boleh ditampilkan langsung kepada pengguna. */
-export class RequestFailed extends Error {}
+export class RequestFailed extends Error {
+    constructor(message, helpUrl = null) {
+        super(message);
+        this.helpUrl = helpUrl;
+    }
+}
 
 function xsrfToken() {
     const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
@@ -36,7 +41,7 @@ async function send(url, options) {
             throw error;
         }
 
-        throw new RequestFailed('Tidak bisa terhubung ke aplikasi. Pastikan Herd masih menyala.');
+        throw new RequestFailed('Tidak bisa terhubung ke aplikasi. Pastikan jendela Chatbot masih terbuka.');
     }
 
     if (response.ok) {
@@ -49,7 +54,9 @@ async function send(url, options) {
 
     const problem = await response.json().catch(() => null);
 
-    throw new RequestFailed(
-        response.status === 422 && problem?.message ? problem.message : 'Terjadi kesalahan di aplikasi. Rinciannya ada di log.',
-    );
+    if (response.status === 422 && problem?.message) {
+        throw new RequestFailed(problem.message, problem.help_url ?? null);
+    }
+
+    throw new RequestFailed('Terjadi kesalahan di aplikasi. Rinciannya ada di log.');
 }

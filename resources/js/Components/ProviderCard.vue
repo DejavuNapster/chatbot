@@ -77,7 +77,7 @@ const loading = computed(() => {
 
         <input v-if="provider.models.length > 10" v-model="search" type="search" class="field" placeholder="Cari model…" aria-label="Cari model" />
 
-        <div v-if="provider.models.length" class="max-h-96 overflow-auto">
+        <div v-if="provider.models.length" class="relative max-h-96 overflow-auto">
             <table class="w-full text-left text-sm">
                 <thead class="text-stone-500">
                     <tr>
