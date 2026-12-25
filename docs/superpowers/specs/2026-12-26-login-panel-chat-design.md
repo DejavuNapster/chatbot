@@ -1,7 +1,7 @@
 # Tahap 9: Login, Panel Kelola, dan Tampilan Chat
 
 Tanggal: 26 Desember 2026
-Status: disetujui sebagai rancangan, menunggu penilaian tampilan dari prototipe
+Status: rancangan dan tampilan prototipenya disetujui
 
 ## 1. Tujuan
 
@@ -21,8 +21,9 @@ Aplikasi tetap untuk satu orang dan hanya bisa dibuka dari PC ini.
 
 - Semua teks di halaman, pesan kesalahan, petunjuk untuk model, komentar kode, dan nama tes memakai "skill".
 - Alat untuk model berganti nama: `pakai_jurus` menjadi `pakai_skill`, dan `ajukan_jurus` menjadi `ajukan_skill`. Riwayat disusun ulang dari tabel `skills` di setiap giliran, jadi percakapan lama ikut memakai nama baru.
-- Model baru boleh menyusun draf kalau pengguna menulis "skill" atau "jurus" di percakapan itu. Kata lama tetap dikenali.
-- "Skill" lebih sering muncul di kalimat biasa, misalnya "skill apa yang perlu ditulis di CV?". Pertanyaan seperti itu tidak boleh menghasilkan draf. Ini diuji dengan model sungguhan. Kalaupun ada draf yang keliru, tidak ada yang tersimpan tanpa tombol **Simpan**.
+- Model baru boleh menyusun draf kalau pengguna meminta skill dibuat, disimpan, atau diubah di percakapan itu, misalnya "jadikan ini skill". Kata "jurus" tetap dikenali.
+- "Skill" juga berarti kemampuan. Di prototipe, waktu setiap penyebutannya dianggap permintaan, model lokal membuat draf untuk 11 dari 12 pertanyaan biasa, misalnya "skill apa yang perlu ditulis di CV?". Karena itu aplikasi mengenali kalimat permintaannya, dan alat draf tidak ditawarkan untuk pesan yang hanya menyebut kata itu.
+- Permintaan dengan kalimat yang tidak dikenali tidak menghasilkan draf. Pengguna bisa menulis "jadikan ini skill".
 - Dokumen spesifikasi dan rencana lama tidak diubah.
 
 ## 3. Login
