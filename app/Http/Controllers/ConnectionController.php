@@ -23,7 +23,7 @@ class ConnectionController extends Controller
     ) {}
 
     /**
-     * Sambungkan penyedia. Key-nya diperiksa dulu, jadi key yang ditolak tidak pernah tersimpan.
+     * Sambungkan penyedia. Key atau login-nya diperiksa dulu, jadi yang ditolak tidak pernah tersimpan.
      */
     public function store(ConnectionRequest $request): JsonResponse
     {
@@ -31,7 +31,7 @@ class ConnectionController extends Controller
         $provider = new Provider([
             'name' => $driver->shortName(),
             'driver' => $driver,
-            'api_key' => $request->validated('api_key'),
+            'api_key' => $request->validated('api_key'), // kosong untuk langganan
             'is_active' => true,
             'is_local' => false,
         ]);
@@ -44,7 +44,7 @@ class ConnectionController extends Controller
 
         if ($available === []) {
             return response()->json([
-                'message' => "Key-nya diterima, tetapi {$provider->name} tidak memberikan model obrolan untuk akun ini.",
+                'message' => ($driver->usesAccount() ? 'Login' : 'Key')."-nya diterima, tetapi {$provider->name} tidak memberikan model obrolan untuk akun ini.",
                 'help_url' => $provider->billingUrl(),
             ], 422);
         }

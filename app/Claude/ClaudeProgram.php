@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Claude;
+
+use App\Pc\ChildEnvironment;
+use Illuminate\Contracts\Process\ProcessResult;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Str;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\InputStream;
+use Throwable;
+
+/**
+ * Claude Code yang terpasang di PC ini. Login dan tokennya hanya diurus program itu sendiri.
+ */
+class ClaudeProgram
+{
+    /** Server alat milik aplikasi ini, dan awalan yang diberikan Claude Code untuk nama alatnya. */
+    public const TOOL_SERVER = 'chatbot';
+
+    public const TOOL_PREFIX = 'mcp__'.self::TOOL_SERVER.'__';
+
+    private const QUICK_SECONDS = 20;
+
+    private const OLD_FILE_SECONDS = 3600;
+
+    /**
+     * @return array{installed: bool, signed_in: bool, other_account: bool, plan: ?string}
+     */
+    public function status(): array
+    {
+        if ($this->command() === null) {
+            return ['installed' => false, 'signed_in' => false, 'other_account' => false, 'plan' => null];
+        }
+
+        $status = json_decode($this->run(['auth', 'status'], self::QUICK_SECONDS)->output(), true);
+        $isLoggedIn = ($status['loggedIn'] ?? false) === true;
+        $isSubscription = $isLoggedIn && ($status['authMethod'] ?? null) === 'claude.ai';
+
+        return [
+            'installed' => true,
+            'signed_in' => $isSubscription,
+            'other_account' => $isLoggedIn && ! $isSubscription,
+            'plan' => $isSubscription && is_string($status['subscriptionType'] ?? null) ? $status['subscriptionType'] : null,
+        ];
+    }
+
+    /**
+     * Claude Code membuka halaman Anthropic di browser, dan baru kembali setelah pengguna selesai login.
+     *
+     * @return array{installed: bool, signed_in: bool, other_account: bool, plan: ?string}
+     */
+    public function signIn(): array
+    {
+        try {
+            $exitCode = $this->run(['auth', 'login', '--claudeai'], (int) config('chat.claude.login_seconds'))->exitCode();
+        } catch (ProcessTimedOutException) {
+            throw ClaudeFailed::signInUnfinished('Waktu login habis.');
+        }
+
+        $status = $this->status();
+
+        // Keluaran programnya bisa memuat alamat login, jadi tidak ikut dicatat.
+        return $status['signed_in'] ? $status : throw ClaudeFailed::signInUnfinished("Program login berakhir dengan kode {$exitCode}.");
+    }
+
+    /**
+     * Model untuk akun ini, menurut Claude Code. Tidak memakai jatah.
+     *
+     * @return list<string>
+     */
+    public function models(): array
+    {
+        $process = $this->open('Jawab sesingkat mungkin.');
+
+        try {
+            $process->initialize();
+
+            foreach ($process->messages(self::QUICK_SECONDS) as $message) {
+                if ($opening = ClaudeProcess::opening($message)) {
+                    return collect($opening['models'] ?? [])
+                        ->map(fn (array $model): ?string => $model['resolvedModel'] ?? $model['value'] ?? null)
+                        ->filter()->unique()->values()->all();
+                }
+            }
+        } finally {
+            $process->stop();
+        }
+
+        throw ClaudeFailed::stopped('Daftar model tidak diterima.');
+    }
+
+    /**
+     * Nyalakan Claude Code tanpa alat bawaan, tanpa pengaturan pribadi pengguna, dan tanpa menyimpan percakapannya.
+     *
+     * @param  bool  $hasTools  benar kalau alat dari aplikasi ini ikut ditawarkan
+     */
+    public function open(string $instructions, ?string $model = null, bool $hasTools = false, int $maxTurns = 1): ClaudeProcess
+    {
+        $command = $this->command() ?? throw ClaudeFailed::notInstalled();
+        // Ditulis ke file, karena baris perintah Windows pendek dan terlihat di daftar proses.
+        $file = $this->folder().DIRECTORY_SEPARATOR.'petunjuk-'.Str::uuid().'.txt';
+        $input = new InputStream;
+
+        File::put($file, $instructions);
+
+        try {
+            $process = $this->process()->input($input)->forever()->start([
+                ...$command,
+                '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+                '--no-session-persistence', '--restricted', '--tools=', '--setting-sources=', '--disable-slash-commands', '--no-chrome',
+                '--strict-mcp-config', '--mcp-config', json_encode(['mcpServers' => $hasTools ? [self::TOOL_SERVER => ['type' => 'sdk', 'name' => self::TOOL_SERVER]] : (object) []]),
+                '--permission-mode', 'dontAsk', ...$hasTools ? ['--allowedTools', self::TOOL_PREFIX.'*'] : [],
+                '--max-turns', (string) $maxTurns,
+                '--system-prompt-file', $file,
+                ...$model === null ? [] : ['--model', $model],
+            ]);
+        } catch (Throwable $exception) {
+            File::delete($file);
+
+            throw $exception;
+        }
+
+        return new ClaudeProcess($process, $input, $file);
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    private function command(): ?array
+    {
+        if (is_array($command = config('chat.claude.command'))) {
+            return $command === [] ? null : $command;
+        }
+
+        $installed = getenv('USERPROFILE').'\\.local\\bin\\claude.exe';
+        $program = is_file($installed) ? $installed : (new ExecutableFinder)->find('claude');
+
+        return $program === null ? null : [$program];
+    }
+
+    /**
+     * @param  list<string>  $arguments
+     */
+    private function run(array $arguments, int $seconds): ProcessResult
+    {
+        return $this->process()->timeout($seconds)->run([...$this->command() ?? throw ClaudeFailed::notInstalled(), ...$arguments]);
+    }
+
+    private function process(): PendingProcess
+    {
+        return Process::path($this->folder())->env([
+            ...ChildEnvironment::withoutAppSecrets(),
+            // Variabel dari program lain bisa mengganti langganan dengan API key berbayar.
+            ...array_fill_keys(preg_grep('/^(ANTHROPIC|CLAUDE)/i', array_keys(getenv())), false),
+            'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC' => '1',
+            'CLAUDE_CODE_MAX_RETRIES' => '3',
+        ]);
+    }
+
+    /** Di luar proyek, karena Claude Code menyertakan keterangan git dari folder kerjanya. */
+    private function folder(): string
+    {
+        $folder = config('chat.claude.folder') ?? getenv('LOCALAPPDATA').'\\Chatbot\\claude';
+        File::ensureDirectoryExists($folder);
+
+        // Tertinggal kalau aplikasi atau PC mati di tengah jawaban.
+        foreach (File::glob($folder.'/petunjuk-*.txt') as $file) {
+            if (time() - (int) @filemtime($file) > self::OLD_FILE_SECONDS) {
+                File::delete($file);
+            }
+        }
+
+        return $folder;
+    }
+}

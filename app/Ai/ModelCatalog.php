@@ -2,6 +2,7 @@
 
 namespace App\Ai;
 
+use App\Claude\ClaudeProgram;
 use App\Models\Provider;
 use App\Models\ProviderModel;
 use Illuminate\Http\Client\PendingRequest;
@@ -13,6 +14,8 @@ class ModelCatalog
     /** Model yang jelas bukan model obrolan. Tetap disimpan, tetapi tidak langsung diaktifkan. */
     private const NOT_CHAT = '/embed|whisper|tts|transcribe|dall-e|image|imagen|veo|sora|audio|realtime|moderation|rerank/i';
 
+    public function __construct(private readonly ClaudeProgram $claude) {}
+
     /**
      * Ambil daftar model langsung dari penyedia. Kemampuan yang tidak disebutkan penyedia bernilai null.
      *
@@ -22,6 +25,7 @@ class ModelCatalog
     {
         return match ($provider->driver) {
             ProviderDriver::Anthropic => $this->anthropic($provider),
+            ProviderDriver::ClaudeSubscription => $this->claudeSubscription(),
             ProviderDriver::Gemini => $this->gemini($provider),
             ProviderDriver::OpenAi, ProviderDriver::OpenAiCompatible => $this->openAi($provider),
         };
@@ -159,6 +163,16 @@ class ModelCatalog
             ->filter(fn (array $model): bool => in_array('generateContent', $model['supportedGenerationMethods'] ?? [], true))
             ->map(fn (array $model): array => ['model' => Str::after($model['name'], 'models/'), 'supports_images' => null, 'supports_tools' => null])
             ->values()->all();
+    }
+
+    /**
+     * Semua model di langganan Claude bisa membaca gambar dan memakai alat.
+     *
+     * @return list<array{model: string, supports_images: true, supports_tools: true}>
+     */
+    private function claudeSubscription(): array
+    {
+        return array_map(fn (string $model): array => ['model' => $model, 'supports_images' => true, 'supports_tools' => true], $this->claude->models());
     }
 
     private function request(Provider $provider): PendingRequest

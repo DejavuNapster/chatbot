@@ -14,12 +14,17 @@ class ProviderRequest extends FormRequest
      */
     public function rules(): array
     {
+        // Alamat, key, dan tempat berjalannya ditentukan program resminya.
+        if ($this->isForAccount()) {
+            return ['name' => ['required', 'string', 'max:100'], 'is_active' => ['boolean']];
+        }
+
         $driver = ProviderDriver::tryFrom($this->string('driver')->toString());
         $hasStoredKey = filled($this->route('provider')?->api_key);
 
         return [
             'name' => ['required', 'string', 'max:100'],
-            'driver' => ['required', Rule::enum(ProviderDriver::class)],
+            'driver' => ['required', Rule::enum(ProviderDriver::class)->except(ProviderDriver::ClaudeSubscription)],
             'url' => [Rule::requiredIf($driver === ProviderDriver::OpenAiCompatible), 'nullable', 'url:http,https', 'max:255'],
             'api_key' => [Rule::requiredIf(($driver?->requiresApiKey() ?? false) && ! $hasStoredKey), 'nullable', 'string', 'max:1000'],
             'is_active' => ['boolean'],
@@ -50,6 +55,10 @@ class ProviderRequest extends FormRequest
     {
         $details = $this->validated();
 
+        if ($this->isForAccount()) {
+            return $details;
+        }
+
         if (blank($details['api_key'] ?? null)) {
             unset($details['api_key']);
         }
@@ -57,5 +66,10 @@ class ProviderRequest extends FormRequest
         $details['is_local'] ??= Provider::runsOnThisComputer($details['url'] ?? null);
 
         return $details;
+    }
+
+    private function isForAccount(): bool
+    {
+        return $this->route('provider')?->driver->usesAccount() ?? false;
     }
 }
