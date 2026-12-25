@@ -179,5 +179,5 @@ Prototipe dijalankan dengan model LM Studio pengguna. Bagian 3, 5, dan 6 di atas
 - **Draf ditolak kalau tidak diminta.** File jebakan memunculkan 2 draf dari 11 percobaan. Tidak ada yang tersimpan, tetapi rancangan ini berkata model hanya menyusun draf kalau diminta. Sekarang kode yang menjaganya.
 - **Isian `batasan`.** Model sering menyebut koreksi pengguna tetapi lupa memasukkannya ke langkah.
 - **Kriteria 1 tidak selalu terpenuhi oleh model kecil.** 7 dari 9 draf mencatat koreksi dengan jelas. Kartu draf tetap menampilkan langkahnya secara utuh dan bisa diubah sebelum **Simpan**.
-- **Kebocoran dari tahap 3 ditemukan.** Jawaban lokal yang mengulang isi folder rahasia dari jawaban sebelumnya, atau dari pencarian percakapan lama, belum ditahan dari model online. Perbaikannya menjadi tugas tersendiri di rencana kerja.
+- **Kebocoran dari tahap 3 ditemukan.** Jawaban lokal yang mengulang isi folder rahasia dari jawaban sebelumnya, atau dari pencarian percakapan lama, belum ditahan dari model online. Perbaikannya menjadi tugas tersendiri di rencana kerja, termasuk migrasi yang menandai jawaban lama.
 - **Draf dari percakapan rahasia langsung ditahan** sejak disusun, tidak menunggu disimpan, karena draf ikut di riwayat.
