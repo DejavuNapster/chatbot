@@ -36,4 +36,15 @@ return [
         'backup_days' => 30,
     ],
 
+    // Batas saat perintah PowerShell yang disetujui pengguna dijalankan. Panjang dihitung dalam huruf.
+    'commands' => [
+        'max_length' => 4_000,
+        // Harus di bawah batas menunggu nginx di jalankan.ps1.
+        'seconds' => 600,
+        'max_output_bytes' => 5 * 1024 * 1024,
+        'output_shown' => 30_000,
+        'output_for_model' => 8_000,
+        'output_in_history' => 2_000,
+    ],
+
 ];

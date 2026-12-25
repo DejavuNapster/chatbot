@@ -121,6 +121,17 @@ class FolderSettingsTest extends TestCase
         $this->put('/settings/pc-access', ['access' => 'semua'])->assertSessionHasErrors('access');
     }
 
+    public function test_perintah_powershell_mati_sampai_dinyalakan_pengguna(): void
+    {
+        $this->assertSame(PcAccess::Off, Setting::commandAccess());
+
+        $this->put('/settings/command-access', ['access' => 'local'])->assertSessionHasNoErrors();
+        $this->assertSame([PcAccess::Local, PcAccess::Local], [Setting::commandAccess(), Setting::pcAccess()]);
+        $this->get('/settings')->assertInertia(fn (Assert $page) => $page->where('commandAccess', 'local'));
+
+        $this->put('/settings/command-access', ['access' => 'semua'])->assertSessionHasErrors('access');
+    }
+
     /**
      * @param  array<string, mixed>  $details
      */

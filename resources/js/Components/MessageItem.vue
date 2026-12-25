@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { toSafeHtml } from '../lib/markdown';
 import AttachmentList from './AttachmentList.vue';
+import CommandCard from './CommandCard.vue';
 import FilePlan from './FilePlan.vue';
 import MemoryChanges from './MemoryChanges.vue';
 
@@ -10,11 +11,11 @@ const props = defineProps({
     message: { type: Object, required: true },
     canRetry: { type: Boolean, default: false },
     canResume: { type: Boolean, default: false },
-    /** Benar kalau ada jawaban yang sedang berjalan, sehingga rencana belum boleh diputuskan. */
+    /** Benar kalau ada jawaban atau perintah yang sedang berjalan, sehingga usulan lain belum boleh diputuskan. */
     busy: { type: Boolean, default: false },
 });
 
-defineEmits(['retry', 'resume', 'plan-decided', 'plan-undone']);
+defineEmits(['retry', 'resume', 'command-started', 'decided', 'plan-undone']);
 
 const MAX_FILES = 8;
 
@@ -47,7 +48,8 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
             </template>
         </p>
         <MemoryChanges v-if="message.memory_changes?.length" :changes="message.memory_changes" />
-        <FilePlan v-for="plan in message.plans" :key="plan.id" :plan="plan" :busy="busy" @decided="$emit('plan-decided')" @undone="$emit('plan-undone')" />
+        <FilePlan v-for="plan in message.plans" :key="plan.id" :plan="plan" :busy="busy" @decided="$emit('decided')" @undone="$emit('plan-undone')" />
+        <CommandCard v-for="command in message.commands" :key="command.id" :command="command" :busy="busy" @started="$emit('command-started')" @decided="$emit('decided')" />
         <button v-if="canResume" type="button" class="button" @click="$emit('resume')">Lanjutkan jawaban</button>
 
         <div v-if="message.status === 'failed'" class="space-y-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200" role="alert">

@@ -4,7 +4,6 @@ namespace App\Chat;
 
 use App\Ai\ChatAgent;
 use App\Ai\TranslatedError;
-use App\Files\PlanStore;
 use App\Files\TurnFiles;
 use App\Memory\MemoryStore;
 use App\Memory\TurnMemory;
@@ -28,7 +27,7 @@ class TurnRecorder
     public function __construct(
         private readonly ConversationStore $store,
         private readonly MemoryStore $memories,
-        private readonly PlanStore $plans,
+        private readonly Proposals $proposals,
     ) {}
 
     public function openConversation(User $user, string $firstMessage): string
@@ -65,7 +64,7 @@ class TurnRecorder
     public function recordStopped(PendingTurn $turn, string $partial, TurnMemory $memory, TurnFiles $files): void
     {
         DB::transaction(function () use ($turn, $partial, $memory, $files): void {
-            $this->plans->cancelPending($turn->conversationId);
+            $this->proposals->cancelPending($turn->conversationId);
 
             if ($turn->resumes !== null) {
                 $this->updateResumed($turn, $partial, MessageStatus::Completed, $memory, $files, ['stopped' => true]);
@@ -76,7 +75,7 @@ class TurnRecorder
             $this->storeUserMessage($turn);
 
             // Jawaban kosong tetap disimpan kalau ada yang perlu ditampilkan di bawahnya.
-            if ($partial !== '' || $this->memories->hasUnattached($turn->conversationId) || $this->plans->hasUnattached($turn->conversationId)) {
+            if ($partial !== '' || $this->memories->hasUnattached($turn->conversationId) || $this->proposals->hasUnattached($turn->conversationId)) {
                 $this->storeAnswer($turn, $partial, MessageStatus::Completed, $memory, $files, ['stopped' => true]);
             }
         });
@@ -90,7 +89,7 @@ class TurnRecorder
         $problem = ['error' => $error->message, 'needs_settings' => $error->needsSettings];
 
         DB::transaction(function () use ($turn, $partial, $problem, $memory, $files, $lastMessageId): void {
-            $this->plans->cancelPending($turn->conversationId);
+            $this->proposals->cancelPending($turn->conversationId);
 
             if ($turn->resumes !== null) {
                 $this->updateResumed($turn, $partial, MessageStatus::Failed, $memory, $files, $problem);
@@ -111,7 +110,7 @@ class TurnRecorder
 
     /**
      * Hapus giliran terakhir kalau gagal, lalu kembalikan isinya untuk dikirim ulang.
-     * Giliran yang sudah mengubah file tidak bisa diulang.
+     * Giliran yang sudah mengubah file atau menjalankan perintah tidak bisa diulang.
      *
      * @return array{text: string, uploads: Collection<int, Upload>}|null
      */
@@ -121,7 +120,7 @@ class TurnRecorder
             ->where('conversation_id', $conversationId)
             ->orderByDesc('id')->limit(2)->get()->pad(2, null)->all();
 
-        if ($answer?->status !== MessageStatus::Failed || $question?->role !== 'user' || $this->plans->hasRun($answer)) {
+        if ($answer?->status !== MessageStatus::Failed || $question?->role !== 'user' || $this->proposals->hasRun($answer->id)) {
             return null;
         }
 
@@ -131,7 +130,7 @@ class TurnRecorder
 
         ConversationMessage::query()->whereKey([$answer->id, $question->id])->delete();
         $this->memories->detach($answer->id);
-        $this->plans->discard($answer->id);
+        $this->proposals->discard($answer->id);
 
         return ['text' => (string) $question->content, 'uploads' => $uploads];
     }
@@ -189,11 +188,11 @@ class TurnRecorder
         $this->touch($turn);
     }
 
-    /** Tampilkan perubahan ingatan dan rencana dari giliran ini di bawah jawabannya. */
+    /** Tampilkan perubahan ingatan dan usulan dari giliran ini di bawah jawabannya. */
     private function attach(PendingTurn $turn, string $answerId): void
     {
         $this->memories->attach($turn->conversationId, $answerId);
-        $this->plans->attach($turn->conversationId, $answerId);
+        $this->proposals->attach($turn->conversationId, $answerId);
     }
 
     private function touch(PendingTurn $turn): void

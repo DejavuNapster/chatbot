@@ -7,12 +7,13 @@ import FolderRow from './FolderRow.vue';
 defineProps({
     folders: { type: Array, required: true },
     pcAccess: { type: String, required: true },
+    commandAccess: { type: String, required: true },
 });
 
 const isAdding = ref(false);
 
-function setPcAccess(event) {
-    router.put('/settings/pc-access', { access: event.target.value }, { preserveScroll: true });
+function setAccess(name, event) {
+    router.put(`/settings/${name}`, { access: event.target.value }, { preserveScroll: true });
 }
 </script>
 
@@ -40,7 +41,18 @@ function setPcAccess(event) {
                     <span class="font-medium">Kondisi PC</span>
                     <span class="block text-sm text-stone-500">Isi disk, memori, prosesor, kartu grafis, dan nama program yang berjalan.</span>
                 </span>
-                <select class="field w-auto" :value="pcAccess" @change="setPcAccess">
+                <select class="field w-auto" :value="pcAccess" @change="setAccess('pc-access', $event)">
+                    <option value="local">Hanya model lokal</option>
+                    <option value="all">Semua model</option>
+                    <option value="off">Mati</option>
+                </select>
+            </label>
+            <label class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+                <span class="min-w-0 flex-1 basis-64">
+                    <span class="font-medium">Perintah PowerShell</span>
+                    <span class="block text-sm text-stone-500">Model boleh mengajukan perintah untuk PC ini. Setiap perintah tetap menunggu persetujuan Anda, dan tidak dibatasi oleh daftar folder di atas.</span>
+                </span>
+                <select class="field w-auto" :value="commandAccess" @change="setAccess('command-access', $event)">
                     <option value="local">Hanya model lokal</option>
                     <option value="all">Semua model</option>
                     <option value="off">Mati</option>

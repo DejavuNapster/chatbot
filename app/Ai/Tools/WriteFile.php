@@ -6,7 +6,7 @@ use App\Files\TextChange;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Ai\Tools\Request;
 
-class WriteFile extends ProposalTool
+class WriteFile extends ChangeTool
 {
     public function name(): string
     {

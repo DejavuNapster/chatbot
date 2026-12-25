@@ -2,14 +2,13 @@
 
 namespace App\Files;
 
+use App\Chat\ProposalStore;
 use App\Models\FilePlan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Laravel\Ai\Enums\MessageStatus;
-use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\Data\ToolCall;
 
-class PlanStore
+class PlanStore implements ProposalStore
 {
     public function __construct(private readonly TextBackups $backups) {}
 
@@ -38,7 +37,6 @@ class PlanStore
         FilePlan::query()->whereKey($plan->id)->where('status', PlanStatus::Pending)->update(['status' => PlanStatus::Declined]);
     }
 
-    /** Rencana yang belum diputuskan gugur, karena percakapannya sudah berjalan tanpa rencana itu. */
     public function cancelPending(string $conversationId): void
     {
         FilePlan::query()
@@ -47,21 +45,16 @@ class PlanStore
             ->update(['status' => PlanStatus::Cancelled]);
     }
 
-    /** Semua rencananya sudah diputuskan, dan model menunggu hasilnya. Kalau semuanya ditolak, tidak ada yang perlu dilanjutkan. */
-    public function canResume(ConversationMessage $answer): bool
+    public function isUndecided(string $messageId): bool
     {
-        return $answer->status === MessageStatus::Paused
-            && $this->hasAny($answer, [PlanStatus::Applied, PlanStatus::Undone])
-            && ! $this->hasAny($answer, [PlanStatus::Pending, PlanStatus::Running]);
+        return $this->hasAny($messageId, [PlanStatus::Pending, PlanStatus::Running]);
     }
 
-    /** Ada file yang sudah diubah oleh rencana di jawaban ini. */
-    public function hasRun(ConversationMessage $answer): bool
+    public function hasRun(string $messageId): bool
     {
-        return $this->hasAny($answer, [PlanStatus::Running, PlanStatus::Applied, PlanStatus::Undone]);
+        return $this->hasAny($messageId, [PlanStatus::Running, PlanStatus::Applied, PlanStatus::Undone]);
     }
 
-    /** Jawabannya diganti, dan rencananya belum pernah dijalankan. */
     public function discard(string $messageId): void
     {
         FilePlan::query()->where('message_id', $messageId)->delete();
@@ -76,13 +69,11 @@ class PlanStore
         FilePlan::query()->whereKey($plans->modelKeys())->delete();
     }
 
-    /** Ada rencana yang belum punya jawaban untuk menampilkannya. */
     public function hasUnattached(string $conversationId): bool
     {
         return $this->unattached($conversationId)->exists();
     }
 
-    /** Tampilkan rencana dari giliran ini di bawah jawabannya. */
     public function attach(string $conversationId, string $messageId): void
     {
         $this->unattached($conversationId)->update(['message_id' => $messageId]);
@@ -91,9 +82,9 @@ class PlanStore
     /**
      * @param  list<PlanStatus>  $statuses
      */
-    private function hasAny(ConversationMessage $answer, array $statuses): bool
+    private function hasAny(string $messageId, array $statuses): bool
     {
-        return FilePlan::query()->where('message_id', $answer->id)->whereIn('status', $statuses)->exists();
+        return FilePlan::query()->where('message_id', $messageId)->whereIn('status', $statuses)->exists();
     }
 
     /**

@@ -41,11 +41,4 @@ class FilePlanController extends Controller
 
         return response()->noContent();
     }
-
-    /** Rencana yang berhenti di tengah jalan sulit dipahami, jadi menutup tab tidak menghentikannya. */
-    private function finishEvenIfClosed(): void
-    {
-        ignore_user_abort(true);
-        set_time_limit(0);
-    }
 }

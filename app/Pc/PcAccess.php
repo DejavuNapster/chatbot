@@ -3,7 +3,7 @@
 namespace App\Pc;
 
 /**
- * Model mana yang boleh melihat kondisi PC.
+ * Model mana yang boleh melihat kondisi PC atau mengajukan perintah.
  */
 enum PcAccess: string
 {

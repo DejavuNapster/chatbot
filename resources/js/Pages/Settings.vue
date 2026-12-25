@@ -10,6 +10,7 @@ const props = defineProps({
     drivers: { type: Array, required: true },
     folders: { type: Array, required: true },
     pcAccess: { type: String, required: true },
+    commandAccess: { type: String, required: true },
 });
 
 const page = usePage();
@@ -41,6 +42,6 @@ const isAdding = ref(props.providers.length === 0);
 
         <p class="text-sm text-stone-500">Pesan dan file dikirim ke penyedia model yang Anda pilih. Hanya model lokal yang membuat data tetap berada di PC ini.</p>
 
-        <ComputerAccess :folders="folders" :pc-access="pcAccess" />
+        <ComputerAccess :folders="folders" :pc-access="pcAccess" :command-access="commandAccess" />
     </main>
 </template>

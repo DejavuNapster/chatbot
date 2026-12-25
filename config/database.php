@@ -42,6 +42,8 @@ return [
             'journal_mode' => null,
             'synchronous' => null,
             'transaction_mode' => 'DEFERRED',
+            // Tanpa ini, isi obrolan, file, dan hasil perintah ikut tertulis di log saat database gagal.
+            'mask_bindings_in_exception_messages' => true,
         ],
 
         'mysql' => [

@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\CommandAccessController;
+use App\Http\Controllers\CommandController;
 use App\Http\Controllers\FilePlanController;
 use App\Http\Controllers\FolderController;
 use App\Http\Controllers\MemoryChangeController;
@@ -36,6 +38,11 @@ Route::post('/file-plans/{plan}/run', [FilePlanController::class, 'run'])->name(
 Route::post('/file-plans/{plan}/decline', [FilePlanController::class, 'decline'])->name('file-plans.decline');
 Route::post('/file-plans/{plan}/undo', [FilePlanController::class, 'undo'])->name('file-plans.undo');
 
+Route::post('/commands/{command}/run', [CommandController::class, 'run'])->name('commands.run');
+Route::post('/commands/{command}/stop', [CommandController::class, 'stop'])->name('commands.stop');
+Route::post('/commands/{command}/decline', [CommandController::class, 'decline'])->name('commands.decline');
+Route::post('/commands/{command}/share', [CommandController::class, 'share'])->name('commands.share');
+
 Route::prefix('settings')->group(function () {
     Route::get('/', [ProviderController::class, 'index'])->name('settings');
     Route::post('/providers', [ProviderController::class, 'store'])->name('providers.store');
@@ -51,4 +58,5 @@ Route::prefix('settings')->group(function () {
     Route::patch('/folders/{folder}', [FolderController::class, 'update'])->name('folders.update');
     Route::delete('/folders/{folder}', [FolderController::class, 'destroy'])->name('folders.destroy');
     Route::put('/pc-access', [PcAccessController::class, 'update'])->name('pc-access.update');
+    Route::put('/command-access', [CommandAccessController::class, 'update'])->name('command-access.update');
 });
