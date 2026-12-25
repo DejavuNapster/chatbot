@@ -14,18 +14,18 @@ use App\Ai\Tools\SearchConversations;
 use App\Ai\Tools\SearchFiles;
 use App\Ai\Tools\WriteFile;
 use App\Chat\ConversationHistory;
+use App\Chat\TurnContext;
 use App\Files\TurnFiles;
-use App\Memory\TurnMemory;
 use App\Models\Folder;
 use App\Models\Memory;
 use App\Models\ProviderModel;
-use App\Pc\TurnCommands;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Concerns\RemembersConversations as RemembersConversationsTrait;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasMiddleware;
 use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Contracts\RemembersConversations;
+use Laravel\Ai\Contracts\Tool;
 use Laravel\Ai\Promptable;
 
 #[MaxSteps(10)]
@@ -36,9 +36,7 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
 
     public function __construct(
         private readonly ProviderModel $model,
-        private readonly TurnMemory $memory,
-        private readonly TurnFiles $files,
-        private readonly TurnCommands $commands,
+        private readonly TurnContext $context,
         private readonly bool $isResuming = false,
     ) {}
 
@@ -59,20 +57,23 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
         ]);
     }
 
-    public function tools(): iterable
+    /**
+     * @return list<Tool>
+     */
+    public function tools(): array
     {
         if (! $this->model->canUseTools()) {
             return [];
         }
 
         return [
-            ...array_map(fn (string $tool) => app()->makeWith($tool, ['turn' => $this->memory]), [RememberFact::class, ForgetFact::class, SearchConversations::class]),
-            ...array_map(fn (string $tool) => app()->makeWith($tool, ['turn' => $this->files]), [
-                ...$this->files->folders()->isEmpty() ? [] : [ListFolder::class, SearchFiles::class, ReadFile::class],
+            ...array_map(fn (string $tool) => app()->makeWith($tool, ['turn' => $this->context->memory]), [RememberFact::class, ForgetFact::class, SearchConversations::class]),
+            ...array_map(fn (string $tool) => app()->makeWith($tool, ['turn' => $this->context->files]), [
+                ...$this->context->files->folders()->isEmpty() ? [] : [ListFolder::class, SearchFiles::class, ReadFile::class],
                 ...$this->canChangeFiles() ? [ProposeChanges::class, WriteFile::class, EditFile::class] : [],
-                ...$this->files->canSeePc() ? [CheckPc::class] : [],
+                ...$this->context->files->canSeePc() ? [CheckPc::class] : [],
             ]),
-            ...$this->canRunCommands() ? [app()->makeWith(RunCommand::class, ['turn' => $this->commands])] : [],
+            ...$this->canRunCommands() ? [app()->makeWith(RunCommand::class, ['turn' => $this->context->commands])] : [],
         ];
     }
 
@@ -81,9 +82,8 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
         return app(ConversationHistory::class)->messages(
             (string) $this->currentConversation(),
             $this->maxConversationMessages(),
-            $this->files->isLocal,
-            $this->canChangeFiles(),
-            $this->canRunCommands(),
+            $this->context->isLocal,
+            array_map(fn (Tool $tool): string => $tool->name(), $this->tools()),
             $this->isResuming,
         );
     }
@@ -100,19 +100,19 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
      */
     private function withheldInstructions(): array
     {
-        return $this->files->isLocal || ! TurnFiles::hasSecretsIn($this->files->conversationId) ? [] : [
+        return $this->context->isLocal || ! TurnFiles::hasSecretsIn($this->context->files->conversationId) ? [] : [
             "\nSebagian jawaban di percakapan ini ditahan karena memakai data yang hanya boleh dibaca model lokal. Kamu tidak punya datanya dan alatmu tidak bisa menemukannya. Kalau pengguna menanyakannya, jangan mencari dan jangan menyebut angka atau isi apa pun. Langsung katakan bahwa data itu ditahan, dan sarankan memilih model lokal.",
         ];
     }
 
     private function canChangeFiles(): bool
     {
-        return $this->model->canUseTools() && $this->files->canChange();
+        return $this->model->canUseTools() && $this->context->files->canChange();
     }
 
     private function canRunCommands(): bool
     {
-        return $this->model->canUseTools() && $this->commands->canRun();
+        return $this->model->canUseTools() && $this->context->commands->canRun();
     }
 
     /**
@@ -120,7 +120,7 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
      */
     private function fileInstructions(): array
     {
-        $folders = $this->files->folders();
+        $folders = $this->context->files->folders();
 
         if (! $this->model->canUseTools() || $folders->isEmpty()) {
             return [];
@@ -156,7 +156,7 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
      */
     private function memoryInstructions(): array
     {
-        $memories = $this->memory->memories();
+        $memories = $this->context->memory->memories();
 
         return [
             ...$this->model->canUseTools() ? [

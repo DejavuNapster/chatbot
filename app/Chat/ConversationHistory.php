@@ -34,20 +34,19 @@ class ConversationHistory
     public function __construct(private readonly ConversationStore $store) {}
 
     /**
-     * @param  bool  $canChangeFiles  salah kalau model ini tidak menerima alat perubahan. Sebagian provider menolak riwayatnya
-     * @param  bool  $canRunCommands  sama, untuk alat perintah
+     * @param  list<string>  $tools  nama alat yang diterima model ini. Sebagian provider menolak riwayat yang memuat alat lain
      * @param  bool  $isResuming  benar kalau jawaban terakhir dijeda dan sekarang dilanjutkan
      * @return list<Message>
      */
-    public function messages(string $conversationId, int $limit, bool $isLocal, bool $canChangeFiles = false, bool $canRunCommands = false, bool $isResuming = false): array
+    public function messages(string $conversationId, int $limit, bool $isLocal, array $tools = [], bool $isResuming = false): array
     {
         $rows = $this->rows($conversationId, $limit);
         // Jawaban yang dilanjutkan membutuhkan panggilan alatnya sendiri. Modelnya selalu sama dengan yang menjeda.
         $unfinished = $isResuming ? $this->store->getLatestConversationMessages($conversationId, 1) : [];
         $rows = $isResuming ? $rows->slice(0, -1) : $rows;
         $proposals = collect([
-            ...$canChangeFiles ? FilePlan::query()->whereIn('message_id', $rows->pluck('id'))->with('items')->orderBy('id')->get() : [],
-            ...$canRunCommands ? Command::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
+            ...in_array('ajukan_perubahan', $tools, true) ? FilePlan::query()->whereIn('message_id', $rows->pluck('id'))->with('items')->orderBy('id')->get() : [],
+            ...in_array('jalankan_perintah', $tools, true) ? Command::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
         ])->sortBy('created_at')->groupBy('message_id');
 
         return [

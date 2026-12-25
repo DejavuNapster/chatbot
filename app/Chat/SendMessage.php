@@ -6,9 +6,6 @@ use App\Ai\ChatAgent;
 use App\Ai\ErrorTranslator;
 use App\Ai\ProviderRegistry;
 use App\Ai\ToolActivity;
-use App\Files\TurnFiles;
-use App\Memory\TurnMemory;
-use App\Pc\TurnCommands;
 use Generator;
 use Laravel\Ai\Approvals\Decision;
 use Laravel\Ai\Approvals\Decisions;
@@ -46,9 +43,7 @@ class SendMessage
         }
 
         $provider = $turn->model->provider;
-        $files = TurnFiles::for($turn);
-        $commands = TurnCommands::for($turn, $files);
-        $memory = TurnMemory::for($turn, $files);
+        $context = TurnContext::for($turn);
         $lastMessageId = $this->recorder->lastMessageId($turn->conversationId);
         $partial = '';
         $startsNewPart = false;
@@ -56,7 +51,7 @@ class SendMessage
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
 
-            $stream = (new ChatAgent($turn->model, $memory, $files, $commands, isResuming: $turn->resumes !== null))
+            $stream = (new ChatAgent($turn->model, $context, isResuming: $turn->resumes !== null))
                 ->continue($turn->conversationId, as: $turn->user)
                 ->stream(
                     $turn->resumes === null ? $turn->text : $this->decisions($turn->resumes),
@@ -68,7 +63,7 @@ class SendMessage
 
             foreach ($stream as $event) {
                 if ($this->turns->stopRequested($turnId)) {
-                    $this->recorder->recordStopped($turn, $partial, $memory, $files);
+                    $this->recorder->recordStopped($turn, $partial, $context);
 
                     yield ['type' => 'stopped'];
 
@@ -100,7 +95,7 @@ class SendMessage
                 }
             }
 
-            $this->recorder->recordCompleted($turn, $stream->assistantMessageId, $memory, $files);
+            $this->recorder->recordCompleted($turn, $stream->assistantMessageId, $context);
 
             yield ['type' => 'done'];
         } catch (Throwable $exception) {
@@ -108,7 +103,7 @@ class SendMessage
 
             $error = $this->errors->translate($exception, $provider, $turn->model->model, interrupted: $partial !== '');
 
-            $this->recorder->recordFailed($turn, $partial, $error, $memory, $files, $lastMessageId);
+            $this->recorder->recordFailed($turn, $partial, $error, $context, $lastMessageId);
 
             yield ['type' => 'failed', 'message' => $error->message];
         } finally {
