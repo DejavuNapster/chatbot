@@ -40,7 +40,7 @@ class TurnRecorder
     {
         $answer = ConversationMessage::query()->find($messageId);
 
-        $answer?->update(['meta' => [...$answer->meta, 'model' => $model->model]]);
+        $answer?->update(['meta' => [...$answer->meta, 'model' => $model->model, 'local' => $model->provider->is_local]]);
     }
 
     public function recordStopped(PendingTurn $turn, string $partial): void
@@ -117,7 +117,12 @@ class TurnRecorder
             // SDK menyusun riwayat dari `steps`, bukan dari `content`.
             'steps' => [['content' => $text, 'tool_calls' => [], 'reasoning' => '', 'replay_blocks' => [], 'provider_tool_calls' => []]],
             'usage' => [],
-            'meta' => ['provider' => $turn->model->provider->sdkName(), 'model' => $turn->model->model, ...$meta],
+            'meta' => [
+                'provider' => $turn->model->provider->sdkName(),
+                'model' => $turn->model->model,
+                'local' => $turn->model->provider->is_local,
+                ...$meta,
+            ],
             'status' => $status,
         ]);
 
