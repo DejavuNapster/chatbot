@@ -105,7 +105,7 @@ class FolderSettingsTest extends TestCase
         $this->folder('Unduhan');
         Folder::factory()->localOnly()->create(['name' => 'Arsip', 'path' => 'Q:\tidak-ada']);
 
-        $this->get('/settings')->assertInertia(fn (Assert $page) => $page
+        $this->get('/settings/computer')->assertInertia(fn (Assert $page) => $page
             ->where('folders.0.name', 'Arsip')->where('folders.0.exists', false)->where('folders.0.local_only', true)
             ->where('folders.1.name', 'Unduhan')->where('folders.1.exists', true)->where('folders.1.can_write', true)
             ->where('pcAccess', 'local'));
@@ -127,7 +127,7 @@ class FolderSettingsTest extends TestCase
 
         $this->put('/settings/command-access', ['access' => 'local'])->assertSessionHasNoErrors();
         $this->assertSame([PcAccess::Local, PcAccess::Local], [Setting::commandAccess(), Setting::pcAccess()]);
-        $this->get('/settings')->assertInertia(fn (Assert $page) => $page->where('commandAccess', 'local'));
+        $this->get('/settings/computer')->assertInertia(fn (Assert $page) => $page->where('commandAccess', 'local'));
 
         $this->put('/settings/command-access', ['access' => 'semua'])->assertSessionHasErrors('access');
     }

@@ -1,7 +1,8 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import MemoryRow from '../Components/MemoryRow.vue';
+import PanelLayout from '../Components/PanelLayout.vue';
 import { matches } from '../lib/search';
 
 const props = defineProps({
@@ -23,18 +24,7 @@ function add() {
 </script>
 
 <template>
-    <main class="mx-auto max-w-3xl space-y-6 px-4 py-8">
-        <Head title="Ingatan" />
-
-        <header class="flex flex-wrap items-center gap-3">
-            <h1 class="flex-1 text-xl font-semibold">Ingatan</h1>
-            <Link href="/" class="button">Kembali ke obrolan</Link>
-        </header>
-
-        <p class="text-sm text-stone-500 dark:text-stone-400">
-            Fakta tentang Anda yang diketahui model di semua percakapan. Ingatan bertanda “Hanya model lokal” tidak pernah dikirim ke model online.
-        </p>
-
+    <PanelLayout title="Ingatan" description="Fakta tentang Anda yang diketahui model di semua percakapan. Ingatan bertanda “Hanya model lokal” tidak pernah dikirim ke model online.">
         <form class="space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900" @submit.prevent="add">
             <div class="flex flex-wrap gap-2">
                 <input v-model="form.text" class="field flex-1 basis-64" :maxlength="limits.fact" required placeholder="Tambah ingatan, misalnya: Saya bekerja di shift pagi." aria-label="Ingatan baru" />
@@ -58,5 +48,5 @@ function add() {
         <p v-else class="py-10 text-center text-stone-500">
             {{ memories.length ? 'Tidak ada ingatan yang cocok.' : 'Belum ada ingatan. Ceritakan sesuatu tentang Anda di obrolan, atau tambahkan di sini.' }}
         </p>
-    </main>
+    </PanelLayout>
 </template>

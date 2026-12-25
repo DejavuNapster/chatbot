@@ -46,7 +46,7 @@ class ClaudeConnectionTest extends TestCase
         config(['chat.claude.command' => []]);
 
         $this->getJson('/settings/accounts/claude-subscription')->assertOk()->assertExactJson(['installed' => false, 'signed_in' => false, 'other_account' => false, 'plan' => null]);
-        $this->postJson('/settings/accounts/claude-subscription/sign-in')->assertUnprocessable()->assertJsonPath('message', 'Claude Code tidak ditemukan di PC ini. Hubungkan lagi lewat Pengaturan.');
+        $this->postJson('/settings/accounts/claude-subscription/sign-in')->assertUnprocessable()->assertJsonPath('message', 'Claude Code tidak ditemukan di PC ini. Hubungkan lagi lewat halaman Model.');
     }
 
     public function test_login_dijalankan_oleh_claude_code(): void
@@ -108,7 +108,7 @@ class ClaudeConnectionTest extends TestCase
 
         $this->postJson('/settings/connections', ['driver' => 'claude-subscription'])->assertCreated();
 
-        $this->postJson('/settings/connections', ['driver' => 'claude-subscription'])->assertUnprocessable()->assertJsonPath('message', 'Claude (langganan) sudah ada di Pengaturan.');
+        $this->postJson('/settings/connections', ['driver' => 'claude-subscription'])->assertUnprocessable()->assertJsonPath('message', 'Claude (langganan) sudah ada di halaman Model.');
     }
 
     public function test_tanpa_login_tidak_ada_yang_disimpan(): void
@@ -116,7 +116,7 @@ class ClaudeConnectionTest extends TestCase
         $this->fakeClaude(['akun' => ['tokenSource' => 'none']]);
 
         $this->postJson('/settings/connections', ['driver' => 'claude-subscription'])->assertUnprocessable()
-            ->assertJsonPath('message', 'Claude Code tidak sedang login dengan langganan Claude. Login lagi lewat Pengaturan.');
+            ->assertJsonPath('message', 'Claude Code tidak sedang login dengan langganan Claude. Login lagi lewat halaman Model.');
 
         $this->assertDatabaseEmpty('providers');
         $this->assertClaudeCleanedUp();

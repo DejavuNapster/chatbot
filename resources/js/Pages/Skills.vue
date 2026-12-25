@@ -1,6 +1,7 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import PanelLayout from '../Components/PanelLayout.vue';
 import SkillForm from '../Components/SkillForm.vue';
 import SkillRow from '../Components/SkillRow.vue';
 import { matches } from '../lib/search';
@@ -28,17 +29,10 @@ function add() {
 </script>
 
 <template>
-    <main class="mx-auto max-w-3xl space-y-6 px-4 py-8">
-        <Head title="Skill" />
-
-        <header class="flex flex-wrap items-center gap-3">
-            <h1 class="flex-1 text-xl font-semibold">Skill</h1>
-            <Link href="/" class="button">Kembali ke obrolan</Link>
-        </header>
-
-        <div class="space-y-2 text-sm text-stone-500 dark:text-stone-400">
+    <PanelLayout title="Skill" description="Cara kerja yang Anda ajarkan sekali, lalu bisa dipakai lagi dengan model apa pun.">
+        <div class="space-y-2 text-sm text-stone-600 dark:text-stone-400">
             <p>
-                Cara kerja yang Anda ajarkan sekali, lalu bisa dipakai lagi dengan model apa pun. Setelah sebuah tugas selesai di obrolan, tulis “jadikan ini skill”. Untuk memakainya, ketik <kbd class="font-mono">/</kbd> di kolom pesan
+                Setelah sebuah tugas selesai di obrolan, tulis “jadikan ini skill”. Untuk memakainya, ketik <kbd class="font-mono">/</kbd> di kolom pesan
                 atau minta seperti biasa.
             </p>
             <p>Skill tidak menambah izin: perubahan file dan perintah tetap menunggu persetujuan Anda. Skill bertanda “Hanya model lokal” tidak pernah dikirim ke model online.</p>
@@ -58,5 +52,5 @@ function add() {
             <SkillRow v-for="skill in shown" :key="skill.id" :skill="skill" />
         </ul>
         <p v-else class="py-10 text-center text-stone-500">{{ skills.length ? 'Tidak ada skill yang cocok.' : 'Belum ada skill.' }}</p>
-    </main>
+    </PanelLayout>
 </template>

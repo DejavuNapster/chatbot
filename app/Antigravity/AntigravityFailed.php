@@ -13,12 +13,12 @@ class AntigravityFailed extends ProgramFailed
 {
     public static function notInstalled(): self
     {
-        return new self(new TranslatedError('Antigravity CLI tidak ditemukan di PC ini. Hubungkan lagi lewat Pengaturan.', needsSettings: true), 'Program agy tidak ditemukan.');
+        return new self(new TranslatedError('Antigravity CLI tidak ditemukan di PC ini. Hubungkan lagi lewat halaman Model.', needsSettings: true), 'Program agy tidak ditemukan.');
     }
 
     public static function notSignedIn(string $detail = 'Belum login.'): self
     {
-        return new self(new TranslatedError('Antigravity tidak sedang login dengan akun Google. Login lagi lewat Pengaturan.', needsSettings: true), $detail);
+        return new self(new TranslatedError('Antigravity tidak sedang login dengan akun Google. Login lagi lewat halaman Model.', needsSettings: true), $detail);
     }
 
     public static function signInUnfinished(string $detail): self
@@ -38,7 +38,7 @@ class AntigravityFailed extends ProgramFailed
 
     public static function modelMissing(string $model, string $detail): self
     {
-        return new self(new TranslatedError("Model {$model} tidak tersedia di langganan Anda. Ambil ulang daftar model di Pengaturan.", needsSettings: true), $detail);
+        return new self(new TranslatedError("Model {$model} tidak tersedia di langganan Anda. Ambil ulang daftar model di halaman Model.", needsSettings: true), $detail);
     }
 
     public static function quotaUsedUp(int $resetsAt, string $detail): self

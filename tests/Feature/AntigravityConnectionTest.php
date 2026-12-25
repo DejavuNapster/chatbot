@@ -107,7 +107,7 @@ class AntigravityConnectionTest extends TestCase
         $this->fakeAntigravity(['status' => null]);
 
         $this->postJson('/settings/connections', ['driver' => 'gemini-subscription'])->assertUnprocessable()
-            ->assertJsonPath('message', 'Antigravity tidak sedang login dengan akun Google. Login lagi lewat Pengaturan.');
+            ->assertJsonPath('message', 'Antigravity tidak sedang login dengan akun Google. Login lagi lewat halaman Model.');
 
         $this->assertDatabaseEmpty('providers');
         $this->assertAntigravityCleanedUp();

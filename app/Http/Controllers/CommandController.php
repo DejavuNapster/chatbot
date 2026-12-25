@@ -18,7 +18,7 @@ class CommandController extends Controller
     public function run(Command $command, CommandRunner $runner): Response
     {
         if (! Setting::commandAccess()->allows($command->is_local)) {
-            throw ValidationException::withMessages(['command' => 'Perintah PowerShell untuk model ini sedang dimatikan di Pengaturan.']);
+            throw ValidationException::withMessages(['command' => 'Perintah PowerShell untuk model ini sedang dimatikan di halaman Folder dan PC.']);
         }
 
         $this->finishEvenIfClosed();

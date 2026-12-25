@@ -289,13 +289,13 @@ class AntigravityTurnTest extends TestCase
      */
     public static function failures(): array
     {
-        $signedOut = 'Antigravity tidak sedang login dengan akun Google. Login lagi lewat Pengaturan.';
+        $signedOut = 'Antigravity tidak sedang login dengan akun Google. Login lagi lewat halaman Model.';
         $usedUp = [[0.8, '2026-12-26T12:00:00Z'], [0, '2026-12-28T01:00:00Z']];
 
         return [
             'belum login' => [['status' => null], $signedOut],
             'bukan langganan' => [['paket' => null], $signedOut],
-            'model tidak ada' => [['model' => ['gemini-b']], 'Model gemini-a-high tidak tersedia di langganan Anda. Ambil ulang daftar model di Pengaturan.'],
+            'model tidak ada' => [['model' => ['gemini-b']], 'Model gemini-a-high tidak tersedia di langganan Anda. Ambil ulang daftar model di halaman Model.'],
             'jatah habis' => [['jatah' => $usedUp, 'giliran' => [[[['gagal' => 'quota']]]]], 'Jatah langganan Gemini Anda habis. Pulih Senin, 28 Desember pukul 09.00. Tunggu atau ganti model.'],
             'jatah habis tanpa pesan' => [['jatah' => $usedUp, 'giliran' => [[]]], 'Jatah langganan Gemini Anda habis. Pulih Senin, 28 Desember pukul 09.00. Tunggu atau ganti model.'],
             'gagal' => [['giliran' => [[[['gagal' => 'rusak']]]]], self::STOPPED],
@@ -319,6 +319,6 @@ class AntigravityTurnTest extends TestCase
         $this->fakeAntigravity();
         config(['chat.antigravity.command' => []]);
 
-        $this->assertSame('Antigravity CLI tidak ditemukan di PC ini. Hubungkan lagi lewat Pengaturan.', last($this->send('Halo', model: $this->geminiModel()))['message']);
+        $this->assertSame('Antigravity CLI tidak ditemukan di PC ini. Hubungkan lagi lewat halaman Model.', last($this->send('Halo', model: $this->geminiModel()))['message']);
     }
 }

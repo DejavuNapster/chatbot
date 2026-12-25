@@ -10,6 +10,11 @@ use App\Http\Controllers\FolderController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MemoryChangeController;
 use App\Http\Controllers\MemoryController;
+use App\Http\Controllers\OwnerController;
+use App\Http\Controllers\PanelController;
+use App\Http\Controllers\PanelConversationController;
+use App\Http\Controllers\PanelFileController;
+use App\Http\Controllers\PanelHistoryController;
 use App\Http\Controllers\PcAccessController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ProviderModelController;
@@ -80,11 +85,24 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::post('/providers/{provider}/models', [ProviderModelController::class, 'store'])->name('models.store');
         Route::patch('/models/{model}', [ProviderModelController::class, 'update'])->name('models.update');
         Route::delete('/models/{model}', [ProviderModelController::class, 'destroy'])->name('models.destroy');
+        Route::get('/computer', [FolderController::class, 'index'])->name('computer');
         Route::get('/folders/browse', [FolderController::class, 'browse'])->name('folders.browse');
         Route::post('/folders', [FolderController::class, 'store'])->name('folders.store');
         Route::patch('/folders/{folder}', [FolderController::class, 'update'])->name('folders.update');
         Route::delete('/folders/{folder}', [FolderController::class, 'destroy'])->name('folders.destroy');
         Route::put('/pc-access', [PcAccessController::class, 'update'])->name('pc-access.update');
         Route::put('/command-access', [CommandAccessController::class, 'update'])->name('command-access.update');
+    });
+
+    Route::prefix('panel')->name('panel.')->group(function () {
+        Route::get('/', [PanelController::class, 'index'])->name('overview');
+        Route::get('/conversations', [PanelConversationController::class, 'index'])->name('conversations');
+        Route::delete('/conversations', [PanelConversationController::class, 'destroy'])->name('conversations.destroy');
+        Route::get('/files', [PanelFileController::class, 'index'])->name('files');
+        Route::delete('/files', [PanelFileController::class, 'destroy'])->name('files.destroy');
+        Route::get('/history', [PanelHistoryController::class, 'index'])->name('history');
+        Route::get('/account', [OwnerController::class, 'edit'])->name('account');
+        Route::patch('/account/name', [OwnerController::class, 'updateName'])->name('account.name');
+        Route::put('/account/password', [OwnerController::class, 'updatePassword'])->name('account.password');
     });
 });

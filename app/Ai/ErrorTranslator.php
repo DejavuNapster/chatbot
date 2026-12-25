@@ -74,7 +74,7 @@ class ErrorTranslator
             ),
 
             preg_match(self::NO_TOOLS, $detail) === 1 => new TranslatedError(
-                "Model {$model} tidak bisa memakai alat. Matikan “Bisa memakai alat” untuk model ini di Pengaturan.", needsSettings: true
+                "Model {$model} tidak bisa memakai alat. Matikan “Bisa memakai alat” untuk model ini di halaman Model.", needsSettings: true
             ),
 
             $interrupted => new TranslatedError("Jawaban dari {$provider->name} terputus sebelum selesai."),
@@ -90,8 +90,8 @@ class ErrorTranslator
 
             $status === 404 => new TranslatedError(
                 $model === null
-                    ? "Alamat {$provider->name} tidak ditemukan. Periksa alamat server di Pengaturan."
-                    : "Model {$model} tidak tersedia di {$provider->name}. Ambil ulang daftar model di Pengaturan.",
+                    ? "Alamat {$provider->name} tidak ditemukan. Periksa alamat server di halaman Model."
+                    : "Model {$model} tidak tersedia di {$provider->name}. Ambil ulang daftar model di halaman Model.",
                 needsSettings: true,
             ),
 

@@ -3,7 +3,7 @@
 namespace App\Files;
 
 /**
- * Isi jendela pemilih folder di Pengaturan. Hanya menampilkan nama folder, bukan file.
+ * Isi jendela pemilih folder di halaman Folder dan PC. Hanya menampilkan nama folder, bukan file.
  */
 class FolderPicker
 {

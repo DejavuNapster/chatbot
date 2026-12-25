@@ -133,7 +133,7 @@ class FolderAccess
         $names = $this->folders()->pluck('name');
 
         if ($names->isEmpty()) {
-            return 'Belum ada folder yang bisa diakses. Pengguna bisa menambahkannya di halaman Pengaturan.';
+            return 'Belum ada folder yang bisa diakses. Pengguna bisa menambahkannya di halaman Folder dan PC.';
         }
 
         $example = $names->first().'/'.basename(str_replace('\\', '/', trim($path, ' /\\')));
