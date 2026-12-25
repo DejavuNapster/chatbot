@@ -22,6 +22,7 @@ use App\Models\Folder;
 use App\Models\Memory;
 use App\Models\ProviderModel;
 use App\Models\Skill;
+use Illuminate\Support\Collection;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Concerns\RemembersConversations as RemembersConversationsTrait;
 use Laravel\Ai\Contracts\Agent;
@@ -116,7 +117,7 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
 
     private function preparation(): PrepareMessagesForModel
     {
-        return new PrepareMessagesForModel($this->model->supports_images, $this->skillReminder());
+        return new PrepareMessagesForModel($this->model->supports_images, implode("\n\n", array_filter([$this->modelReminder(), $this->skillReminder()])));
     }
 
     /**
@@ -187,6 +188,27 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
         return $this->context->skills->called()
             ->map(fn (Skill $skill): string => "\nPengguna memanggil jurus untuk pesan terakhirnya, jadi pakai_jurus tidak perlu dipanggil lagi. {$skill->instructions()}")
             ->values()->all();
+    }
+
+    /**
+     * Catatan setelah pengguna mengganti model. Riwayat tidak menyebut penulis setiap jawaban, jadi tanpa daftar ini
+     * model lokal meniru pengakuan model sebelumnya, walaupun namanya sudah benar di petunjuk utama.
+     */
+    private function modelReminder(): string
+    {
+        $authors = $this->isResuming ? collect() : app(ConversationHistory::class)->authors((string) $this->currentConversation());
+        $name = $this->model->model;
+
+        if ($authors->every(fn (?string $author): bool => in_array($author, [null, $name], true))) {
+            return '';
+        }
+
+        $answers = $authors->chunkWhile(fn (?string $author, int $index, Collection $run): bool => $author === $run->last())
+            ->map(fn (Collection $run): string => 'jawaban ke-'.($run->keys()->first() + 1).($run->count() > 1 ? ' sampai ke-'.($run->keys()->last() + 1) : '').' oleh '.($run->first() ?? 'model yang tidak tercatat'))
+            ->implode(', ');
+
+        return "Penulis jawaban di percakapan ini: {$answers}. Jawaban berikutnya ditulis olehmu, {$name}. "
+            ."Kalau ditanya modelmu sekarang, sebutkan {$name}. Kalau ditanya siapa yang menjawab sebelumnya, lihat daftar penulis itu. Kalau tidak ditanya, jangan menyebut model apa pun.";
     }
 
     /**
