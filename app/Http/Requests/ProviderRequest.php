@@ -24,7 +24,7 @@ class ProviderRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:100'],
-            'driver' => ['required', Rule::enum(ProviderDriver::class)->except(ProviderDriver::ClaudeSubscription)],
+            'driver' => ['required', Rule::enum(ProviderDriver::class)->except([ProviderDriver::ClaudeSubscription, ProviderDriver::GeminiSubscription])],
             'url' => [Rule::requiredIf($driver === ProviderDriver::OpenAiCompatible), 'nullable', 'url:http,https', 'max:255'],
             'api_key' => [Rule::requiredIf(($driver?->requiresApiKey() ?? false) && ! $hasStoredKey), 'nullable', 'string', 'max:1000'],
             'is_active' => ['boolean'],

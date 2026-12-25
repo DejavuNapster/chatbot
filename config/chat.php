@@ -63,4 +63,12 @@ return [
         'login_seconds' => 300,
     ],
 
+    // Antigravity CLI, untuk memakai langganan Gemini. Kalau kosong, programnya dicari dan foldernya ditentukan sendiri.
+    'antigravity' => [
+        'command' => null,
+        'folder' => null,
+        'data_folder' => null,
+        'login_seconds' => 300,
+    ],
+
 ];

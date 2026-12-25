@@ -25,7 +25,7 @@ class ModelCatalog
     {
         return match ($provider->driver) {
             ProviderDriver::Anthropic => $this->anthropic($provider),
-            ProviderDriver::ClaudeSubscription => $this->subscription($provider),
+            ProviderDriver::ClaudeSubscription, ProviderDriver::GeminiSubscription => $this->subscription($provider),
             ProviderDriver::Gemini => $this->gemini($provider),
             ProviderDriver::OpenAi, ProviderDriver::OpenAiCompatible => $this->openAi($provider),
         };
@@ -166,7 +166,7 @@ class ModelCatalog
     }
 
     /**
-     * Semua model di langganan Claude bisa membaca gambar dan memakai alat.
+     * Semua model di langganan Claude dan Gemini bisa membaca gambar dan memakai alat.
      *
      * @return list<array{model: string, supports_images: true, supports_tools: true}>
      */

@@ -150,6 +150,6 @@ class ClaudeConnectionTest extends TestCase
             $provider->name, $provider->is_active, $provider->is_local, $provider->driver, $provider->url, $provider->api_key,
         ]);
         $this->get('/settings')->assertInertia(fn (Assert $page) => $page
-            ->where('drivers', fn ($drivers): bool => $drivers->where('uses_account', true)->pluck('value')->all() === ['claude-subscription']));
+            ->where('drivers', fn ($drivers): bool => $drivers->where('uses_account', true)->pluck('value')->all() === ['claude-subscription', 'gemini-subscription']));
     }
 }

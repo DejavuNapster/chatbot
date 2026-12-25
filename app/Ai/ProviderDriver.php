@@ -7,6 +7,7 @@ enum ProviderDriver: string
     case Anthropic = 'anthropic';
     case ClaudeSubscription = 'claude-subscription';
     case Gemini = 'gemini';
+    case GeminiSubscription = 'gemini-subscription';
     case OpenAi = 'openai';
     case OpenAiCompatible = 'openai-compatible';
 
@@ -16,6 +17,7 @@ enum ProviderDriver: string
             self::Anthropic => 'Claude (Anthropic)',
             self::ClaudeSubscription => 'Claude langganan, lewat Claude Code',
             self::Gemini => 'Gemini (Google)',
+            self::GeminiSubscription => 'Gemini langganan, lewat Antigravity',
             self::OpenAi => 'OpenAI',
             self::OpenAiCompatible => 'OpenAI-compatible (LM Studio dan lainnya)',
         };
@@ -27,6 +29,7 @@ enum ProviderDriver: string
             self::Anthropic => 'Claude',
             self::ClaudeSubscription => 'Claude (langganan)',
             self::Gemini => 'Gemini',
+            self::GeminiSubscription => 'Gemini (langganan)',
             self::OpenAi => 'OpenAI',
             self::OpenAiCompatible => 'OpenAI-compatible',
         };
@@ -38,7 +41,7 @@ enum ProviderDriver: string
             self::Anthropic => 'https://api.anthropic.com/v1',
             self::Gemini => 'https://generativelanguage.googleapis.com/v1beta',
             self::OpenAi => 'https://api.openai.com/v1',
-            self::OpenAiCompatible, self::ClaudeSubscription => null,
+            self::OpenAiCompatible, self::ClaudeSubscription, self::GeminiSubscription => null,
         };
     }
 
@@ -50,13 +53,13 @@ enum ProviderDriver: string
         return match ($this) {
             self::Anthropic => 'https://platform.claude.com/spending/billing',
             self::Gemini => 'https://aistudio.google.com/billing',
-            self::OpenAi, self::OpenAiCompatible, self::ClaudeSubscription => null,
+            self::OpenAi, self::OpenAiCompatible, self::ClaudeSubscription, self::GeminiSubscription => null,
         };
     }
 
     public function requiresApiKey(): bool
     {
-        return ! in_array($this, [self::OpenAiCompatible, self::ClaudeSubscription], true);
+        return $this !== self::OpenAiCompatible && ! $this->usesAccount();
     }
 
     /**
@@ -64,7 +67,7 @@ enum ProviderDriver: string
      */
     public function usesAccount(): bool
     {
-        return $this === self::ClaudeSubscription;
+        return in_array($this, [self::ClaudeSubscription, self::GeminiSubscription], true);
     }
 
     public function supportsImagesByDefault(): bool
