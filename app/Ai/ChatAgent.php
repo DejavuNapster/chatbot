@@ -84,7 +84,7 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
             ]),
             ...$this->canRunCommands() ? [app()->makeWith(RunCommand::class, ['turn' => $this->context->commands])] : [],
             ...$this->context->skills->visible()->isEmpty() ? [] : [app()->makeWith(UseSkill::class, ['turn' => $this->context->skills])],
-            app()->makeWith(DraftSkill::class, ['turn' => $this->context]),
+            ...$this->context->skills->offersDraft() ? [app()->makeWith(DraftSkill::class, ['turn' => $this->context])] : [],
         ];
     }
 
@@ -224,7 +224,7 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
         }
 
         return implode("\n\n", [
-            ...$skills->isMentioned ? [
+            ...$skills->isRequested ? [
                 'Kalau pengguna meminta skill dibuat, disimpan, atau diubah, panggil ajukan_skill sekarang. Skill yang hanya ditulis di jawaban tidak tersimpan. Masukkan semua koreksi pengguna di percakapan ini.',
             ] : [],
             ...$skills->visible()->isNotEmpty() && $skills->called()->isEmpty() ? [implode("\n", [

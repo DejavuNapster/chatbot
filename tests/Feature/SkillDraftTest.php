@@ -259,6 +259,22 @@ class SkillDraftTest extends TestCase
         $this->assertDatabaseCount('skill_drafts', 1);
     }
 
+    public function test_pertanyaan_tentang_kemampuan_tidak_menawarkan_alat_draf(): void
+    {
+        $this->fakeSteps(['Teliti dan rapi.', [['ajukan_skill', self::ARGUMENTS]], 'Silakan periksa.']);
+        $offered = fn (): bool => in_array('ajukan_skill', array_column(array_column($this->sent()->last()['tools'], 'function'), 'name'), true);
+
+        $percakapan = $this->send('Skill apa saja untuk CV admin gudang?')[0]['conversation_id'];
+
+        $this->assertFalse($offered());
+        $this->assertStringNotContainsString('ajukan_skill', json_encode($this->sent()->last()['messages']));
+
+        $this->send('Jadikan ini skill', ['conversation_id' => $percakapan]);
+
+        $this->assertTrue($offered());
+        $this->assertDatabaseCount('skill_drafts', 1);
+    }
+
     public function test_draf_dari_data_rahasia_menjadi_khusus_lokal_dan_tidak_terkirim_ke_model_online(): void
     {
         $this->folder('Brankas', ['gaji.txt' => 'x'], ['local_only' => true]);
