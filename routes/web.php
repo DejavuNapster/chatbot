@@ -19,6 +19,7 @@ Route::delete('/c/{conversation}', [ChatController::class, 'destroy'])->name('ch
 
 Route::post('/turns', [TurnController::class, 'store'])->name('turns.store');
 Route::post('/c/{conversation}/retry', [TurnController::class, 'retry'])->name('turns.retry');
+Route::post('/c/{conversation}/resume', [TurnController::class, 'resume'])->name('turns.resume');
 Route::post('/turns/{turn}/stop', [TurnController::class, 'stop'])->whereUuid('turn')->name('turns.stop');
 
 Route::post('/uploads', [UploadController::class, 'store'])->name('uploads.store');

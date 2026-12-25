@@ -15,6 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Ai\Models\ConversationMessage;
 
 trait RunsTurns
 {
@@ -80,7 +81,7 @@ trait RunsTurns
     /**
      * @param  list<Upload>  $uploads
      */
-    protected function pendingTurn(string $text = 'Halo', ?ProviderModel $model = null, ?string $conversationId = null, array $uploads = []): PendingTurn
+    protected function pendingTurn(string $text = 'Halo', ?ProviderModel $model = null, ?string $conversationId = null, array $uploads = [], ?ConversationMessage $resumes = null): PendingTurn
     {
         $user = User::query()->first() ?? User::factory()->create();
 
@@ -90,6 +91,7 @@ trait RunsTurns
             $text,
             collect($uploads),
             $model ?? ProviderModel::factory()->create(),
+            $resumes,
         );
     }
 

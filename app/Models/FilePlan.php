@@ -36,4 +36,16 @@ class FilePlan extends Model
     {
         return $this->hasMany(FilePlanItem::class)->orderBy('id');
     }
+
+    /**
+     * @return array{id: int, status: string, items: list<array<string, mixed>>}
+     */
+    public function summary(): array
+    {
+        return [
+            'id' => $this->id,
+            'status' => $this->status->value,
+            'items' => $this->items->map(fn (FilePlanItem $item): array => $item->summary())->all(),
+        ];
+    }
 }

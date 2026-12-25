@@ -15,14 +15,15 @@ class TurnMemory
 {
     private int $changes = 0;
 
-    /** @var list<string> */
-    private array $sources = [];
-
+    /**
+     * @param  list<string>  $sources
+     */
     public function __construct(
         public readonly string $conversationId,
         public readonly bool $isLocal,
         private readonly TurnFiles $files,
         private readonly bool $hasAttachments,
+        private array $sources = [],
     ) {}
 
     public static function for(PendingTurn $turn, TurnFiles $files): self
@@ -33,6 +34,7 @@ class TurnMemory
             $files,
             // Lampiran dari giliran sebelumnya juga masih terbaca oleh model.
             Upload::query()->where('conversation_id', $turn->conversationId)->exists(),
+            $turn->resumes?->meta['sources'] ?? [],
         );
     }
 

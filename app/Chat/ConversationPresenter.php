@@ -2,6 +2,8 @@
 
 namespace App\Chat;
 
+use App\Files\PlanStore;
+use App\Models\FilePlan;
 use App\Models\MemoryChange;
 use App\Models\ProviderModel;
 use App\Models\Upload;
@@ -12,6 +14,8 @@ use Laravel\Ai\Models\ConversationMessage;
 
 class ConversationPresenter
 {
+    public function __construct(private readonly PlanStore $plans) {}
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -20,7 +24,9 @@ class ConversationPresenter
         $messages = $conversation->messages()->orderBy('id')->get();
         $uploads = Upload::query()->where('conversation_id', $conversation->id)->get()->keyBy('path');
         $changes = MemoryChange::query()->where('conversation_id', $conversation->id)->with('memory')->orderBy('id')->get()->groupBy('message_id');
+        $plans = FilePlan::query()->where('conversation_id', $conversation->id)->with('items')->orderBy('id')->get()->groupBy('message_id');
         $sources = $this->sources($messages);
+        $last = $messages->last();
 
         return $messages
             ->map(fn (ConversationMessage $message): array => [
@@ -35,11 +41,15 @@ class ConversationPresenter
                 },
                 'error' => $message->status === MessageStatus::Failed ? ($message->meta['error'] ?? null) : null,
                 'needs_settings' => $message->meta['needs_settings'] ?? false,
+                'can_retry' => $message->is($last) && $message->status === MessageStatus::Failed && ! $this->plans->hasRun($message),
+                'can_resume' => $message->is($last) && $this->plans->canResume($message) && ProviderModel::thatAnswered($message->meta) !== null,
                 'attachments' => collect($message->attachments ?? [])
                     ->map(fn (array $file): ?array => $uploads->get($file['path'] ?? '')?->summary())
                     ->filter()->values()->all(),
                 'memory_changes' => $changes->get($message->id, collect())
                     ->map(fn (MemoryChange $change): array => $change->summary())->all(),
+                'plans' => $plans->get($message->id, collect())
+                    ->map(fn (FilePlan $plan): array => $plan->summary())->all(),
                 'files' => $message->meta['files'] ?? [],
                 'sources' => collect($message->meta['sources'] ?? [])
                     ->map(fn (string $id): ?array => $sources->get($id)?->only(['id', 'title']))
@@ -67,10 +77,6 @@ class ConversationPresenter
     {
         $meta = $conversation?->messages()->where('role', 'assistant')->orderByDesc('id')->first()?->meta;
 
-        if ($meta !== null && preg_match('/^provider-(\d+)$/', $meta['provider'] ?? '', $match) === 1) {
-            $last = ProviderModel::usable()->where('provider_id', $match[1])->where('model', $meta['model'] ?? '')->first();
-        }
-
-        return ($last ?? ProviderModel::default())?->id;
+        return (ProviderModel::thatAnswered($meta) ?? ProviderModel::default())?->id;
     }
 }

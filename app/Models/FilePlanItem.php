@@ -43,4 +43,25 @@ class FilePlanItem extends Model
             'undo' => 'array',
         ];
     }
+
+    /**
+     * Alamat asli di PC tidak ikut dikirim ke halaman.
+     *
+     * @return array{id: int, action: string, source: ?string, target: ?string, size: ?int, file_count: ?int, diff: ?list<array{type: string, text: string}>, is_new: bool, status: string, note: ?string}
+     */
+    public function summary(): array
+    {
+        return [
+            'id' => $this->id,
+            'action' => $this->action->value,
+            'source' => $this->source,
+            'target' => $this->target,
+            'size' => $this->size,
+            'file_count' => $this->file_count,
+            'diff' => $this->diff,
+            'is_new' => $this->action === FileAction::Write && $this->modified_at === null,
+            'status' => $this->status->value,
+            'note' => $this->note,
+        ];
+    }
 }

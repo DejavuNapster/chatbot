@@ -6,12 +6,19 @@ use App\Ai\ChatAgent;
 use App\Ai\ErrorTranslator;
 use App\Ai\ProviderRegistry;
 use App\Ai\ToolActivity;
+use App\Files\PlanStore;
 use App\Files\TurnFiles;
 use App\Memory\TurnMemory;
 use Generator;
+use Laravel\Ai\Approvals\Decision;
+use Laravel\Ai\Approvals\Decisions;
+use Laravel\Ai\Approvals\PendingApproval;
+use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Streaming\Events\ReasoningDelta;
 use Laravel\Ai\Streaming\Events\TextDelta;
 use Laravel\Ai\Streaming\Events\ToolCall;
+use Laravel\Ai\Streaming\Events\ToolInputDelta;
+use Laravel\Ai\Streaming\Events\ToolInputStart;
 use Laravel\Ai\Streaming\Events\ToolResult;
 use Throwable;
 
@@ -21,6 +28,7 @@ class SendMessage
         private readonly ProviderRegistry $registry,
         private readonly TurnRegistry $turns,
         private readonly TurnRecorder $recorder,
+        private readonly PlanStore $plans,
         private readonly ErrorTranslator $errors,
     ) {}
 
@@ -32,6 +40,11 @@ class SendMessage
     public function handle(PendingTurn $turn): Generator
     {
         $turnId = $this->turns->start($turn);
+
+        if ($turn->resumes === null) {
+            $this->plans->cancelPending($turn->conversationId);
+        }
+
         $provider = $turn->model->provider;
         $files = TurnFiles::for($turn);
         $memory = TurnMemory::for($turn, $files);
@@ -42,10 +55,10 @@ class SendMessage
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
 
-            $stream = (new ChatAgent($turn->model, $memory, $files))
+            $stream = (new ChatAgent($turn->model, $memory, $files, isResuming: $turn->resumes !== null))
                 ->continue($turn->conversationId, as: $turn->user)
                 ->stream(
-                    $turn->text,
+                    $turn->resumes === null ? $turn->text : $this->decisions($turn->resumes),
                     $turn->attachments(),
                     provider: $this->registry->register($provider),
                     model: $turn->model->model,
@@ -68,6 +81,11 @@ class SendMessage
                     $partial .= $delta;
 
                     yield ['type' => 'text', 'delta' => $delta];
+                } elseif ($event instanceof ToolInputStart) {
+                    yield ['type' => 'thinking', 'activity' => ToolActivity::describe($event->toolName, [])];
+                } elseif ($event instanceof ToolInputDelta) {
+                    // Menulis rencana untuk banyak file bisa lebih lama daripada batas diam nginx.
+                    yield ['type' => 'progress'];
                 } elseif ($event instanceof ToolCall) {
                     yield ['type' => 'thinking', 'activity' => ToolActivity::describe($event->toolCall->name, $event->toolCall->arguments)];
                 } elseif ($event instanceof ToolResult) {
@@ -95,5 +113,16 @@ class SendMessage
         } finally {
             $this->turns->finish($turn->conversationId, $turnId);
         }
+    }
+
+    /**
+     * Keputusan pengguna sudah tercatat di rencananya, dan alatnya sendiri yang melaporkannya.
+     * Jadi bagi SDK, semua panggilan yang dijeda boleh dilanjutkan.
+     */
+    private function decisions(ConversationMessage $paused): Decisions
+    {
+        $waiting = array_filter($paused->tool_calls, PendingApproval::isPending(...));
+
+        return Decisions::from(array_fill_keys(array_column($waiting, 'id'), Decision::approve()));
     }
 }

@@ -5,6 +5,8 @@ namespace App\Files;
 use App\Models\FilePlan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Laravel\Ai\Enums\MessageStatus;
+use Laravel\Ai\Models\ConversationMessage;
 use Laravel\Ai\Responses\Data\ToolCall;
 
 class PlanStore
@@ -45,6 +47,26 @@ class PlanStore
             ->update(['status' => PlanStatus::Cancelled]);
     }
 
+    /** Semua rencananya sudah diputuskan, dan model menunggu hasilnya. Kalau semuanya ditolak, tidak ada yang perlu dilanjutkan. */
+    public function canResume(ConversationMessage $answer): bool
+    {
+        return $answer->status === MessageStatus::Paused
+            && $this->hasAny($answer, [PlanStatus::Applied, PlanStatus::Undone])
+            && ! $this->hasAny($answer, [PlanStatus::Pending, PlanStatus::Running]);
+    }
+
+    /** Ada file yang sudah diubah oleh rencana di jawaban ini. */
+    public function hasRun(ConversationMessage $answer): bool
+    {
+        return $this->hasAny($answer, [PlanStatus::Running, PlanStatus::Applied, PlanStatus::Undone]);
+    }
+
+    /** Jawabannya diganti, dan rencananya belum pernah dijalankan. */
+    public function discard(string $messageId): void
+    {
+        FilePlan::query()->where('message_id', $messageId)->delete();
+    }
+
     /** Percakapannya dihapus. Filenya tetap seperti sekarang, tetapi tidak bisa diurungkan lagi. */
     public function deleteForConversation(string $conversationId): void
     {
@@ -64,6 +86,14 @@ class PlanStore
     public function attach(string $conversationId, string $messageId): void
     {
         $this->unattached($conversationId)->update(['message_id' => $messageId]);
+    }
+
+    /**
+     * @param  list<PlanStatus>  $statuses
+     */
+    private function hasAny(ConversationMessage $answer, array $statuses): bool
+    {
+        return FilePlan::query()->where('message_id', $answer->id)->whereIn('status', $statuses)->exists();
     }
 
     /**

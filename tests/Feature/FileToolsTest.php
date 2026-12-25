@@ -244,7 +244,7 @@ class FileToolsTest extends TestCase
 
         $activities = collect($this->send('Baca anggaran'))->pluck('activity')->filter()->values()->all();
 
-        $this->assertSame(['Melihat isi Dokumen…', 'Membaca anggaran.txt…'], $activities);
+        $this->assertSame(['Melihat folder…', 'Melihat isi Dokumen…', 'Membaca file…', 'Membaca anggaran.txt…'], $activities);
     }
 
     /**

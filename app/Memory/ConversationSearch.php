@@ -88,7 +88,7 @@ class ConversationSearch
             ->whereColumn('sent.conversation_id', 'agent_conversation_messages.conversation_id')
             ->whereColumn('sent.id', '>=', 'agent_conversation_messages.id')
             ->where('sent.role', 'assistant')
-            ->where('sent.status', MessageStatus::Completed->value)
+            ->whereIn('sent.status', [MessageStatus::Completed->value, MessageStatus::Paused->value])
             ->where('sent.meta->local', false);
     }
 

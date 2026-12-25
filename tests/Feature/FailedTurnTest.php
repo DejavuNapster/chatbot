@@ -32,6 +32,7 @@ class FailedTurnTest extends TestCase
             ->has('messages', 2)
             ->where('messages.0.text', 'Halo')
             ->where('messages.1.status', 'failed')
+            ->where('messages.1.can_retry', true)
             ->where('messages.1.error', $pesan));
     }
 

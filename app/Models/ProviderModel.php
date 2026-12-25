@@ -61,6 +61,18 @@ class ProviderModel extends Model
         return self::usable()->orderByDesc('is_default')->orderBy('id')->first();
     }
 
+    /**
+     * Model yang menulis sebuah jawaban, kalau masih bisa dipakai.
+     *
+     * @param  array<string, mixed>|null  $meta  catatan pada jawabannya
+     */
+    public static function thatAnswered(?array $meta): ?self
+    {
+        return preg_match('/^provider-(\d+)$/', $meta['provider'] ?? '', $match) === 1
+            ? self::usable()->with('provider')->where('provider_id', $match[1])->where('model', $meta['model'] ?? '')->first()
+            : null;
+    }
+
     public function makeDefault(): void
     {
         DB::transaction(function (): void {

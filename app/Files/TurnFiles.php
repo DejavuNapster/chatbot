@@ -3,6 +3,7 @@
 namespace App\Files;
 
 use App\Chat\PendingTurn;
+use App\Models\FilePlan;
 use App\Models\Folder;
 use App\Models\Setting;
 use App\Pc\PcAccess;
@@ -21,6 +22,9 @@ class TurnFiles
     /** @var list<string> */
     private array $read = [];
 
+    /** @var array<string, FilePlan> rencana di jawaban ini, menurut panggilan alatnya */
+    private array $plans = [];
+
     public function __construct(
         public readonly string $conversationId,
         public readonly bool $isLocal,
@@ -33,13 +37,19 @@ class TurnFiles
     {
         $isLocal = $turn->model->provider->is_local;
 
-        return new self(
+        $files = new self(
             $turn->conversationId,
             $isLocal,
             FolderAccess::forModel($isLocal),
             Setting::pcAccess(),
             self::wasUsedIn($turn->conversationId),
         );
+
+        if ($turn->resumes !== null) {
+            $files->continueFrom($turn->resumes);
+        }
+
+        return $files;
     }
 
     /** Ada jawaban di percakapan ini yang memakai data khusus model lokal. */
@@ -54,6 +64,31 @@ class TurnFiles
     public function folders(): Collection
     {
         return $this->access->folders();
+    }
+
+    /** Saat melanjutkan jawaban, SDK membutuhkan alat yang tadi dijeda walaupun foldernya sudah dicabut. */
+    public function canChange(): bool
+    {
+        return $this->plans !== [] || $this->folders()->contains(fn (Folder $folder): bool => $folder->can_write);
+    }
+
+    public function plan(string $toolCallId): ?FilePlan
+    {
+        return $this->plans[$toolCallId] ?? null;
+    }
+
+    /** Ambil rencana yang akan dilaporkan. Sebagian server model memakai ulang nomor panggilannya, jadi rencananya hanya berlaku sekali. */
+    public function takePlan(string $toolCallId): ?FilePlan
+    {
+        $plan = $this->plan($toolCallId);
+        unset($this->plans[$toolCallId]);
+
+        return $plan;
+    }
+
+    public function addPlan(FilePlan $plan): void
+    {
+        $this->plans[$plan->tool_call_id] = $plan;
     }
 
     public function canSeePc(): bool
@@ -119,6 +154,15 @@ class TurnFiles
     public function meta(): array
     {
         return ['files' => $this->read, 'used_files' => $this->isUsed, 'secret' => $this->isSecret];
+    }
+
+    private function continueFrom(ConversationMessage $answer): void
+    {
+        $this->read = $answer->meta['files'] ?? [];
+        $this->isUsed = $answer->meta['used_files'] ?? false;
+        $this->isSecret = $answer->meta['secret'] ?? false;
+
+        FilePlan::query()->where('message_id', $answer->id)->with('items')->orderBy('id')->get()->each($this->addPlan(...));
     }
 
     private static function wasUsedIn(string $conversationId): bool

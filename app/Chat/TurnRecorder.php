@@ -4,6 +4,7 @@ namespace App\Chat;
 
 use App\Ai\ChatAgent;
 use App\Ai\TranslatedError;
+use App\Files\PlanStore;
 use App\Files\TurnFiles;
 use App\Memory\MemoryStore;
 use App\Memory\TurnMemory;
@@ -24,7 +25,11 @@ use Laravel\Ai\Models\ConversationMessage;
  */
 class TurnRecorder
 {
-    public function __construct(private readonly ConversationStore $store, private readonly MemoryStore $memories) {}
+    public function __construct(
+        private readonly ConversationStore $store,
+        private readonly MemoryStore $memories,
+        private readonly PlanStore $plans,
+    ) {}
 
     public function openConversation(User $user, string $firstMessage): string
     {
@@ -53,17 +58,25 @@ class TurnRecorder
 
         DB::transaction(function () use ($turn, $answer, $memory, $files): void {
             $answer->update(['meta' => [...$answer->meta, ...$this->meta($turn, $memory, $files)]]);
-            $this->memories->attach($turn->conversationId, $answer->id);
+            $this->attach($turn, $answer->id);
         });
     }
 
     public function recordStopped(PendingTurn $turn, string $partial, TurnMemory $memory, TurnFiles $files): void
     {
         DB::transaction(function () use ($turn, $partial, $memory, $files): void {
+            $this->plans->cancelPending($turn->conversationId);
+
+            if ($turn->resumes !== null) {
+                $this->updateResumed($turn, $partial, MessageStatus::Completed, $memory, $files, ['stopped' => true]);
+
+                return;
+            }
+
             $this->storeUserMessage($turn);
 
-            // Jawaban kosong tetap disimpan kalau ingatan sudah berubah, supaya keterangannya bisa tampil.
-            if ($partial !== '' || $this->memories->hasUnattached($turn->conversationId)) {
+            // Jawaban kosong tetap disimpan kalau ada yang perlu ditampilkan di bawahnya.
+            if ($partial !== '' || $this->memories->hasUnattached($turn->conversationId) || $this->plans->hasUnattached($turn->conversationId)) {
                 $this->storeAnswer($turn, $partial, MessageStatus::Completed, $memory, $files, ['stopped' => true]);
             }
         });
@@ -74,7 +87,17 @@ class TurnRecorder
      */
     public function recordFailed(PendingTurn $turn, string $partial, TranslatedError $error, TurnMemory $memory, TurnFiles $files, ?string $lastMessageId): void
     {
-        DB::transaction(function () use ($turn, $partial, $error, $memory, $files, $lastMessageId): void {
+        $problem = ['error' => $error->message, 'needs_settings' => $error->needsSettings];
+
+        DB::transaction(function () use ($turn, $partial, $problem, $memory, $files, $lastMessageId): void {
+            $this->plans->cancelPending($turn->conversationId);
+
+            if ($turn->resumes !== null) {
+                $this->updateResumed($turn, $partial, MessageStatus::Failed, $memory, $files, $problem);
+
+                return;
+            }
+
             // Kalau alat sempat berjalan, SDK sudah menyimpan giliran gagal ini dengan caranya sendiri.
             ConversationMessage::query()
                 ->where('conversation_id', $turn->conversationId)
@@ -82,15 +105,13 @@ class TurnRecorder
                 ->delete();
 
             $this->storeUserMessage($turn);
-            $this->storeAnswer($turn, $partial, MessageStatus::Failed, $memory, $files, [
-                'error' => $error->message,
-                'needs_settings' => $error->needsSettings,
-            ]);
+            $this->storeAnswer($turn, $partial, MessageStatus::Failed, $memory, $files, $problem);
         });
     }
 
     /**
      * Hapus giliran terakhir kalau gagal, lalu kembalikan isinya untuk dikirim ulang.
+     * Giliran yang sudah mengubah file tidak bisa diulang.
      *
      * @return array{text: string, uploads: Collection<int, Upload>}|null
      */
@@ -100,7 +121,7 @@ class TurnRecorder
             ->where('conversation_id', $conversationId)
             ->orderByDesc('id')->limit(2)->get()->pad(2, null)->all();
 
-        if ($answer?->status !== MessageStatus::Failed || $question?->role !== 'user') {
+        if ($answer?->status !== MessageStatus::Failed || $question?->role !== 'user' || $this->plans->hasRun($answer)) {
             return null;
         }
 
@@ -110,6 +131,7 @@ class TurnRecorder
 
         ConversationMessage::query()->whereKey([$answer->id, $question->id])->delete();
         $this->memories->detach($answer->id);
+        $this->plans->discard($answer->id);
 
         return ['text' => (string) $question->content, 'uploads' => $uploads];
     }
@@ -145,8 +167,37 @@ class TurnRecorder
             'status' => $status,
         ]);
 
-        $this->memories->attach($turn->conversationId, $answer->id);
+        $this->attach($turn, $answer->id);
+        $this->touch($turn);
+    }
 
+    /**
+     * Tambahkan lanjutannya ke jawaban yang tadi dijeda. Pertanyaannya sudah tersimpan sejak awal.
+     *
+     * @param  array<string, mixed>  $meta
+     */
+    private function updateResumed(PendingTurn $turn, string $text, MessageStatus $status, TurnMemory $memory, TurnFiles $files, array $meta): void
+    {
+        // Diambil ulang karena SDK bisa saja sudah mengubahnya. Yang dipertahankan adalah isi sebelum dilanjutkan.
+        ConversationMessage::query()->findOrFail($turn->resumes->id)->update([
+            'content' => implode("\n\n", array_filter([(string) $turn->resumes->content, $text], filled(...))),
+            'status' => $status,
+            'meta' => [...$turn->resumes->meta, ...$this->meta($turn, $memory, $files), ...$meta],
+        ]);
+
+        $this->attach($turn, $turn->resumes->id);
+        $this->touch($turn);
+    }
+
+    /** Tampilkan perubahan ingatan dan rencana dari giliran ini di bawah jawabannya. */
+    private function attach(PendingTurn $turn, string $answerId): void
+    {
+        $this->memories->attach($turn->conversationId, $answerId);
+        $this->plans->attach($turn->conversationId, $answerId);
+    }
+
+    private function touch(PendingTurn $turn): void
+    {
         Conversation::query()->whereKey($turn->conversationId)->update(['updated_at' => now()]);
     }
 
