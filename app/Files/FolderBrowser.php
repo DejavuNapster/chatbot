@@ -7,6 +7,7 @@ use App\Uploads\DocumentTextExtractor;
 use App\Uploads\UnreadableDocument;
 use FilesystemIterator;
 use Generator;
+use Illuminate\Support\Str;
 use SplFileInfo;
 use UnexpectedValueException;
 
@@ -19,6 +20,9 @@ class FolderBrowser
 {
     /** Folder milik alat pemrograman, berisi puluhan ribu file yang bukan buatan pengguna. */
     private const SKIPPED = ['node_modules', 'vendor'];
+
+    /** File yang dibuat Windows dan Office sendiri. */
+    private const CLUTTER = ['desktop.ini', 'thumbs.db', '~$*'];
 
     private const DOCUMENTS = ['pdf', 'docx', 'xlsx'];
 
@@ -42,7 +46,7 @@ class FolderBrowser
         $types = [];
 
         foreach ($this->children($folder->real) as $item) {
-            if ($access->allows($item->getPathname())) {
+            if (! $this->isClutter($item) && $access->allows($item->getPathname())) {
                 $entries[] = $entry = $this->entry($item, $folder->path.'/'.$item->getFilename());
                 $type = $entry['is_folder'] ? 'folder' : ('.'.mb_strtolower($item->getExtension()));
                 $types[$type] = ($types[$type] ?? 0) + 1;
@@ -110,6 +114,66 @@ class FolderBrowser
     }
 
     /**
+     * File di dalam satu folder yang namanya cocok dengan pola seperti *.pdf atau *.{jpg,png}.
+     *
+     * @return list<FilePath>
+     */
+    public function match(FolderAccess $access, FilePath $folder, string $pattern): array
+    {
+        $regex = strtr(preg_quote($pattern === '*.*' ? '*' : $pattern, '/'), ['\\*' => '.*', '\\?' => '.']);
+        $regex = preg_replace_callback('/\\\\{(.*?)\\\\}/', fn (array $match): string => '('.str_replace(',', '|', $match[1]).')', $regex);
+        $names = [];
+
+        foreach ($this->children($folder->real) as $item) {
+            if ($item->isFile() && ! $this->isClutter($item) && preg_match("/^{$regex}$/iu", $item->getFilename()) === 1 && $access->allows($item->getPathname())) {
+                $names[] = $item->getFilename();
+            }
+        }
+
+        natcasesort($names);
+
+        return array_values(array_map(
+            fn (string $name): FilePath => new FilePath("{$folder->path}/{$name}", rtrim($folder->real, '\\').'\\'.$name, $folder->folder),
+            $names,
+        ));
+    }
+
+    /**
+     * Jumlah dan ukuran semua file di dalam sebuah folder, untuk pratinjau penghapusan.
+     *
+     * @param  callable(string): bool  $isLeaving  benar untuk alamat yang sudah dipindahkan oleh langkah sebelumnya
+     * @return array{file_count: int, size: int}|null kosong kalau ada isinya yang terlindungi
+     */
+    public function measure(FolderAccess $access, string $real, ?callable $isLeaving = null): ?array
+    {
+        $count = $size = 0;
+        $pending = [$real];
+
+        while ($pending !== []) {
+            foreach ($this->children(array_pop($pending)) as $item) {
+                $path = $item->getPathname();
+
+                if ($isLeaving !== null && $isLeaving($path)) {
+                    continue;
+                }
+
+                if (! $access->allows($path)) {
+                    return null;
+                }
+
+                if (! $item->isDir()) {
+                    $count++;
+                    $size += (int) @$item->getSize();
+                } elseif (! $this->isLink($item)) {
+                    $pending[] = $path;
+                }
+            }
+        }
+
+        return ['file_count' => $count, 'size' => $size];
+    }
+
+    /**
      * @return list<array{string, string}> nama yang ditampilkan dan alamat aslinya
      */
     private function startingPoints(FolderAccess $access, ?FilePath $within): array
@@ -142,13 +206,12 @@ class FolderBrowser
 
                 $real = $item->getPathname();
 
-                if (str_starts_with($item->getFilename(), '.') || ! $access->allows($real)) {
+                if (str_starts_with($item->getFilename(), '.') || $this->isClutter($item) || ! $access->allows($real)) {
                     continue;
                 }
 
                 if ($item->isDir()) {
-                    // Tautan tidak diikuti, supaya penelusuran tidak keluar dari folder atau berputar.
-                    if (in_array(mb_strtolower($item->getFilename()), self::SKIPPED, true) || ! WindowsPath::same((string) realpath($real), $real)) {
+                    if (in_array(mb_strtolower($item->getFilename()), self::SKIPPED, true) || $this->isLink($item)) {
                         continue;
                     }
 
@@ -171,6 +234,17 @@ class FolderBrowser
             // Folder yang tidak diizinkan Windows dilewati.
             return [];
         }
+    }
+
+    /** Tautan tidak diikuti, supaya penelusuran tidak keluar dari folder atau berputar. */
+    private function isLink(SplFileInfo $folder): bool
+    {
+        return ! WindowsPath::same((string) realpath($folder->getPathname()), $folder->getPathname());
+    }
+
+    private function isClutter(SplFileInfo $item): bool
+    {
+        return Str::is(self::CLUTTER, mb_strtolower($item->getFilename()));
     }
 
     /**

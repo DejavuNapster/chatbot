@@ -107,6 +107,12 @@ class TurnFiles
         return $this->isUsed || $this->wasUsedBefore;
     }
 
+    /** Giliran ini sudah memakai data yang hanya boleh dibaca model lokal. */
+    public function isSecret(): bool
+    {
+        return $this->isSecret;
+    }
+
     /**
      * @return array{files: list<string>, used_files: bool, secret: bool}
      */

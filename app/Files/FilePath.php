@@ -37,6 +37,12 @@ final readonly class FilePath
         return ! str_contains($this->path, '/');
     }
 
+    /** Alamat lain di folder yang sama. */
+    public function named(string $name): self
+    {
+        return new self(dirname($this->path).'/'.$name, dirname($this->real).'\\'.$name, $this->folder);
+    }
+
     public function name(): string
     {
         return basename($this->path);

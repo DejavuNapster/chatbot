@@ -74,7 +74,7 @@ class FolderAccess
     }
 
     /**
-     * Benar kalau folder ini memuat tempat terlindungi atau folder terdaftar lain, sehingga tidak boleh dipindahkan atau dihapus.
+     * Benar kalau alamat ini memuat, atau adalah, tempat terlindungi atau folder terdaftar, sehingga tidak boleh dipindahkan atau dihapus.
      */
     public function holdsOthers(string $real): bool
     {
