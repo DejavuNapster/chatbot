@@ -84,6 +84,17 @@ class ClaudeConnectionTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_model_terbaru_ikut_diambil(): void
+    {
+        $this->fakeClaude(['modelBaru' => [['value' => 'claude-c', 'resolvedModel' => 'claude-c']]]);
+        $provider = $this->claudeModel()->provider;
+
+        $this->post("/settings/providers/{$provider->id}/fetch-models")->assertSessionHas('notice', '2 model baru ditambahkan.');
+
+        $this->assertSame(['claude-a', 'claude-b', 'claude-c'], $provider->models()->orderBy('model')->pluck('model')->all());
+        $this->assertContains('DISABLE_AUTOUPDATER', $this->claudeReceived('lingkungan')->sole());
+    }
+
     public function test_langganan_bisa_berdampingan_dengan_api_key_tetapi_hanya_satu(): void
     {
         Provider::factory()->cloud(ProviderDriver::Anthropic)->create();

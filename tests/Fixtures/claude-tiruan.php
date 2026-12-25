@@ -5,6 +5,7 @@
  * - status: keluaran "auth status"
  * - statusSesudahLogin: status setelah "auth login" dijalankan
  * - akun, model: isi balasan pembuka
+ * - modelBaru: model yang hanya disebut kalau pengambilan daftar terbarunya tidak dimatikan, seperti di program aslinya
  * - alatTambahan: alat lain yang dilaporkan sudah aktif
  * - giliran: satu daftar langkah untuk setiap proses. Unsur satu langkah: teks, ["alat", nama, isian], atau {"kejadian": pesan mentah},
  *   {"diam": detik}, {"berhenti": kode keluar}
@@ -76,7 +77,7 @@ $opening = receive();
 $start = ['pid' => getmypid(), 'argumen' => $arguments, 'petunjuk' => file_get_contents($file), 'lingkungan' => array_keys(getenv())];
 
 send(['type' => 'control_response', 'response' => ['subtype' => 'success', 'request_id' => $opening['request_id'], 'response' => [
-    'models' => $script['model'], 'account' => $script['akun'],
+    'models' => [...$script['model'], ...getenv('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC') ? [] : $script['modelBaru'] ?? []], 'account' => $script['akun'],
 ]]]);
 
 $question = fgets(STDIN);

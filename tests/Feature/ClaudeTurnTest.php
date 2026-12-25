@@ -65,6 +65,7 @@ class ClaudeTurnTest extends TestCase
         $environment = $this->claudeReceived('lingkungan')->sole();
         $this->assertNotContains('ANTHROPIC_API_KEY', $environment);
         $this->assertNotContains('APP_KEY', $environment);
+        $this->assertContains('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', $environment);
     }
 
     public function test_alat_berjalan_di_aplikasi_dan_hasilnya_dikirim_kembali(): void

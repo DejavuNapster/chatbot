@@ -74,7 +74,7 @@ class ClaudeProgram
      */
     public function models(): array
     {
-        $process = $this->open('Jawab sesingkat mungkin.');
+        $process = $this->open('Jawab sesingkat mungkin.', needsNewestModels: true);
 
         try {
             $process->initialize();
@@ -97,8 +97,9 @@ class ClaudeProgram
      * Nyalakan Claude Code tanpa alat bawaan, tanpa pengaturan pribadi pengguna, dan tanpa menyimpan percakapannya.
      *
      * @param  bool  $hasTools  benar kalau alat dari aplikasi ini ikut ditawarkan
+     * @param  bool  $needsNewestModels  benar kalau daftar modelnya yang dibutuhkan, bukan jawabannya
      */
-    public function open(string $instructions, ?string $model = null, bool $hasTools = false, int $maxTurns = 1): ClaudeProcess
+    public function open(string $instructions, ?string $model = null, bool $hasTools = false, int $maxTurns = 1, bool $needsNewestModels = false): ClaudeProcess
     {
         $command = $this->command() ?? throw ClaudeFailed::notInstalled();
         // Ditulis ke file, karena baris perintah Windows pendek dan terlihat di daftar proses.
@@ -108,7 +109,7 @@ class ClaudeProgram
         File::put($file, $instructions);
 
         try {
-            $process = $this->process()->input($input)->forever()->start([
+            $process = $this->process($needsNewestModels)->input($input)->forever()->start([
                 ...$command,
                 '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
                 '--no-session-persistence', '--restricted', '--tools=', '--setting-sources=', '--disable-slash-commands', '--no-chrome',
@@ -150,13 +151,16 @@ class ClaudeProgram
         return $this->process()->timeout($seconds)->run([...$this->command() ?? throw ClaudeFailed::notInstalled(), ...$arguments]);
     }
 
-    private function process(): PendingProcess
+    private function process(bool $needsNewestModels = false): PendingProcess
     {
         return Process::path($this->folder())->env([
             ...ChildEnvironment::withoutAppSecrets(),
             // Variabel dari program lain bisa mengganti langganan dengan API key berbayar.
             ...array_fill_keys(preg_grep('/^(ANTHROPIC|CLAUDE)/i', array_keys(getenv())), false),
-            'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC' => '1',
+            // Telemetri dimatikan, kecuali saat mengambil daftar model: tanpa data itu, model terbaru tidak disebut.
+            ...$needsNewestModels
+                ? ['DISABLE_AUTOUPDATER' => '1', 'DISABLE_ERROR_REPORTING' => '1']
+                : ['CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC' => '1'],
             'CLAUDE_CODE_MAX_RETRIES' => '3',
         ]);
     }

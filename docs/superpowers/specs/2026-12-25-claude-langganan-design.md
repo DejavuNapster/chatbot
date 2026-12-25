@@ -45,7 +45,7 @@ Tombol **Hubungkan Claude** di Pengaturan membuka panduan dua langkah. API key t
    - login dengan akun API: dijelaskan bahwa itu bukan langganan.
 
    Langkah ini juga memberi tahu bahwa jatahnya dibagi dengan pemakaian Claude yang lain, dan bahwa Claude Code selalu menyertakan email akun, tanggal, dan versi Windows.
-2. **Pilih model dan coba.** Daftar model berasal dari Claude Code dan tidak memakai jatah. Selanjutnya sama dengan panduan tahap 6: **Coba**, dan **Jadikan model bawaan** yang tidak dicentang dari awal.
+2. **Pilih model dan coba.** Daftar model berasal dari Claude Code dan tidak memakai jatah. Khusus saat mengambilnya, telemetri Claude Code tidak dimatikan, karena tanpa itu model terbaru tidak disebut. Obrolan tetap berjalan tanpa telemetri. Selanjutnya sama dengan panduan tahap 6: **Coba**, dan **Jadikan model bawaan** yang tidak dicentang dari awal.
 
 Provider ini hanya bisa dibuat lewat panduan. Di **Ubah**, hanya nama dan status aktifnya yang bisa diganti. Kalau login-nya berakhir, tombol **Login** di kartunya membuka langkah pertama lagi.
 
