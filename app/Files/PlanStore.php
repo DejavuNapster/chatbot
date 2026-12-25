@@ -9,6 +9,8 @@ use Laravel\Ai\Responses\Data\ToolCall;
 
 class PlanStore
 {
+    public function __construct(private readonly TextBackups $backups) {}
+
     /**
      * @param  list<array<string, mixed>>  $items
      */
@@ -41,6 +43,15 @@ class PlanStore
             ->where('conversation_id', $conversationId)
             ->where('status', PlanStatus::Pending)
             ->update(['status' => PlanStatus::Cancelled]);
+    }
+
+    /** Percakapannya dihapus. Filenya tetap seperti sekarang, tetapi tidak bisa diurungkan lagi. */
+    public function deleteForConversation(string $conversationId): void
+    {
+        $plans = FilePlan::query()->where('conversation_id', $conversationId)->with('items:id,file_plan_id')->get();
+
+        $this->backups->delete($plans->flatMap->items);
+        FilePlan::query()->whereKey($plans->modelKeys())->delete();
     }
 
     /** Ada rencana yang belum punya jawaban untuk menampilkannya. */

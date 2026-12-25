@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\FilePlanController;
 use App\Http\Controllers\FolderController;
 use App\Http\Controllers\MemoryChangeController;
 use App\Http\Controllers\MemoryController;
@@ -29,6 +30,10 @@ Route::patch('/memories/{memory}', [MemoryController::class, 'update'])->name('m
 Route::delete('/memories/{memory}', [MemoryController::class, 'destroy'])->name('memories.destroy');
 Route::post('/memory-changes/{change}/accept', [MemoryChangeController::class, 'accept'])->name('memory-changes.accept');
 Route::post('/memory-changes/{change}/cancel', [MemoryChangeController::class, 'cancel'])->name('memory-changes.cancel');
+
+Route::post('/file-plans/{plan}/run', [FilePlanController::class, 'run'])->name('file-plans.run');
+Route::post('/file-plans/{plan}/decline', [FilePlanController::class, 'decline'])->name('file-plans.decline');
+Route::post('/file-plans/{plan}/undo', [FilePlanController::class, 'undo'])->name('file-plans.undo');
 
 Route::prefix('settings')->group(function () {
     Route::get('/', [ProviderController::class, 'index'])->name('settings');

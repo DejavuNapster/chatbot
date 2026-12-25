@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Chat\ConversationPresenter;
 use App\Chat\TurnRegistry;
+use App\Files\PlanRunner;
+use App\Files\PlanStore;
 use App\Memory\MemoryStore;
 use App\Models\ProviderModel;
 use App\Uploads\UploadStore;
@@ -25,8 +27,10 @@ class ChatController extends Controller
         return $this->page(null);
     }
 
-    public function show(Conversation $conversation): Response
+    public function show(Conversation $conversation, PlanRunner $plans): Response
     {
+        $plans->recover($conversation->id);
+
         return $this->page($conversation);
     }
 
@@ -44,10 +48,11 @@ class ChatController extends Controller
         return back();
     }
 
-    public function destroy(Conversation $conversation, UploadStore $uploads, MemoryStore $memories): RedirectResponse
+    public function destroy(Conversation $conversation, UploadStore $uploads, MemoryStore $memories, PlanStore $plans): RedirectResponse
     {
         $memories->releaseConversation($conversation->id);
         $uploads->deleteForConversation($conversation->id);
+        $plans->deleteForConversation($conversation->id);
         $conversation->messages()->delete();
         $conversation->delete();
 

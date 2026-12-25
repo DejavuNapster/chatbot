@@ -3,6 +3,7 @@
 namespace Tests\Concerns;
 
 use App\Files\ProtectedPlaces;
+use App\Files\RecycleBin;
 use App\Models\Folder;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\File;
@@ -23,7 +24,10 @@ trait UsesFolders
         mkdir($this->disk.'\\terlindungi', recursive: true);
 
         // Folder sementara berada di AppData, yang biasanya terlindungi.
-        $this->afterApplicationCreated(fn () => $this->app->instance(ProtectedPlaces::class, new ProtectedPlaces([$this->disk.'\\terlindungi'])));
+        $this->afterApplicationCreated(function (): void {
+            $this->app->instance(ProtectedPlaces::class, new ProtectedPlaces([$this->disk.'\\terlindungi']));
+            $this->app->instance(RecycleBin::class, new FakeRecycleBin($this->disk.'\\sampah'));
+        });
     }
 
     #[After]
@@ -58,6 +62,24 @@ trait UsesFolders
         }
 
         return Folder::factory()->create(['name' => $name, 'path' => $path, 'can_write' => true, ...$attributes]);
+    }
+
+    /**
+     * Semua file di dalam sebuah folder beserta isinya.
+     *
+     * @return array<string, string>
+     */
+    protected function files(string $name): array
+    {
+        $files = [];
+
+        foreach (File::allFiles($this->disk.'\\'.$name, hidden: true) as $file) {
+            $files[str_replace('\\', '/', $file->getRelativePathname())] = $file->getContents();
+        }
+
+        ksort($files);
+
+        return $files;
     }
 
     protected function link(string $from, string $to): void

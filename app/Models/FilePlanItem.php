@@ -24,6 +24,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class FilePlanItem extends Model
 {
+    /** Catatan untuk file yang centangnya dilepas pengguna. */
+    public const NOT_CHOSEN = 'tidak dipilih';
+
     public $timestamps = false;
 
     protected $fillable = ['action', 'source', 'target', 'size', 'modified_at', 'file_count', 'content', 'diff', 'status', 'note', 'undo'];
