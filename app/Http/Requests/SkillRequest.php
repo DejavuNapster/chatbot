@@ -37,6 +37,6 @@ class SkillRequest extends FormRequest
 
     private function changing(): ?Skill
     {
-        return $this->route('skill');
+        return $this->route('skill') ?? $this->route('draft')?->skill;
     }
 }

@@ -4,8 +4,12 @@ namespace App\Chat;
 
 use App\Files\TurnFiles;
 use App\Memory\TurnMemory;
+use App\Models\Command;
+use App\Models\Upload;
+use App\Pc\CommandStatus;
 use App\Pc\TurnCommands;
 use App\Skills\TurnSkills;
+use Laravel\Ai\Models\ConversationMessage;
 
 /**
  * Semua yang boleh dipakai dan sudah dilakukan model selama satu giliran.
@@ -31,6 +35,27 @@ final readonly class TurnContext
             TurnCommands::for($turn, $files),
             TurnSkills::for($turn, $files),
         );
+    }
+
+    /**
+     * Bahan dari luar yang sudah dibaca model di percakapan ini. Isinya bisa memuat kalimat yang menyuruh model.
+     *
+     * @return list<string>
+     */
+    public function materials(): array
+    {
+        $conversationId = $this->files->conversationId;
+        $answers = ConversationMessage::query()->where('conversation_id', $conversationId)->where('role', 'assistant')->orderBy('id')->pluck('meta');
+        $files = [...$answers->flatMap(fn (array $meta): array => $meta['files'] ?? []), ...$this->files->meta()['files']];
+
+        $materials = array_values(array_unique([
+            ...$files,
+            ...Upload::query()->where('conversation_id', $conversationId)->orderBy('created_at')->pluck('original_name'),
+            ...Command::query()->where('conversation_id', $conversationId)->whereIn('status', CommandStatus::ended())->exists() ? ['hasil perintah'] : [],
+            ...$this->memory->sources() !== [] || $answers->contains(fn (array $meta): bool => ($meta['sources'] ?? []) !== []) ? ['percakapan lama'] : [],
+        ]));
+
+        return $materials === [] && $this->files->wasUsed() ? ['daftar file atau kondisi PC'] : $materials;
     }
 
     /**

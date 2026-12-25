@@ -31,6 +31,7 @@ return [
         'max_name_length' => 50,
         'max_when_length' => 200,
         'max_steps_length' => 4_000,
+        'max_drafts_per_turn' => 3,
     ],
 
     // Batas saat model bekerja dengan file di PC ini.

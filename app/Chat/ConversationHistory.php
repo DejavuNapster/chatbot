@@ -6,6 +6,7 @@ use App\Files\PlanReport;
 use App\Models\Command;
 use App\Models\FilePlan;
 use App\Models\Skill;
+use App\Models\SkillDraft;
 use App\Pc\CommandReport;
 use App\Skills\SkillCall;
 use Illuminate\Support\Collection;
@@ -51,6 +52,7 @@ class ConversationHistory
         $proposals = collect([
             ...in_array('ajukan_perubahan', $tools, true) ? FilePlan::query()->whereIn('message_id', $rows->pluck('id'))->with('items')->orderBy('id')->get() : [],
             ...in_array('jalankan_perintah', $tools, true) ? Command::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
+            ...in_array('ajukan_jurus', $tools, true) ? SkillDraft::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
         ])->sortBy('created_at')->groupBy('message_id');
 
         return [
@@ -104,7 +106,7 @@ class ConversationHistory
     }
 
     /**
-     * @param  Collection<int, Skill|FilePlan|Command>  $calls
+     * @param  Collection<int, Skill|SkillDraft|FilePlan|Command>  $calls
      * @return list<Message>
      */
     private function answer(ConversationMessage $row, bool $isLocal, Collection $calls): array
@@ -130,21 +132,27 @@ class ConversationHistory
     }
 
     /** Nomornya dibuat sendiri, karena bentuk nomor dari satu provider bisa ditolak provider lain. */
-    private function result(Skill|FilePlan|Command $proposal): ToolResult
+    private function result(Skill|SkillDraft|FilePlan|Command $call): ToolResult
     {
-        if ($proposal instanceof Skill) {
-            return new ToolResult("jurus-{$proposal->id}", 'pakai_jurus', ['nama' => $proposal->name], $proposal->instructions());
-        }
+        return match (true) {
+            $call instanceof Skill => new ToolResult("jurus-{$call->id}", 'pakai_jurus', ['nama' => $call->name], $call->instructions()),
+            $call instanceof SkillDraft => new ToolResult("draf-{$call->id}", 'ajukan_jurus', ['nama' => $call->name, 'kapan_dipakai' => $call->when_to_use, 'langkah' => $call->steps], $call->report()),
+            $call instanceof Command => new ToolResult("perintah-{$call->id}", 'jalankan_perintah', $this->shortened($call->arguments), CommandReport::for($call, (int) config('chat.commands.output_in_history'))),
+            default => new ToolResult("rencana-{$call->id}", $call->tool, $this->shortened($call->arguments), PlanReport::for($call)),
+        };
+    }
 
-        $arguments = array_map(
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
+     */
+    private function shortened(array $arguments): array
+    {
+        return array_map(
             fn (mixed $value): mixed => is_string($value) && mb_strlen($value) > self::MAX_ARGUMENT_LENGTH
                 ? mb_substr($value, 0, self::MAX_ARGUMENT_LENGTH).' [dipotong di riwayat ini]'
                 : $value,
-            $proposal->arguments,
+            $arguments,
         );
-
-        return $proposal instanceof Command
-            ? new ToolResult("perintah-{$proposal->id}", 'jalankan_perintah', $arguments, CommandReport::for($proposal, (int) config('chat.commands.output_in_history')))
-            : new ToolResult("rencana-{$proposal->id}", $proposal->tool, $arguments, PlanReport::for($proposal));
     }
 }

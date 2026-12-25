@@ -3,6 +3,7 @@
 namespace App\Ai;
 
 use App\Ai\Tools\CheckPc;
+use App\Ai\Tools\DraftSkill;
 use App\Ai\Tools\EditFile;
 use App\Ai\Tools\ForgetFact;
 use App\Ai\Tools\ListFolder;
@@ -78,6 +79,7 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
             ]),
             ...$this->canRunCommands() ? [app()->makeWith(RunCommand::class, ['turn' => $this->context->commands])] : [],
             ...$this->context->skills->visible()->isEmpty() ? [] : [app()->makeWith(UseSkill::class, ['turn' => $this->context->skills])],
+            app()->makeWith(DraftSkill::class, ['turn' => $this->context]),
         ];
     }
 
@@ -169,20 +171,25 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
 
     /**
      * Catatan di bawah pesan terakhir pengguna. Kalau ditaruh di petunjuk utama, model lokal sering melewatkan jurus
-     * yang cocok.
+     * yang cocok, atau hanya menulis jurus baru di jawaban lalu mengaku sudah menyimpannya.
      */
     private function skillReminder(): string
     {
         $skills = $this->context->skills;
 
-        if (! $this->model->canUseTools() || $this->isResuming || $skills->visible()->isEmpty() || $skills->called()->isNotEmpty()) {
+        if (! $this->model->canUseTools() || $this->isResuming) {
             return '';
         }
 
-        return implode("\n", [
-            'Jurus yang sudah diajarkan pengguna:',
-            ...$skills->visible()->map(fn (Skill $skill): string => "- {$skill->name}: {$skill->when_to_use}"),
-            'Kalau pesan di atas memang meminta hal yang disebut salah satu jurus, panggil pakai_jurus dulu. Kalau hanya mirip topiknya, abaikan daftar ini dan kerjakan seperti biasa.',
+        return implode("\n\n", [
+            ...$skills->isMentioned ? [
+                'Kalau pengguna meminta jurus dibuat, disimpan, atau diubah, panggil ajukan_jurus sekarang. Jurus yang hanya ditulis di jawaban tidak tersimpan. Masukkan semua koreksi pengguna di percakapan ini.',
+            ] : [],
+            ...$skills->visible()->isNotEmpty() && $skills->called()->isEmpty() ? [implode("\n", [
+                'Jurus yang sudah diajarkan pengguna:',
+                ...$skills->visible()->map(fn (Skill $skill): string => "- {$skill->name}: {$skill->when_to_use}"),
+                'Kalau pesan di atas memang meminta hal yang disebut salah satu jurus, panggil pakai_jurus dulu. Kalau hanya mirip topiknya, abaikan daftar ini dan kerjakan seperti biasa.',
+            ])] : [],
         ]);
     }
 

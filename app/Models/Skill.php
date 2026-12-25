@@ -52,6 +52,14 @@ class Skill extends Model
         $query->when(! $isLocal, fn (Builder $query) => $query->where('local_only', false));
     }
 
+    /**
+     * @return array{name: string, when_to_use: string, steps: string, local_only: bool}
+     */
+    public function content(): array
+    {
+        return $this->only(['name', 'when_to_use', 'steps', 'local_only']);
+    }
+
     /** Langkahnya untuk dibaca model. */
     public function instructions(): string
     {

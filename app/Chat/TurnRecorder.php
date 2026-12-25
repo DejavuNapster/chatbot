@@ -7,6 +7,7 @@ use App\Ai\TranslatedError;
 use App\Memory\MemoryStore;
 use App\Models\Upload;
 use App\Models\User;
+use App\Skills\SkillStore;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -26,6 +27,7 @@ class TurnRecorder
         private readonly ConversationStore $store,
         private readonly MemoryStore $memories,
         private readonly Proposals $proposals,
+        private readonly SkillStore $skills,
     ) {}
 
     public function openConversation(User $user, string $firstMessage): string
@@ -73,7 +75,7 @@ class TurnRecorder
             $this->storeUserMessage($turn);
 
             // Jawaban kosong tetap disimpan kalau ada yang perlu ditampilkan di bawahnya.
-            if ($partial !== '' || $this->memories->hasUnattached($turn->conversationId) || $this->proposals->hasUnattached($turn->conversationId)) {
+            if ($partial !== '' || $this->memories->hasUnattached($turn->conversationId) || $this->proposals->hasUnattached($turn->conversationId) || $this->skills->hasUnattached($turn->conversationId)) {
                 $this->storeAnswer($turn, $partial, MessageStatus::Completed, $context, ['stopped' => true]);
             }
         });
@@ -128,6 +130,7 @@ class TurnRecorder
 
         ConversationMessage::query()->whereKey([$answer->id, $question->id])->delete();
         $this->memories->detach($answer->id);
+        $this->skills->detach($answer->id);
         $this->proposals->discard($answer->id);
 
         return ['text' => (string) $question->content, 'uploads' => $uploads];
@@ -186,11 +189,12 @@ class TurnRecorder
         $this->touch($turn);
     }
 
-    /** Tampilkan perubahan ingatan dan usulan dari giliran ini di bawah jawabannya. */
+    /** Tampilkan perubahan ingatan, usulan, dan draf jurus dari giliran ini di bawah jawabannya. */
     private function attach(PendingTurn $turn, string $answerId): void
     {
         $this->memories->attach($turn->conversationId, $answerId);
         $this->proposals->attach($turn->conversationId, $answerId);
+        $this->skills->attach($turn->conversationId, $answerId);
     }
 
     private function touch(PendingTurn $turn): void
