@@ -6,6 +6,7 @@ import AttachmentList from './AttachmentList.vue';
 import CommandCard from './CommandCard.vue';
 import FilePlan from './FilePlan.vue';
 import MemoryChanges from './MemoryChanges.vue';
+import SkillDraft from './SkillDraft.vue';
 
 const props = defineProps({
     message: { type: Object, required: true },
@@ -40,6 +41,7 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
         <!-- eslint-disable-next-line vue/no-v-html -- sudah disaring oleh toSafeHtml -->
         <div v-if="message.text" class="markdown" v-html="html" />
         <p v-if="message.status === 'stopped'" class="text-sm text-stone-500">Dihentikan</p>
+        <p v-if="message.skills?.length" class="text-sm break-words text-stone-500 dark:text-stone-400">Memakai jurus: {{ message.skills.join(', ') }}</p>
         <p v-if="filesRead" class="text-sm break-words text-stone-500 dark:text-stone-400">Membaca: {{ filesRead }}</p>
         <p v-if="message.sources?.length" class="text-sm text-stone-500 dark:text-stone-400">
             Dari percakapan:
@@ -48,6 +50,7 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
             </template>
         </p>
         <MemoryChanges v-if="message.memory_changes?.length" :changes="message.memory_changes" />
+        <SkillDraft v-for="draft in message.skill_drafts" :key="draft.id" :draft="draft" />
         <FilePlan v-for="plan in message.plans" :key="plan.id" :plan="plan" :busy="busy" @decided="$emit('decided')" @undone="$emit('plan-undone')" />
         <CommandCard v-for="command in message.commands" :key="command.id" :command="command" :busy="busy" @started="$emit('command-started')" @decided="$emit('decided')" />
         <button v-if="canResume" type="button" class="button" @click="$emit('resume')">Lanjutkan jawaban</button>

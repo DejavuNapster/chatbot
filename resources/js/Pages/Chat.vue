@@ -16,6 +16,7 @@ const props = defineProps({
     activeTurn: { type: Object, default: null },
     models: { type: Array, required: true },
     selectedModelId: { type: Number, default: null },
+    skills: { type: Array, required: true },
     uploadLimits: { type: Object, required: true },
 });
 
@@ -233,6 +234,7 @@ watch(
                 <MessageComposer
                     class="mx-auto max-w-3xl"
                     :model="model"
+                    :skills="skills"
                     :limits="uploadLimits"
                     :busy="isBusy"
                     :stopping="turn.phase === 'stopping' || runningCommand?.status === 'stopping'"

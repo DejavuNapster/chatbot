@@ -8,6 +8,7 @@ use App\Chat\TurnRegistry;
 use App\Files\PlanRunner;
 use App\Memory\MemoryStore;
 use App\Models\ProviderModel;
+use App\Models\Skill;
 use App\Pc\CommandRunner;
 use App\Skills\SkillStore;
 use App\Uploads\UploadStore;
@@ -76,8 +77,10 @@ class ChatController extends Controller
                     'name' => $model->displayName(),
                     'provider' => $model->provider->name,
                     'supports_images' => $model->supports_images,
+                    'is_local' => $model->provider->is_local,
                 ]),
             'selectedModelId' => fn () => $this->presenter->selectedModelId($conversation),
+            'skills' => fn () => Skill::query()->orderByRaw('lower(name)')->get(['id', 'name', 'when_to_use', 'local_only']),
             'uploadLimits' => fn () => [
                 'extensions' => UploadStore::EXTENSIONS,
                 'maxKilobytes' => config('chat.uploads.max_kilobytes'),

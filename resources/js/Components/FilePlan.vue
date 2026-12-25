@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { post, RequestFailed } from '../lib/http';
 import { groupItems, outcomeOf } from '../lib/plan';
+import DiffLines from './DiffLines.vue';
 import LoadingModal from './LoadingModal.vue';
 
 const props = defineProps({
@@ -22,13 +23,6 @@ const TITLES = {
 
 const RUNNING = { title: 'Menjalankan rencana', slowDetail: 'Memindahkan file besar ke drive lain bisa memakan waktu. Rencana tetap diselesaikan walaupun halaman ini ditutup.' };
 const UNDOING = { title: 'Mengurungkan rencana', detail: 'File sedang dikembalikan ke keadaan semula.', slowDetail: RUNNING.slowDetail };
-
-const DIFF = {
-    add: { sign: '+', style: 'bg-teal-600/10 text-teal-900 dark:text-teal-200' },
-    remove: { sign: '−', style: 'bg-red-600/10 text-red-900 dark:text-red-200' },
-    same: { sign: ' ', style: '' },
-    gap: { sign: '⋯', style: 'text-stone-500' },
-};
 
 const groups = computed(() => groupItems(props.plan.items));
 const outcome = computed(() => outcomeOf(props.plan));
@@ -119,12 +113,7 @@ const undo = () => send('undo', {}, UNDOING, 'undone');
                                     <span v-if="isPending && item.note" class="text-amber-800 dark:text-amber-400"> {{ item.note }}</span>
                                 </span>
                             </label>
-                            <div v-if="item.diff" class="mt-1.5 max-h-72 overflow-y-auto rounded border border-stone-200 py-1 font-mono text-xs dark:border-stone-800">
-                                <p v-for="(line, index) in item.diff" :key="index" class="flex gap-2 px-2 py-0.5" :class="DIFF[line.type].style">
-                                    <span class="shrink-0 select-none">{{ DIFF[line.type].sign }}</span>
-                                    <span class="min-w-0 break-words whitespace-pre-wrap">{{ line.text }}</span>
-                                </p>
-                            </div>
+                            <DiffLines v-if="item.diff" class="mt-1.5 max-h-72 overflow-y-auto" :lines="item.diff" />
                         </li>
                     </ul>
                 </div>

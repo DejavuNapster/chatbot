@@ -185,6 +185,17 @@ class SkillTurnTest extends TestCase
         $this->assertDatabaseCount('agent_conversation_messages', 2);
     }
 
+    public function test_halaman_obrolan_menerima_daftar_jurus_tanpa_langkahnya(): void
+    {
+        $skill = $this->skill();
+        $online = $this->onlineModel();
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('skills', [['id' => $skill->id, 'name' => 'Rapikan Unduhan', 'when_to_use' => 'Saat Unduhan berantakan.', 'local_only' => false]])
+            ->where('models.0.id', $online->id)
+            ->where('models.0.is_local', false));
+    }
+
     private function skill(): Skill
     {
         return Skill::factory()->create(['name' => 'Rapikan Unduhan', 'when_to_use' => 'Saat Unduhan berantakan.', 'steps' => '1. Kelompokkan.']);

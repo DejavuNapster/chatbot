@@ -1,9 +1,12 @@
 <script setup>
 import { computed, ref, useTemplateRef } from 'vue';
 import { post, RequestFailed } from '../lib/http';
+import { calledSkill } from '../lib/skill';
+import SkillMenu from './SkillMenu.vue';
 
 const props = defineProps({
     model: { type: Object, default: null },
+    skills: { type: Array, required: true },
     limits: { type: Object, required: true },
     busy: { type: Boolean, default: false },
     stopping: { type: Boolean, default: false },
@@ -17,17 +20,26 @@ const text = ref('');
 const files = ref([]);
 const problem = ref('');
 const picker = useTemplateRef('picker');
+const menu = useTemplateRef('menu');
 let nextKey = 0;
 
 const hasUnreadableImage = computed(
     () => props.model && !props.model.supports_images && files.value.some(({ upload }) => upload?.kind === 'image'),
 );
 
+/** Jurus khusus lokal yang dipanggil saat model online dipilih. */
+const withheldSkill = computed(() => {
+    const skill = props.model && !props.model.is_local ? calledSkill(text.value, props.skills) : null;
+
+    return skill?.local_only ? skill : null;
+});
+
 const canSend = computed(
     () =>
         props.model &&
         !props.busy &&
         !hasUnreadableImage.value &&
+        !withheldSkill.value &&
         text.value.trim() !== '' &&
         files.value.every(({ upload }) => upload !== null),
 );
@@ -94,9 +106,15 @@ async function send() {
     }
 }
 
-function onEnter(event) {
+function onKeydown(event) {
     // Enter saat memilih kata di keyboard berprediksi tidak boleh mengirim pesan.
-    if (!event.isComposing) {
+    if (event.isComposing || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) {
+        return;
+    }
+
+    menu.value.onKeydown(event);
+
+    if (event.key === 'Enter' && !event.defaultPrevented) {
         event.preventDefault();
         send();
     }
@@ -120,7 +138,12 @@ function onEnter(event) {
         <p v-if="hasUnreadableImage" class="text-sm text-amber-700 dark:text-amber-400" role="alert">
             Model {{ model.name }} tidak bisa membaca gambar. Pilih model lain atau hapus gambarnya.
         </p>
+        <p v-if="withheldSkill" class="text-sm text-amber-700 dark:text-amber-400" role="alert">
+            Jurus “{{ withheldSkill.name }}” hanya untuk model lokal. Pilih model lokal untuk memakainya.
+        </p>
         <p v-if="problem" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ problem }}</p>
+
+        <SkillMenu ref="menu" v-model="text" :skills="skills" />
 
         <div class="flex items-end gap-2">
             <input ref="picker" type="file" class="hidden" multiple :accept="limits.extensions.map((extension) => `.${extension}`).join(',')" @change="pick" />
@@ -129,9 +152,12 @@ function onEnter(event) {
                 v-model="text"
                 class="field field-sizing-content max-h-60 min-h-11 resize-none py-2.5 text-base"
                 rows="1"
-                placeholder="Tulis pesan…"
+                :placeholder="skills.length ? 'Tulis pesan, atau / untuk memakai jurus…' : 'Tulis pesan…'"
                 aria-label="Pesan"
-                @keydown.enter.exact="onEnter"
+                aria-autocomplete="list"
+                :aria-controls="menu?.listId"
+                :aria-activedescendant="menu?.activeOption"
+                @keydown="onKeydown"
             />
             <button v-if="busy" type="button" class="button py-2.5" :disabled="stopping" @click="$emit('stop')">
                 {{ stopping ? 'Menghentikan…' : 'Stop' }}
