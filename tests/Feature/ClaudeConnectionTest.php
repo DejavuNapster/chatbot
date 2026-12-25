@@ -105,6 +105,19 @@ class ClaudeConnectionTest extends TestCase
         $this->assertClaudeCleanedUp();
     }
 
+    public function test_mencoba_model_mengirim_satu_pertanyaan_tanpa_alat(): void
+    {
+        $this->fakeClaude(['giliran' => [['Siap']]]);
+        $model = $this->claudeModel();
+
+        $this->postJson("/settings/models/{$model->id}/try", ['make_default' => true])->assertOk()->assertExactJson(['name' => 'claude-a']);
+
+        $this->assertSame(['Balas dengan satu kata: siap'], $this->claudeQuestions());
+        $this->assertNotContains('--allowedTools', $this->claudeReceived('argumen')->sole());
+        $this->assertTrue($model->refresh()->is_default);
+        $this->assertDatabaseEmpty('agent_conversations');
+    }
+
     public function test_penyedia_langganan_tidak_bisa_dibuat_manual_atau_dijadikan_lokal(): void
     {
         $this->post('/settings/providers', ['name' => 'Claude', 'driver' => 'claude-subscription'])->assertSessionHasErrors('driver');

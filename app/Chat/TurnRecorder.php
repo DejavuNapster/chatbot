@@ -61,6 +61,27 @@ class TurnRecorder
         });
     }
 
+    /**
+     * Simpan jawaban dari penyedia yang tidak lewat SDK.
+     *
+     * @param  list<array<string, mixed>>  $steps  langkah jawabannya. Saat dilanjutkan, termasuk langkah sebelum dijeda
+     */
+    public function recordAnswered(PendingTurn $turn, string $text, array $steps, bool $isPaused, TurnContext $context): void
+    {
+        $status = $isPaused ? MessageStatus::Paused : MessageStatus::Completed;
+
+        DB::transaction(function () use ($turn, $text, $steps, $status, $context): void {
+            if ($turn->resumes !== null) {
+                $this->updateResumed($turn, $text, $status, $context, [], $steps);
+
+                return;
+            }
+
+            $this->storeUserMessage($turn);
+            $this->storeAnswer($turn, $text, $status, $context, [], $steps);
+        });
+    }
+
     public function recordStopped(PendingTurn $turn, string $partial, TurnContext $context): void
     {
         DB::transaction(function () use ($turn, $partial, $context): void {
@@ -149,8 +170,9 @@ class TurnRecorder
 
     /**
      * @param  array<string, mixed>  $meta
+     * @param  list<array<string, mixed>>  $steps
      */
-    private function storeAnswer(PendingTurn $turn, string $text, MessageStatus $status, TurnContext $context, array $meta): void
+    private function storeAnswer(PendingTurn $turn, string $text, MessageStatus $status, TurnContext $context, array $meta, array $steps = []): void
     {
         $answer = ConversationMessage::query()->create([
             'id' => (string) Str::uuid7(),
@@ -161,7 +183,7 @@ class TurnRecorder
             'role' => 'assistant',
             'content' => $text,
             'attachments' => [],
-            'steps' => [],
+            'steps' => $steps,
             'usage' => [],
             'meta' => ['provider' => $turn->model->provider->sdkName(), ...$this->meta($turn, $context), ...$meta],
             'status' => $status,
@@ -175,14 +197,16 @@ class TurnRecorder
      * Tambahkan lanjutannya ke jawaban yang tadi dijeda. Pertanyaannya sudah tersimpan sejak awal.
      *
      * @param  array<string, mixed>  $meta
+     * @param  list<array<string, mixed>>|null  $steps  kosong kalau langkahnya tidak berubah
      */
-    private function updateResumed(PendingTurn $turn, string $text, MessageStatus $status, TurnContext $context, array $meta): void
+    private function updateResumed(PendingTurn $turn, string $text, MessageStatus $status, TurnContext $context, array $meta, ?array $steps = null): void
     {
         // Diambil ulang karena SDK bisa saja sudah mengubahnya. Yang dipertahankan adalah isi sebelum dilanjutkan.
         ConversationMessage::query()->findOrFail($turn->resumes->id)->update([
             'content' => implode("\n\n", array_filter([(string) $turn->resumes->content, $text], filled(...))),
             'status' => $status,
             'meta' => [...$turn->resumes->meta, ...$this->meta($turn, $context), ...$meta],
+            ...$steps === null ? [] : ['steps' => $steps],
         ]);
 
         $this->attach($turn, $turn->resumes->id);
