@@ -20,7 +20,7 @@
 - Semua teks untuk pengguna berbahasa Indonesia.
 - API key disimpan terenkripsi, tidak dikirim balik ke browser, dan tidak ditulis ke log, termasuk key yang ditolak.
 - Key yang ditolak tidak menyimpan apa pun. Provider dari panduan tidak pernah ditandai lokal.
-- Model bawaan hanya berubah kalau pengguna mencentangnya. Pengecualiannya sudah ada sejak tahap 1: kalau belum ada model bawaan sama sekali, model pertama yang dipakai.
+- Model bawaan hanya berubah kalau pengguna mencentangnya. Kalau tidak ada yang ditandai bawaan, yang ditandai adalah model yang memang sudah dipakai obrolan baru. (Diubah saat pelaksanaan: semula model yang baru ditambahkan mengambil alih. Kodenya ada di commit perbaikan setelah tugas 4.)
 - Pesan percobaan tidak memuat riwayat, ingatan, alat, file, atau data pengguna lainnya.
 - Nilai dolar kredit langganan tidak ditulis di aplikasi. Yang ada hanya tautan ke halaman resminya.
 - Login langganan Claude Code atau Gemini CLI tidak dipakai ulang.

@@ -30,6 +30,17 @@ class ConnectionTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_menyambungkan_tidak_memindahkan_obrolan_baru_dari_model_yang_sudah_ada(): void
+    {
+        // Tidak ada yang ditandai bawaan, misalnya setelah provider bawaannya dihapus.
+        $lokal = ProviderModel::factory()->create(['is_default' => false]);
+        $this->fakeGeminiModels();
+
+        $this->postJson('/settings/connections', ['driver' => 'gemini', 'api_key' => 'kunci-gemini'])->assertCreated();
+
+        $this->assertTrue(ProviderModel::default()->is($lokal));
+    }
+
     public function test_key_yang_ditolak_tidak_menyimpan_apa_pun_dan_tidak_masuk_log(): void
     {
         Http::fake(['api.anthropic.com/*' => Http::response(['error' => ['message' => 'invalid x-api-key: sk-ant-salah']], 401)]);

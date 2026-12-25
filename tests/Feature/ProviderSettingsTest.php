@@ -70,8 +70,8 @@ class ProviderSettingsTest extends TestCase
 
         $this->post("/settings/providers/{$provider->id}/fetch-models")->assertSessionHas('notice', '2 model baru ditambahkan.');
 
-        $this->assertDatabaseHas('provider_models', ['model' => 'qwen-vl', 'label' => 'Qwen', 'supports_images' => true]);
-        $this->assertDatabaseHas('provider_models', ['model' => 'llama-3', 'is_enabled' => true, 'is_default' => true]);
+        $this->assertDatabaseHas('provider_models', ['model' => 'qwen-vl', 'label' => 'Qwen', 'supports_images' => true, 'is_default' => true]);
+        $this->assertDatabaseHas('provider_models', ['model' => 'llama-3', 'is_enabled' => true, 'is_default' => false]);
         $this->assertDatabaseHas('provider_models', ['model' => 'text-embedding-nomic', 'is_enabled' => false]);
     }
 
