@@ -29,13 +29,17 @@ use Laravel\Ai\Contracts\HasMiddleware;
 use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Contracts\RemembersConversations;
 use Laravel\Ai\Contracts\Tool;
+use Laravel\Ai\Messages\Message;
+use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Promptable;
 
-#[MaxSteps(10)]
+#[MaxSteps(self::MAX_STEPS)]
 class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversations
 {
     use Promptable;
     use RemembersConversationsTrait;
+
+    public const MAX_STEPS = 10;
 
     public function __construct(
         private readonly ProviderModel $model,
@@ -96,7 +100,23 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
 
     public function middleware(): array
     {
-        return [new PrepareMessagesForModel($this->model->supports_images, $this->skillReminder())];
+        return [$this->preparation()];
+    }
+
+    /**
+     * Riwayat dan pertanyaannya seperti yang diterima model, untuk penyedia yang tidak lewat SDK.
+     *
+     * @param  ?UserMessage  $question  kosong kalau jawaban yang dijeda sedang dilanjutkan
+     * @return list<Message>
+     */
+    public function preparedMessages(?UserMessage $question): array
+    {
+        return $this->preparation()->prepare([...$this->messages(), ...$question === null ? [] : [$question]]);
+    }
+
+    private function preparation(): PrepareMessagesForModel
+    {
+        return new PrepareMessagesForModel($this->model->supports_images, $this->skillReminder());
     }
 
     /**

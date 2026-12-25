@@ -4,8 +4,12 @@ namespace App\Chat;
 
 use App\Ai\ChatAgent;
 use App\Ai\ErrorTranslator;
+use App\Ai\ProviderDriver;
 use App\Ai\ProviderRegistry;
 use App\Ai\ToolActivity;
+use App\Claude\ClaudeProgram;
+use App\Claude\ClaudeTurn;
+use App\Claude\Waiting;
 use Generator;
 use Laravel\Ai\Approvals\Decision;
 use Laravel\Ai\Approvals\Decisions;
@@ -27,6 +31,7 @@ class SendMessage
         private readonly TurnRecorder $recorder,
         private readonly Proposals $proposals,
         private readonly ErrorTranslator $errors,
+        private readonly ClaudeProgram $claude,
     ) {}
 
     /**
@@ -51,15 +56,15 @@ class SendMessage
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
 
-            $stream = (new ChatAgent($turn->model, $context, isResuming: $turn->resumes !== null))
-                ->continue($turn->conversationId, as: $turn->user)
-                ->stream(
-                    $turn->resumes === null ? $turn->text : $this->decisions($turn->resumes),
-                    $turn->attachments(),
-                    provider: $this->registry->register($provider),
-                    model: $turn->model->model,
-                    timeout: (int) config('chat.request_timeout'),
-                );
+            $agent = (new ChatAgent($turn->model, $context, isResuming: $turn->resumes !== null))->continue($turn->conversationId, as: $turn->user);
+            $claude = $provider->driver === ProviderDriver::ClaudeSubscription ? ClaudeTurn::start($this->claude, $turn, $agent) : null;
+            $stream = $claude?->answer ?? $agent->stream(
+                $turn->resumes === null ? $turn->text : $this->decisions($turn->resumes),
+                $turn->attachments(),
+                provider: $this->registry->register($provider),
+                model: $turn->model->model,
+                timeout: (int) config('chat.request_timeout'),
+            );
 
             foreach ($stream as $event) {
                 if ($this->turns->stopRequested($turnId)) {
@@ -92,10 +97,16 @@ class SendMessage
                 } elseif ($event instanceof ReasoningDelta) {
                     // Dikirim setiap kali, karena nginx memutus aliran yang diam selama 60 detik.
                     yield ['type' => 'thinking'];
+                } elseif ($event instanceof Waiting) {
+                    yield ['type' => 'progress'];
                 }
             }
 
-            $this->recorder->recordCompleted($turn, $stream->assistantMessageId, $context);
+            if ($claude === null) {
+                $this->recorder->recordCompleted($turn, $stream->assistantMessageId, $context);
+            } else {
+                $this->recorder->recordAnswered($turn, $partial, $claude->steps(), $claude->answer->isPaused(), $context);
+            }
 
             yield ['type' => 'done'];
         } catch (Throwable $exception) {

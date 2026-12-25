@@ -3,7 +3,6 @@
 namespace App\Pc;
 
 use App\Models\Command;
-use Dotenv\Dotenv;
 use Illuminate\Contracts\Process\InvokedProcess;
 use Illuminate\Support\Facades\Process;
 use Throwable;
@@ -96,23 +95,11 @@ class CommandRunner
     private function start(Command $command): InvokedProcess
     {
         return Process::path($command->folder)
-            ->env($this->withoutAppSecrets())
+            ->env(ChildEnvironment::withoutAppSecrets())
             // JSON hanya berisi huruf ASCII, jadi tidak ada huruf yang berubah di perjalanan.
             ->input(json_encode(['command' => $command->command], JSON_THROW_ON_ERROR))
             ->forever()
             ->start(PowerShell::script('run-command'));
-    }
-
-    /**
-     * Laravel menaruh isi .env di lingkungan prosesnya, termasuk kunci yang membuka API key pengguna.
-     *
-     * @return array<string, false>
-     */
-    private function withoutAppSecrets(): array
-    {
-        $file = app()->environmentFilePath();
-
-        return is_file($file) ? array_fill_keys(array_keys(Dotenv::parse((string) file_get_contents($file))), false) : [];
     }
 
     /** Hanya satu permintaan yang bisa mengambil perintah ini. */

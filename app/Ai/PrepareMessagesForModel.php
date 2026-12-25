@@ -19,7 +19,7 @@ use Laravel\Ai\ToolChoice;
  */
 class PrepareMessagesForModel
 {
-    private const TOOLS_USED_UP = '(Catatan aplikasi: Alat tidak bisa dipakai lagi. Jawab pengguna sekarang dengan yang sudah kamu ketahui. Jangan menulis panggilan alat.)';
+    public const TOOLS_USED_UP = '(Catatan aplikasi: Alat tidak bisa dipakai lagi. Jawab pengguna sekarang dengan yang sudah kamu ketahui. Jangan menulis panggilan alat.)';
 
     private const UNANSWERED = '(Pesan ini tidak sempat dijawab karena dihentikan atau gagal.)';
 

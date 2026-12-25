@@ -46,6 +46,7 @@ class ProviderController extends Controller
                 'label' => $driver->label(),
                 'default_url' => $driver->defaultUrl(),
                 'requires_api_key' => $driver->requiresApiKey(),
+                'uses_account' => $driver->usesAccount(),
             ], ProviderDriver::cases()),
             'folders' => Folder::query()->orderBy('name')->get()->map(fn (Folder $folder): array => [
                 ...$folder->only(['id', 'name', 'path', 'can_write', 'local_only']),

@@ -1,10 +1,13 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
-import { nextTick, onMounted, ref, useId, useTemplateRef } from 'vue';
+import { computed, nextTick, onMounted, ref, useId, useTemplateRef } from 'vue';
 import { post } from '../lib/http';
+import ClaudeSignIn from './ClaudeSignIn.vue';
 
 const props = defineProps({
     guide: { type: Object, required: true },
+    // Panduan API key untuk penyedia yang sama, kalau masih bisa dipakai.
+    keyGuide: { type: Object, default: null },
 });
 
 const emit = defineEmits(['close']);
@@ -13,7 +16,15 @@ const id = useId();
 const dialog = useTemplateRef('dialog');
 const heading = useTemplateRef('heading');
 
-const step = ref(1);
+const guide = ref(props.guide);
+const step = ref(props.guide.steps[0]);
+const position = computed(() => guide.value.steps.indexOf(step.value) + 1);
+const title = computed(() => ({
+    account: `Pakai langganan ${guide.value.name}`,
+    key: `Buat API key ${guide.value.name}`,
+    paste: 'Tempel API key',
+    model: 'Pilih model dan coba',
+})[step.value]);
 const apiKey = ref('');
 const models = ref([]);
 const chosen = ref('');
@@ -43,13 +54,19 @@ async function send(action) {
     }
 }
 
+function useApiKey() {
+    guide.value = props.keyGuide;
+
+    return goTo('key');
+}
+
 function connect() {
     return send(async () => {
-        const response = await post('/settings/connections', { driver: props.guide.driver, api_key: apiKey.value.trim() });
+        const response = await post('/settings/connections', { driver: guide.value.driver, api_key: apiKey.value.trim() });
 
         models.value = (await response.json()).models;
         apiKey.value = '';
-        await goTo(3);
+        await goTo('model');
     });
 }
 
@@ -64,7 +81,7 @@ function tryModel() {
 
 /** Provider baru muncul di Pengaturan setelah dialog ditutup. */
 function close() {
-    if (step.value === 3) {
+    if (step.value === 'model') {
         router.reload();
     }
 
@@ -91,13 +108,17 @@ onMounted(() => dialog.value.showModal());
     >
         <div class="space-y-5 p-6">
             <header>
-                <p class="text-sm text-stone-600 dark:text-stone-400">Langkah {{ step }} dari 3</p>
+                <p class="text-sm text-stone-600 dark:text-stone-400">Langkah {{ position }} dari {{ guide.steps.length }}</p>
                 <h2 :id="`${id}-judul`" ref="heading" tabindex="-1" class="font-semibold outline-none">
-                    {{ step === 1 ? `Buat API key ${guide.name}` : step === 2 ? 'Tempel API key' : 'Pilih model dan coba' }}
+                    {{ title }}
                 </h2>
             </header>
 
-            <div v-if="step === 1" class="space-y-4 text-sm">
+            <ClaudeSignIn v-if="step === 'account'" action="Pakai langganan ini" :is-working="isWorking" @ready="connect" @cancel="dialog.close()">
+                <button v-if="keyGuide" type="button" class="mr-auto underline" :disabled="isWorking" @click="useApiKey">Pakai API key saja</button>
+            </ClaudeSignIn>
+
+            <div v-else-if="step === 'key'" class="space-y-4 text-sm">
                 <p>Buka {{ guide.keyPage }}, masuk dengan akun Anda, lalu buat API key baru dan salin.</p>
                 <a :href="guide.keyUrl" target="_blank" rel="noopener noreferrer" class="button inline-block">Buka {{ guide.keyPage }}</a>
                 <p>
@@ -107,24 +128,24 @@ onMounted(() => dialog.value.showModal());
                 <p v-if="guide.warning" class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">{{ guide.warning }}</p>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="button" @click="dialog.close()">Batal</button>
-                    <button type="button" class="button button-primary" @click="goTo(2)">Key sudah disalin</button>
+                    <button type="button" class="button button-primary" @click="goTo('paste')">Key sudah disalin</button>
                 </div>
             </div>
 
-            <form v-else-if="step === 2" class="space-y-4 text-sm" @submit.prevent="connect">
+            <form v-else-if="step === 'paste'" class="space-y-4 text-sm" @submit.prevent="connect">
                 <label class="block space-y-1">
                     <span class="font-medium">API key {{ guide.name }}</span>
                     <input v-model="apiKey" type="password" class="field" autocomplete="off" spellcheck="false" :disabled="isWorking" />
                 </label>
                 <p class="text-stone-600 dark:text-stone-400">Key disimpan terenkripsi di PC ini, dan hanya dikirim ke {{ guide.name }}.</p>
                 <div class="flex justify-end gap-2">
-                    <button type="button" class="button" :disabled="isWorking" @click="goTo(1)">Kembali</button>
+                    <button type="button" class="button" :disabled="isWorking" @click="goTo('key')">Kembali</button>
                     <button class="button button-primary" :disabled="isWorking || !apiKey.trim()">{{ isWorking ? 'Memeriksa key…' : 'Periksa dan simpan' }}</button>
                 </div>
             </form>
 
             <form v-else class="space-y-4 text-sm" @submit.prevent="tryModel">
-                <p>Key tersimpan, dan {{ models.length }} model siap dipilih. Kirim satu pesan pendek untuk memastikan kreditnya juga aktif. Ini memakai sedikit kredit.</p>
+                <p>{{ guide.name }} terhubung, dan {{ models.length }} model siap dipilih. Kirim satu pesan pendek untuk memastikan modelnya menjawab. {{ guide.usage }}</p>
                 <label class="block space-y-1">
                     <span class="font-medium">Model</span>
                     <select v-model="chosen" class="field" :disabled="isWorking" @change="answeredBy = ''">

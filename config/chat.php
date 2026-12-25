@@ -56,4 +56,11 @@ return [
         'output_in_history' => 2_000,
     ],
 
+    // Claude Code, untuk memakai langganan Claude. Kalau kosong, programnya dicari dan foldernya ditentukan sendiri.
+    'claude' => [
+        'command' => null,
+        'folder' => null,
+        'login_seconds' => 300,
+    ],
+
 ];

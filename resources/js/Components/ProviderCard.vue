@@ -2,6 +2,7 @@
 import { router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { matches } from '../lib/search';
+import ClaudeSignIn from './ClaudeSignIn.vue';
 import LoadingModal from './LoadingModal.vue';
 import ProviderForm from './ProviderForm.vue';
 
@@ -16,9 +17,11 @@ const withModal = { ...keepPlace, showProgress: false };
 
 const isEditing = ref(false);
 const isDeleting = ref(false);
+const isSigningIn = ref(false);
 const working = ref('');
 const search = ref('');
 
+const driver = computed(() => props.drivers.find(({ value }) => value === props.provider.driver));
 const models = computed(() => props.provider.models.filter(({ model }) => matches(search.value, model)));
 
 function contact(action) {
@@ -62,11 +65,12 @@ const loading = computed(() => {
             <div class="min-w-0 flex-1">
                 <h2 class="truncate font-semibold">{{ provider.name }}</h2>
                 <p class="truncate text-sm text-stone-500">
-                    {{ provider.is_active ? '' : 'Nonaktif · ' }}{{ provider.is_local ? 'Di PC ini · ' : '' }}{{ provider.url ?? drivers.find(({ value }) => value === provider.driver).label }}
+                    {{ provider.is_active ? '' : 'Nonaktif · ' }}{{ provider.is_local ? 'Di PC ini · ' : '' }}{{ provider.url ?? driver.label }}
                 </p>
             </div>
             <button type="button" class="button" :disabled="working !== ''" @click="contact('test')">{{ working === 'test' ? 'Menguji…' : 'Tes koneksi' }}</button>
             <button type="button" class="button" :disabled="working === 'test'" @click="contact('fetch-models')">Ambil daftar model</button>
+            <button v-if="driver.uses_account" type="button" class="button" :aria-expanded="isSigningIn" @click="isSigningIn = !isSigningIn">Login</button>
             <button type="button" class="button" @click="isEditing = true">Ubah</button>
             <template v-if="isDeleting">
                 <button type="button" class="button text-red-700 dark:text-red-400" @click="router.delete(url, { preserveScroll: true })">Ya, hapus</button>
@@ -74,6 +78,8 @@ const loading = computed(() => {
             </template>
             <button v-else type="button" class="button" @click="isDeleting = true">Hapus</button>
         </div>
+
+        <ClaudeSignIn v-if="isSigningIn" action="Selesai" @ready="isSigningIn = false" @cancel="isSigningIn = false" />
 
         <input v-if="provider.models.length > 10" v-model="search" type="search" class="field" placeholder="Cari model…" aria-label="Cari model" />
 

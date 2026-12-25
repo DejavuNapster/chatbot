@@ -19,15 +19,17 @@ class ConnectionRequest extends FormRequest
             'driver' => [
                 'bail',
                 'required',
-                Rule::enum(ProviderDriver::class)->only([ProviderDriver::Gemini, ProviderDriver::Anthropic]),
+                Rule::enum(ProviderDriver::class)->only([ProviderDriver::Gemini, ProviderDriver::Anthropic, ProviderDriver::ClaudeSubscription]),
                 function (string $attribute, string $value, Closure $fail): void {
-                    if (Provider::query()->where('driver', $value)->exists()) {
-                        $fail(ProviderDriver::from($value)->shortName().' sudah ada di Pengaturan. Ganti key-nya lewat tombol Ubah.');
+                    $driver = ProviderDriver::from($value);
+
+                    if (Provider::query()->where('driver', $driver)->exists()) {
+                        $fail($driver->shortName().' sudah ada di Pengaturan.'.($driver->usesAccount() ? '' : ' Ganti key-nya lewat tombol Ubah.'));
                     }
                 },
             ],
             // Baris baru di dalam key akan menambah header lain ke permintaannya.
-            'api_key' => ['bail', 'required', 'string', 'max:1000', 'regex:/^[\x21-\x7E]+$/D'],
+            'api_key' => [Rule::excludeIf($this->enum('driver', ProviderDriver::class)?->usesAccount() ?? false), 'bail', 'required', 'string', 'max:1000', 'regex:/^[\x21-\x7E]+$/D'],
         ];
     }
 
