@@ -15,9 +15,9 @@ const isProposed = computed(() => props.draft.status === 'proposed');
 const title = computed(
     () =>
         ({
-            proposed: isChange.value ? 'Usulan perubahan jurus' : 'Draf jurus',
-            saved: isChange.value ? 'Perubahan jurus disimpan' : 'Jurus disimpan',
-            discarded: isChange.value ? 'Usulan perubahan dibuang' : 'Draf jurus dibuang',
+            proposed: isChange.value ? 'Usulan perubahan skill' : 'Draf skill',
+            saved: isChange.value ? 'Perubahan skill disimpan' : 'Skill disimpan',
+            discarded: isChange.value ? 'Usulan perubahan dibuang' : 'Draf skill dibuang',
         })[props.draft.status],
 );
 
@@ -56,7 +56,7 @@ function cancelEditing() {
                 <span class="font-medium">{{ title }}</span>
                 <span class="text-stone-500 dark:text-stone-400"> · {{ isProposed ? 'belum disimpan' : draft.name }}</span>
             </p>
-            <Link v-if="draft.status === 'saved'" href="/skills" class="button">Buka Jurus</Link>
+            <Link v-if="draft.status === 'saved'" href="/skills" class="button">Buka Skill</Link>
         </header>
 
         <div v-if="isProposed && isEditing" class="border-t border-stone-200 p-3 dark:border-stone-800">

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Jurus baru atau perubahan jurus yang disusun model. Tampil di bawah jawabannya sampai pengguna memutuskan.
+ * Skill baru atau perubahan skill yang disusun model. Tampil di bawah jawabannya sampai pengguna memutuskan.
  *
  * @property int $id
  * @property string $conversation_id
@@ -40,7 +40,7 @@ class SkillDraft extends Model
     }
 
     /**
-     * Jurus yang diubah. Untuk jurus baru, terisi setelah disimpan.
+     * Skill yang diubah. Untuk skill baru, terisi setelah disimpan.
      *
      * @return BelongsTo<Skill, $this>
      */
@@ -49,7 +49,7 @@ class SkillDraft extends Model
         return $this->belongsTo(Skill::class);
     }
 
-    /** Jurusnya sudah berubah sejak draf ini disusun, jadi perbedaan yang dilihat pengguna tidak berlaku lagi. */
+    /** Skill-nya sudah berubah sejak draf ini disusun, jadi perbedaan yang dilihat pengguna tidak berlaku lagi. */
     public function isStale(): bool
     {
         return $this->before !== null && $this->skill !== null && $this->skill->content() !== $this->before;
@@ -60,8 +60,8 @@ class SkillDraft extends Model
     {
         return match ($this->status) {
             DraftStatus::Proposed => 'Drafnya tampil di bawah jawaban ini. Pengguna belum menyimpannya.',
-            DraftStatus::Saved => 'Pengguna menyimpan jurus ini.',
-            DraftStatus::Discarded => 'Pengguna membuang draf ini, jadi tidak ada jurus yang disimpan atau berubah.',
+            DraftStatus::Saved => 'Pengguna menyimpan skill ini.',
+            DraftStatus::Discarded => 'Pengguna membuang draf ini, jadi tidak ada skill yang disimpan atau berubah.',
         };
     }
 

@@ -213,7 +213,7 @@ class TurnRecorder
         $this->touch($turn);
     }
 
-    /** Tampilkan perubahan ingatan, usulan, dan draf jurus dari giliran ini di bawah jawabannya. */
+    /** Tampilkan perubahan ingatan, usulan, dan draf skill dari giliran ini di bawah jawabannya. */
     private function attach(PendingTurn $turn, string $answerId): void
     {
         $this->memories->attach($turn->conversationId, $answerId);

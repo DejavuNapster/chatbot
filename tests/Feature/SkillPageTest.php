@@ -14,7 +14,7 @@ class SkillPageTest extends TestCase
 
     private const RAPIKAN = ['name' => 'Rapikan Unduhan', 'when_to_use' => 'Saat Unduhan berantakan.', 'steps' => "1. Lihat isinya.\n2. Kelompokkan."];
 
-    public function test_halaman_jurus_menampilkan_isi_dan_percakapan_asalnya(): void
+    public function test_halaman_skill_menampilkan_isi_dan_percakapan_asalnya(): void
     {
         $percakapan = $this->pendingTurn('Bereskan Unduhan')->conversationId;
         Skill::factory()->create([...self::RAPIKAN, 'conversation_id' => $percakapan]);
@@ -32,7 +32,7 @@ class SkillPageTest extends TestCase
             ->where('skills.1.conversation', ['id' => $percakapan, 'title' => 'Bereskan Unduhan']));
     }
 
-    public function test_pengguna_menulis_mengubah_dan_menghapus_jurus(): void
+    public function test_pengguna_menulis_mengubah_dan_menghapus_skill(): void
     {
         $this->post('/skills', ['name' => '  Rapikan   Unduhan ', 'when_to_use' => "Saat\nberantakan", 'steps' => "\n1. Lihat.  \r\n\r\n\r\n\r\n   - Semua file.\r\n", 'local_only' => true])->assertRedirect()->assertSessionHasNoErrors();
         $skill = Skill::query()->sole();
@@ -53,7 +53,7 @@ class SkillPageTest extends TestCase
      * @param  array<string, mixed>  $input
      */
     #[DataProvider('mistakes')]
-    public function test_jurus_yang_tidak_sah_ditolak_dengan_penjelasan(array $input, string $field, string $message): void
+    public function test_skill_yang_tidak_sah_ditolak_dengan_penjelasan(array $input, string $field, string $message): void
     {
         Skill::factory()->create(['name' => 'Buat Laporan']);
 
@@ -68,11 +68,11 @@ class SkillPageTest extends TestCase
     public static function mistakes(): array
     {
         return [
-            'tanpa nama' => [['name' => ' '], 'name', 'Isi nama jurusnya.'],
-            'nama panjang' => [['name' => str_repeat('a', 51)], 'name', 'Nama jurus maksimal 50 huruf.'],
-            'nama diawali garis miring' => [['name' => '/rapikan'], 'name', 'Nama jurus harus diawali huruf atau angka.'],
-            'nama sudah dipakai' => [['name' => 'buat  LAPORAN'], 'name', 'Sudah ada jurus dengan nama ini.'],
-            'tanpa waktu' => [['when_to_use' => ''], 'when_to_use', 'Jelaskan kapan jurus ini dipakai.'],
+            'tanpa nama' => [['name' => ' '], 'name', 'Isi nama skill-nya.'],
+            'nama panjang' => [['name' => str_repeat('a', 51)], 'name', 'Nama skill maksimal 50 huruf.'],
+            'nama diawali garis miring' => [['name' => '/rapikan'], 'name', 'Nama skill harus diawali huruf atau angka.'],
+            'nama sudah dipakai' => [['name' => 'buat  LAPORAN'], 'name', 'Sudah ada skill dengan nama ini.'],
+            'tanpa waktu' => [['when_to_use' => ''], 'when_to_use', 'Jelaskan kapan skill ini dipakai.'],
             'waktu panjang' => [['when_to_use' => str_repeat('a', 201)], 'when_to_use', 'Kapan dipakai maksimal 200 huruf.'],
             'tanpa langkah' => [['steps' => "\n "], 'steps', 'Isi langkahnya.'],
             'langkah panjang' => [['steps' => str_repeat('a', 4001)], 'steps', 'Langkah maksimal 4000 huruf.'],
@@ -80,16 +80,16 @@ class SkillPageTest extends TestCase
         ];
     }
 
-    public function test_jumlah_jurus_dibatasi_tetapi_yang_ada_tetap_bisa_diubah(): void
+    public function test_jumlah_skill_dibatasi_tetapi_yang_ada_tetap_bisa_diubah(): void
     {
         config(['chat.skills.max_count' => 1]);
         $skill = Skill::factory()->create(['name' => 'Buat Laporan']);
 
-        $this->post('/skills', self::RAPIKAN)->assertSessionHasErrors(['name' => 'Sudah ada 1 jurus. Hapus yang tidak dipakai dulu.']);
+        $this->post('/skills', self::RAPIKAN)->assertSessionHasErrors(['name' => 'Sudah ada 1 skill. Hapus yang tidak dipakai dulu.']);
         $this->patch("/skills/{$skill->id}", self::RAPIKAN)->assertSessionHasNoErrors();
     }
 
-    public function test_menghapus_percakapan_tidak_menghapus_jurusnya(): void
+    public function test_menghapus_percakapan_tidak_menghapus_skillnya(): void
     {
         $percakapan = $this->pendingTurn()->conversationId;
         $skill = Skill::factory()->create(['conversation_id' => $percakapan]);

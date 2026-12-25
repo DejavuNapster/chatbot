@@ -15,7 +15,7 @@ class SkillDraftController extends Controller
     {
         return $this->store->save($draft, $request->validated())
             ? back()
-            : back()->with('problem', 'Jurus ini sudah berubah sejak draf disusun. Minta model menyusunnya lagi, atau ubah di halaman Jurus.');
+            : back()->with('problem', 'Skill ini sudah berubah sejak draf disusun. Minta model menyusunnya lagi, atau ubah di halaman Skill.');
     }
 
     public function discard(SkillDraft $draft): RedirectResponse

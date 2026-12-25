@@ -27,7 +27,7 @@ const hasUnreadableImage = computed(
     () => props.model && !props.model.supports_images && files.value.some(({ upload }) => upload?.kind === 'image'),
 );
 
-/** Jurus khusus lokal yang dipanggil saat model online dipilih. */
+/** Skill khusus lokal yang dipanggil saat model online dipilih. */
 const withheldSkill = computed(() => {
     const skill = props.model && !props.model.is_local ? calledSkill(text.value, props.skills) : null;
 
@@ -139,7 +139,7 @@ function onKeydown(event) {
             Model {{ model.name }} tidak bisa membaca gambar. Pilih model lain atau hapus gambarnya.
         </p>
         <p v-if="withheldSkill" class="text-sm text-amber-700 dark:text-amber-400" role="alert">
-            Jurus “{{ withheldSkill.name }}” hanya untuk model lokal. Pilih model lokal untuk memakainya.
+            Skill “{{ withheldSkill.name }}” hanya untuk model lokal. Pilih model lokal untuk memakainya.
         </p>
         <p v-if="problem" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ problem }}</p>
 
@@ -152,7 +152,7 @@ function onKeydown(event) {
                 v-model="text"
                 class="field field-sizing-content max-h-60 min-h-11 resize-none py-2.5 text-base"
                 rows="1"
-                :placeholder="skills.length ? 'Tulis pesan, atau / untuk memakai jurus…' : 'Tulis pesan…'"
+                :placeholder="skills.length ? 'Tulis pesan, atau / untuk memakai skill…' : 'Tulis pesan…'"
                 aria-label="Pesan"
                 aria-autocomplete="list"
                 :aria-controls="menu?.listId"

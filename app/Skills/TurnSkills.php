@@ -5,28 +5,33 @@ namespace App\Skills;
 use App\Chat\PendingTurn;
 use App\Files\TurnFiles;
 use App\Models\Skill;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 use Laravel\Ai\Models\ConversationMessage;
 
 /**
- * Keadaan jurus selama satu giliran: apa yang boleh diketahui model ini, dan apa yang dipakainya.
+ * Keadaan skill selama satu giliran: apa yang boleh diketahui model ini, dan apa yang dipakainya.
  */
 class TurnSkills
 {
-    /** @var array<int, string> nama jurus yang dipakai di jawaban ini, menurut nomornya */
+    /** "Jurus" adalah sebutan lama untuk skill, dan tetap dikenali. */
+    private const MENTIONS = ['skill', 'jurus'];
+
+    /** @var array<int, string> nama skill yang dipakai di jawaban ini, menurut nomornya */
     private array $used = [];
 
     /** @var Collection<int, Skill> */
     private Collection $called;
 
-    /** @var list<int> jurus yang isinya sudah dibaca model di giliran ini */
+    /** @var list<int> skill yang isinya sudah dibaca model di giliran ini */
     private array $read = [];
 
     private int $drafts = 0;
 
     /**
      * @param  Collection<int, Skill>  $visible
-     * @param  bool  $isMentioned  pengguna menulis kata "jurus" di pesan ini
+     * @param  bool  $isMentioned  pengguna menyebut skill di pesan ini
      * @param  bool  $canDraft  pengguna pernah menulisnya di percakapan ini, jadi draf bukan permintaan dari isi file
      */
     private function __construct(
@@ -40,15 +45,15 @@ class TurnSkills
 
     public static function for(PendingTurn $turn, TurnFiles $files): self
     {
-        $isMentioned = mb_stripos($turn->text, 'jurus') !== false;
+        $isMentioned = Str::contains($turn->text, self::MENTIONS, ignoreCase: true);
         $canDraft = $isMentioned || ConversationMessage::query()
             ->where('conversation_id', $turn->conversationId)
             ->where('role', 'user')
-            ->whereLike('content', '%jurus%')
+            ->where(fn (Builder $query) => array_map(fn (string $word) => $query->orWhereLike('content', "%{$word}%"), self::MENTIONS))
             ->exists();
         $skills = new self($files, Skill::visibleTo($files->isLocal)->orderBy('id')->get(), $isMentioned, $canDraft);
 
-        // Saat jawaban dilanjutkan, pesannya kosong dan jurusnya sudah tercatat di jawaban itu.
+        // Saat jawaban dilanjutkan, pesannya kosong dan skill-nya sudah tercatat di jawaban itu.
         $skills->used = array_column($turn->resumes?->meta['skills'] ?? [], 'name', 'id');
 
         if (($called = $skills->visible->find(SkillCall::in($turn->text))) !== null) {
@@ -69,7 +74,7 @@ class TurnSkills
     }
 
     /**
-     * Jurus yang langkahnya harus sudah ada di petunjuk sejak awal giliran ini.
+     * Skill yang langkahnya harus sudah ada di petunjuk sejak awal giliran ini.
      *
      * @return Collection<int, Skill>
      */

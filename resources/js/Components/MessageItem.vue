@@ -41,7 +41,7 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
         <!-- eslint-disable-next-line vue/no-v-html -- sudah disaring oleh toSafeHtml -->
         <div v-if="message.text" class="markdown" v-html="html" />
         <p v-if="message.status === 'stopped'" class="text-sm text-stone-500">Dihentikan</p>
-        <p v-if="message.skills?.length" class="text-sm break-words text-stone-500 dark:text-stone-400">Memakai jurus: {{ message.skills.join(', ') }}</p>
+        <p v-if="message.skills?.length" class="text-sm break-words text-stone-500 dark:text-stone-400">Memakai skill: {{ message.skills.join(', ') }}</p>
         <p v-if="filesRead" class="text-sm break-words text-stone-500 dark:text-stone-400">Membaca: {{ filesRead }}</p>
         <p v-if="message.sources?.length" class="text-sm text-stone-500 dark:text-stone-400">
             Dari percakapan:

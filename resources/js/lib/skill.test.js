@@ -17,14 +17,14 @@ describe('calledSkill', () => {
         ['/Rapi', null],
         ['tolong /Rapikan', null],
         ['', null],
-    ])('mengenali jurus di awal %j', (text, expected) => {
+    ])('mengenali skill di awal %j', (text, expected) => {
         expect(calledSkill(text, ALL)).toBe(expected);
     });
 });
 
 describe('suggestSkills', () => {
     it.each([
-        ['semua jurus setelah garis miring', '/', ALL],
+        ['semua skill setelah garis miring', '/', ALL],
         ['nama yang cocok di awal didahulukan', '/r', [RAPIKAN, UNDUHAN, LAPORAN]],
         ['kata dari kapan dipakai', '/penuh', [UNDUHAN]],
         ['nama lengkap yang juga awal nama lain', '/rapikan', [RAPIKAN, UNDUHAN]],

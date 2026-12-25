@@ -4,13 +4,13 @@ import { suggestSkills } from '../lib/skill';
 
 const props = defineProps({ skills: { type: Array, required: true } });
 
-/** Isi kolom pesan. Daftarnya terbuka selama pengguna mengetik nama jurus setelah garis miring. */
+/** Isi kolom pesan. Daftarnya terbuka selama pengguna mengetik nama skill setelah garis miring. */
 const text = defineModel({ type: String, required: true });
 
 const listId = useId();
 const activeId = ref(null);
 
-/** Tulisan saat daftarnya ditutup atau sebuah jurus dipilih. Daftarnya terbuka lagi kalau tulisan itu dihapus. */
+/** Tulisan saat daftarnya ditutup atau sebuah skill dipilih. Daftarnya terbuka lagi kalau tulisan itu dihapus. */
 const dismissedAt = ref(null);
 
 const options = computed(() => (dismissedAt.value !== null && text.value.startsWith(dismissedAt.value) ? [] : suggestSkills(text.value, props.skills)));
@@ -68,7 +68,7 @@ defineExpose({ onKeydown, listId, activeOption });
         :id="listId"
         class="max-h-60 overflow-y-auto rounded-xl border border-stone-200 bg-white p-2 shadow-sm dark:border-stone-800 dark:bg-stone-900"
         role="listbox"
-        aria-label="Jurus"
+        aria-label="Skill"
         @mousedown.prevent
     >
         <li

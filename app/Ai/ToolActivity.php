@@ -23,8 +23,8 @@ class ToolActivity
             'jalankan_perintah' => 'Menyiapkan perintah PowerShell…',
             'kondisi_pc' => 'Memeriksa kondisi PC…',
             'cari_percakapan' => 'Mencari percakapan lama…',
-            'pakai_jurus' => is_string($arguments['nama'] ?? null) ? "Membuka jurus {$arguments['nama']}…" : 'Membuka jurus…',
-            'ajukan_jurus' => 'Menyusun draf jurus…',
+            'pakai_skill' => is_string($arguments['nama'] ?? null) ? "Membuka skill {$arguments['nama']}…" : 'Membuka skill…',
+            'ajukan_skill' => 'Menyusun draf skill…',
             default => null,
         };
     }
