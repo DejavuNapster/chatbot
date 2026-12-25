@@ -15,7 +15,7 @@ class FolderSettingsTest extends TestCase
 {
     use UsesFolders;
 
-    public function test_a_folder_can_be_registered_changed_and_removed(): void
+    public function test_folder_didaftarkan_diubah_dan_dicabut_tanpa_menghapus_isinya(): void
     {
         mkdir($this->disk.'\Kerja');
         file_put_contents($this->disk.'\Kerja\a.txt', 'x');
@@ -33,7 +33,7 @@ class FolderSettingsTest extends TestCase
         $this->assertFileExists($this->disk.'\Kerja\a.txt');
     }
 
-    public function test_the_audience_has_no_default(): void
+    public function test_siapa_yang_boleh_memakai_wajib_dipilih(): void
     {
         mkdir($this->disk.'\Kerja');
 
@@ -47,7 +47,7 @@ class FolderSettingsTest extends TestCase
      * @param  array<string, mixed>  $details
      */
     #[DataProvider('foldersThatCannotBeRegistered')]
-    public function test_unsuitable_folders_are_refused(array $details, string $field, string $message): void
+    public function test_folder_yang_tidak_cocok_ditolak(array $details, string $field, string $message): void
     {
         $this->folder('Unduhan');
         mkdir($this->disk.'\Kerja');
@@ -74,7 +74,7 @@ class FolderSettingsTest extends TestCase
         ];
     }
 
-    public function test_the_picker_lists_folders_but_not_files_or_protected_places(): void
+    public function test_pemilih_hanya_menampilkan_folder_yang_boleh_didaftarkan(): void
     {
         $this->folder('Unduhan', ['b/' => '', 'A/' => '', 'file.txt' => 'x', '.git/' => '']);
 
@@ -91,7 +91,7 @@ class FolderSettingsTest extends TestCase
         $this->assertSame(['Unduhan'], $names);
     }
 
-    public function test_the_picker_starts_with_common_folders_and_drives(): void
+    public function test_pemilih_diawali_folder_umum_dan_semua_drive(): void
     {
         $start = $this->getJson('/settings/folders/browse')->assertJsonPath('path', '')->assertJsonPath('parent', null);
 
@@ -100,7 +100,7 @@ class FolderSettingsTest extends TestCase
         $this->getJson('/settings/folders/browse?path='.urlencode('C:\\'))->assertJsonPath('parent', '');
     }
 
-    public function test_the_settings_page_shows_folders_and_marks_missing_ones(): void
+    public function test_pengaturan_menandai_folder_yang_hilang(): void
     {
         $this->folder('Unduhan');
         Folder::factory()->localOnly()->create(['name' => 'Arsip', 'path' => 'Q:\tidak-ada']);
@@ -111,7 +111,7 @@ class FolderSettingsTest extends TestCase
             ->where('pcAccess', 'local'));
     }
 
-    public function test_access_to_the_pc_condition_starts_local_and_can_be_changed(): void
+    public function test_kondisi_pc_awalnya_hanya_untuk_model_lokal(): void
     {
         $this->assertSame(PcAccess::Local, Setting::pcAccess());
 

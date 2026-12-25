@@ -40,6 +40,7 @@ class ConversationPresenter
                     ->filter()->values()->all(),
                 'memory_changes' => $changes->get($message->id, collect())
                     ->map(fn (MemoryChange $change): array => $change->summary())->all(),
+                'files' => $message->meta['files'] ?? [],
                 'sources' => collect($message->meta['sources'] ?? [])
                     ->map(fn (string $id): ?array => $sources->get($id)?->only(['id', 'title']))
                     ->filter()->values()->all(),

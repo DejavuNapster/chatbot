@@ -26,6 +26,7 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
         <!-- eslint-disable-next-line vue/no-v-html -- sudah disaring oleh toSafeHtml -->
         <div v-if="message.text" class="markdown" v-html="html" />
         <p v-if="message.status === 'stopped'" class="text-sm text-stone-500">Dihentikan</p>
+        <p v-if="message.files?.length" class="text-sm break-words text-stone-500 dark:text-stone-400">Membaca: {{ message.files.join(', ') }}</p>
         <p v-if="message.sources?.length" class="text-sm text-stone-500 dark:text-stone-400">
             Dari percakapan:
             <template v-for="(source, index) in message.sources" :key="source.id">

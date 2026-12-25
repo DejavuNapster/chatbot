@@ -13,7 +13,7 @@ class FolderAccessTest extends TestCase
 {
     use UsesFolders;
 
-    public function test_paths_start_with_the_name_of_a_registered_folder(): void
+    public function test_jalur_diawali_nama_folder_terdaftar(): void
     {
         $this->folder('Unduhan', ['2025/Laporan.pdf' => 'x']);
         $access = FolderAccess::forModel(isLocal: true);
@@ -27,7 +27,7 @@ class FolderAccessTest extends TestCase
         }
     }
 
-    public function test_a_path_may_point_to_something_that_does_not_exist_yet(): void
+    public function test_jalur_boleh_menunjuk_yang_belum_ada(): void
     {
         $this->folder('Unduhan');
 
@@ -38,7 +38,7 @@ class FolderAccessTest extends TestCase
         $this->assertFalse($found->exists());
     }
 
-    public function test_an_unknown_folder_is_explained_with_an_example(): void
+    public function test_folder_yang_tidak_dikenal_dijelaskan_dengan_contoh(): void
     {
         $this->folder('Unduhan');
 
@@ -48,7 +48,7 @@ class FolderAccessTest extends TestCase
     }
 
     #[DataProvider('pathsThatEscape')]
-    public function test_paths_cannot_leave_the_folder(string $path): void
+    public function test_jalur_tidak_bisa_keluar_dari_folder(string $path): void
     {
         $this->folder('Unduhan', ['a.txt' => 'x']);
         file_put_contents($this->disk.'\rahasia.txt', 'x');
@@ -77,7 +77,7 @@ class FolderAccessTest extends TestCase
         ];
     }
 
-    public function test_links_that_lead_outside_are_refused(): void
+    public function test_tautan_yang_menunjuk_keluar_ditolak(): void
     {
         $this->folder('Unduhan');
         mkdir($this->disk.'\luar');
@@ -89,7 +89,7 @@ class FolderAccessTest extends TestCase
         FolderAccess::forModel(isLocal: true)->resolve('Unduhan/tautan/a.txt');
     }
 
-    public function test_the_deepest_registered_folder_decides(): void
+    public function test_aturan_folder_yang_paling_dalam_yang_berlaku(): void
     {
         $this->folder('Dokumen', ['Rahasia/gaji.txt' => 'x', 'umum.txt' => 'x']);
         $this->folder('Dokumen/Rahasia', [], ['name' => 'Rahasia', 'local_only' => true, 'can_write' => false]);
@@ -108,7 +108,7 @@ class FolderAccessTest extends TestCase
         $online->resolve('Dokumen/Rahasia/gaji.txt');
     }
 
-    public function test_the_name_of_a_local_only_folder_is_not_revealed_to_online_models(): void
+    public function test_nama_folder_khusus_lokal_tidak_disebut_ke_model_online(): void
     {
         $this->folder('Unduhan');
         $this->folder('Brankas', [], ['local_only' => true]);
@@ -122,7 +122,7 @@ class FolderAccessTest extends TestCase
     }
 
     #[DataProvider('protectedPaths')]
-    public function test_protected_places_and_key_files_are_never_accessible(string $path): void
+    public function test_tempat_terlindungi_dan_file_kunci_tidak_bisa_diakses(string $path): void
     {
         $this->folder('Semua', ['proyek/.env' => 'x', 'proyek/.git/config' => 'x', 'kunci.PEM' => 'x']);
         $this->app->instance(ProtectedPlaces::class, new ProtectedPlaces([$this->disk.'\Semua\aplikasi']));
@@ -148,7 +148,7 @@ class FolderAccessTest extends TestCase
         ];
     }
 
-    public function test_the_default_protected_places_cover_windows_and_this_application(): void
+    public function test_windows_dan_aplikasi_ini_terlindungi_sejak_awal(): void
     {
         $places = new ProtectedPlaces;
 
@@ -160,7 +160,7 @@ class FolderAccessTest extends TestCase
         $this->assertTrue($places->isInside(dirname(base_path())));
     }
 
-    public function test_a_missing_folder_is_reported(): void
+    public function test_folder_yang_hilang_diberitahukan(): void
     {
         $this->folder('Unduhan');
         rmdir($this->disk.'\Unduhan');

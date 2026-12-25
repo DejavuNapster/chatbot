@@ -4,6 +4,7 @@ namespace App\Chat;
 
 use App\Ai\ChatAgent;
 use App\Ai\TranslatedError;
+use App\Files\TurnFiles;
 use App\Memory\MemoryStore;
 use App\Memory\TurnMemory;
 use App\Models\Upload;
@@ -42,7 +43,7 @@ class TurnRecorder
     /**
      * Jawabannya sudah disimpan SDK. Yang ditambahkan di sini adalah hal yang tidak diketahui SDK.
      */
-    public function recordCompleted(PendingTurn $turn, ?string $messageId, TurnMemory $memory): void
+    public function recordCompleted(PendingTurn $turn, ?string $messageId, TurnMemory $memory, TurnFiles $files): void
     {
         $answer = ConversationMessage::query()->find($messageId);
 
@@ -50,20 +51,20 @@ class TurnRecorder
             return;
         }
 
-        DB::transaction(function () use ($turn, $answer, $memory): void {
-            $answer->update(['meta' => [...$answer->meta, ...$this->meta($turn, $memory)]]);
+        DB::transaction(function () use ($turn, $answer, $memory, $files): void {
+            $answer->update(['meta' => [...$answer->meta, ...$this->meta($turn, $memory, $files)]]);
             $this->memories->attach($turn->conversationId, $answer->id);
         });
     }
 
-    public function recordStopped(PendingTurn $turn, string $partial, TurnMemory $memory): void
+    public function recordStopped(PendingTurn $turn, string $partial, TurnMemory $memory, TurnFiles $files): void
     {
-        DB::transaction(function () use ($turn, $partial, $memory): void {
+        DB::transaction(function () use ($turn, $partial, $memory, $files): void {
             $this->storeUserMessage($turn);
 
             // Jawaban kosong tetap disimpan kalau ingatan sudah berubah, supaya keterangannya bisa tampil.
             if ($partial !== '' || $this->memories->hasUnattached($turn->conversationId)) {
-                $this->storeAnswer($turn, $partial, MessageStatus::Completed, $memory, ['stopped' => true]);
+                $this->storeAnswer($turn, $partial, MessageStatus::Completed, $memory, $files, ['stopped' => true]);
             }
         });
     }
@@ -71,9 +72,9 @@ class TurnRecorder
     /**
      * @param  ?string  $lastMessageId  pesan terakhir sebelum giliran ini dimulai
      */
-    public function recordFailed(PendingTurn $turn, string $partial, TranslatedError $error, TurnMemory $memory, ?string $lastMessageId): void
+    public function recordFailed(PendingTurn $turn, string $partial, TranslatedError $error, TurnMemory $memory, TurnFiles $files, ?string $lastMessageId): void
     {
-        DB::transaction(function () use ($turn, $partial, $error, $memory, $lastMessageId): void {
+        DB::transaction(function () use ($turn, $partial, $error, $memory, $files, $lastMessageId): void {
             // Kalau alat sempat berjalan, SDK sudah menyimpan giliran gagal ini dengan caranya sendiri.
             ConversationMessage::query()
                 ->where('conversation_id', $turn->conversationId)
@@ -81,7 +82,7 @@ class TurnRecorder
                 ->delete();
 
             $this->storeUserMessage($turn);
-            $this->storeAnswer($turn, $partial, MessageStatus::Failed, $memory, [
+            $this->storeAnswer($turn, $partial, MessageStatus::Failed, $memory, $files, [
                 'error' => $error->message,
                 'needs_settings' => $error->needsSettings,
             ]);
@@ -127,7 +128,7 @@ class TurnRecorder
     /**
      * @param  array<string, mixed>  $meta
      */
-    private function storeAnswer(PendingTurn $turn, string $text, MessageStatus $status, TurnMemory $memory, array $meta): void
+    private function storeAnswer(PendingTurn $turn, string $text, MessageStatus $status, TurnMemory $memory, TurnFiles $files, array $meta): void
     {
         $answer = ConversationMessage::query()->create([
             'id' => (string) Str::uuid7(),
@@ -138,10 +139,9 @@ class TurnRecorder
             'role' => 'assistant',
             'content' => $text,
             'attachments' => [],
-            // SDK menyusun riwayat dari `steps`, bukan dari `content`.
-            'steps' => [['content' => $text, 'tool_calls' => [], 'reasoning' => '', 'replay_blocks' => [], 'provider_tool_calls' => []]],
+            'steps' => [],
             'usage' => [],
-            'meta' => ['provider' => $turn->model->provider->sdkName(), ...$this->meta($turn, $memory), ...$meta],
+            'meta' => ['provider' => $turn->model->provider->sdkName(), ...$this->meta($turn, $memory, $files), ...$meta],
             'status' => $status,
         ]);
 
@@ -151,9 +151,9 @@ class TurnRecorder
     }
 
     /**
-     * @return array{model: string, local: bool, sources: list<string>}
+     * @return array{model: string, local: bool, sources: list<string>, files: list<string>, used_files: bool, secret: bool}
      */
-    private function meta(PendingTurn $turn, TurnMemory $memory): array
+    private function meta(PendingTurn $turn, TurnMemory $memory, TurnFiles $files): array
     {
         return [
             // SDK mencatat nama yang dilaporkan server, yang bisa berbeda dari model yang dipilih pengguna.
@@ -161,6 +161,7 @@ class TurnRecorder
             // Menentukan apakah percakapan ini boleh ditemukan model online nanti.
             'local' => $memory->isLocal,
             'sources' => $memory->sources(),
+            ...$files->meta(),
         ];
     }
 }

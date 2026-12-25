@@ -2,18 +2,16 @@
 
 namespace Tests\Feature;
 
-use App\Ai\ProviderDriver;
 use App\Chat\SendMessage;
 use App\Memory\MemoryAction;
 use App\Memory\MemoryChangeStatus;
 use App\Memory\MemoryStore;
 use App\Models\Memory;
 use App\Models\MemoryChange;
-use App\Models\Provider;
 use App\Models\ProviderModel;
 use App\Models\Upload;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Laravel\Ai\Models\ConversationMessage;
 use Tests\Concerns\RunsTurns;
@@ -224,13 +222,15 @@ class MemoryToolsTest extends TestCase
 
     public function test_langkah_terakhir_meminta_jawaban_tanpa_alat(): void
     {
-        $this->fakeSteps([...array_fill(0, 5, [['cari_percakapan', ['kata_kunci' => 'pompa']]]), 'Tidak ketemu.']);
+        $this->fakeSteps([...array_fill(0, 9, [['cari_percakapan', ['kata_kunci' => 'pompa']]]), 'Tidak ketemu.']);
 
         $events = $this->send('Cari terus');
 
         $this->assertSame(['type' => 'done'], end($events));
-        $this->assertSame(['auto', 'auto', 'auto', 'auto', 'auto', 'none'], $this->sent()->pluck('tool_choice')->all());
-        $this->assertSame([5], array_keys(preg_grep('/Alat tidak bisa dipakai lagi/', $this->sentInstructions())));
+        $this->assertSame([...array_fill(0, 9, 'auto'), 'none'], $this->sent()->pluck('tool_choice')->all());
+        $last = $this->sent()->map(fn (Request $request): array => Arr::only(collect($request['messages'])->last(), ['role', 'content']));
+        $this->assertSame([9], $last->filter(fn (array $message): bool => str_contains($message['content'], 'Alat tidak bisa dipakai lagi'))->keys()->all());
+        $this->assertSame('user', $last[9]['role']);
     }
 
     public function test_dihentikan_setelah_ingatan_tersimpan_tetap_menampilkan_keterangannya(): void
@@ -270,49 +270,5 @@ class MemoryToolsTest extends TestCase
         $answer = ConversationMessage::query()->where('role', 'assistant')->sole();
         $this->assertSame('Baik.', $answer->content);
         $this->assertSame($answer->id, $change->refresh()->message_id);
-    }
-
-    /**
-     * @param  array<string, mixed>  $extra
-     * @return list<array<string, mixed>>
-     */
-    private function send(string $text, array $extra = [], ?ProviderModel $model = null): array
-    {
-        $model ??= ProviderModel::query()->first() ?? ProviderModel::factory()->create();
-
-        return $this->events($this->postJson('/turns', ['model_id' => $model->id, 'text' => $text, ...$extra]));
-    }
-
-    private function onlineModel(): ProviderModel
-    {
-        $provider = Provider::factory()->cloud(ProviderDriver::OpenAiCompatible)->create(['url' => 'https://openrouter.ai/api/v1']);
-
-        return ProviderModel::factory()->for($provider)->create();
-    }
-
-    /**
-     * @return Collection<int, Request>
-     */
-    private function sent(): Collection
-    {
-        return Http::recorded()->map(fn (array $pair): Request => $pair[0]);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function sentInstructions(): array
-    {
-        return $this->sent()->map(fn (Request $request): string => $request['messages'][0]['content'])->all();
-    }
-
-    /**
-     * Balasan alat yang diterima model di permintaan terakhir.
-     *
-     * @return list<string>
-     */
-    private function toolReplies(): array
-    {
-        return collect($this->sent()->last()['messages'])->where('role', 'tool')->pluck('content')->values()->all();
     }
 }

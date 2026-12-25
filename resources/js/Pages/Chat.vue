@@ -49,7 +49,7 @@ const status = computed(() => {
         return 'Masih menjawab…';
     }
 
-    return { waiting: 'Menunggu model…', thinking: 'Sedang berpikir…', stopping: 'Menghentikan…' }[turn.phase] ?? '';
+    return { waiting: 'Menunggu model…', thinking: turn.activity || 'Sedang berpikir…', stopping: 'Menghentikan…' }[turn.phase] ?? '';
 });
 
 function send({ text, uploads }) {

@@ -6,7 +6,7 @@ import { post, RequestFailed } from '../lib/http';
 /** Bagian halaman yang berubah setelah satu giliran selesai. */
 export const TURN_PROPS = ['conversations', 'conversation', 'messages', 'activeTurn'];
 
-const idle = () => ({ phase: 'idle', id: null, question: '', attachments: [], model: '', answer: '', replaces: 0 });
+const idle = () => ({ phase: 'idle', id: null, question: '', attachments: [], model: '', activity: '', answer: '', replaces: 0 });
 
 /**
  * Menjalankan satu giliran obrolan dari sisi browser.
@@ -27,8 +27,9 @@ export function useTurn() {
             if (window.location.pathname !== url) {
                 router.replace({ url, preserveState: true, preserveScroll: true });
             }
-        } else if (event.type === 'thinking' && turn.phase === 'waiting') {
+        } else if (event.type === 'thinking' && turn.phase !== 'stopping') {
             turn.phase = 'thinking';
+            turn.activity = event.activity ?? '';
         } else if (event.type === 'text') {
             turn.answer += event.delta;
 
