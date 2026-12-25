@@ -12,6 +12,7 @@ use Laravel\Ai\Exceptions\InvalidApiKeyException;
 use Laravel\Ai\Exceptions\ProviderConnectionException;
 use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Exceptions\RateLimitedException;
+use Laravel\Ai\Exceptions\StreamErrorException;
 use Throwable;
 
 class ErrorTranslator
@@ -20,7 +21,7 @@ class ErrorTranslator
 
     private const NO_TOOLS = '/support tool use|does not support tools|tools? (is|are) not supported/i';
 
-    private const INVALID_KEY = '/api.?key not valid|API_KEY_INVALID/i';
+    private const INVALID_KEY = '/api.?key not valid|API_KEY_INVALID|reported as leaked|unregistered callers/i';
 
     /**
      * @param  bool  $interrupted  benar kalau sebagian jawaban sudah diterima sebelum gagal
@@ -29,21 +30,39 @@ class ErrorTranslator
     {
         $status = $exception instanceof RequestException ? $exception->response->status() : null;
         $detail = $this->detail($exception);
+        // Penyedia juga bisa menolak setelah aliran jawabannya dimulai, tanpa status HTTP.
+        $streamError = $exception instanceof StreamErrorException ? (string) $exception->error?->type : '';
 
         return match (true) {
             $exception instanceof InvalidApiKeyException,
-            in_array($status, [401, 403], true),
+            $status === 401,
             preg_match(self::INVALID_KEY, $detail) === 1 => new TranslatedError(
-                "API key untuk {$provider->name} ditolak. Periksa kembali di Pengaturan.", needsSettings: true
+                "API key untuk {$provider->name} ditolak. Pastikan key-nya disalin utuh dan masih aktif.".(
+                    $provider->driver === ProviderDriver::Gemini ? ' Key yang baru dibuat bisa butuh sekitar satu menit untuk aktif.' : ''
+                ),
+                needsSettings: true,
             ),
 
             $exception instanceof InsufficientCreditsException,
-            $exception instanceof RateLimitedException,
-            in_array($status, [402, 429], true) => new TranslatedError(
-                "Batas pemakaian {$provider->name} sudah tercapai. Coba lagi nanti atau ganti model."
+            $status === 402 => new TranslatedError(
+                "Kredit atau batas biaya {$provider->name} habis. Isi lagi, tunggu kredit berikutnya, atau ganti model.",
+                helpUrl: $provider->billingUrl(),
             ),
 
-            $exception instanceof ProviderOverloadedException => new TranslatedError(
+            $exception instanceof RateLimitedException,
+            $status === 429,
+            str_contains($streamError, 'rate_limit') => new TranslatedError(
+                "Terlalu banyak permintaan ke {$provider->name}, atau jatahnya habis untuk sementara. Tunggu sebentar atau ganti model."
+            ),
+
+            $status === 403 => new TranslatedError(
+                "{$provider->name} menolak akun atau proyek ini. Periksa tagihan dan verifikasinya di halaman penyedia.",
+                helpUrl: $provider->billingUrl(),
+            ),
+
+            $exception instanceof ProviderOverloadedException,
+            in_array($status, [503, 529], true),
+            str_contains($streamError, 'overloaded') => new TranslatedError(
                 "Server {$provider->name} sedang sibuk. Coba lagi sebentar lagi."
             ),
 

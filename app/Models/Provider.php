@@ -50,6 +50,14 @@ class Provider extends Model
     }
 
     /**
+     * Alamat selain alamat resmi bisa milik perantara, yang tagihannya tidak ada di halaman penyedia.
+     */
+    public function billingUrl(): ?string
+    {
+        return $this->baseUrl() === $this->driver->defaultUrl() ? $this->driver->billingUrl() : null;
+    }
+
+    /**
      * Benar kalau alamat ini menunjuk ke PC tempat aplikasi berjalan.
      */
     public static function runsOnThisComputer(?string $url): bool

@@ -86,7 +86,7 @@ class TurnRecorder
      */
     public function recordFailed(PendingTurn $turn, string $partial, TranslatedError $error, TurnContext $context, ?string $lastMessageId): void
     {
-        $problem = ['error' => $error->message, 'needs_settings' => $error->needsSettings];
+        $problem = ['error' => $error->message, 'needs_settings' => $error->needsSettings, 'help_url' => $error->helpUrl];
 
         DB::transaction(function () use ($turn, $partial, $problem, $context, $lastMessageId): void {
             $this->proposals->cancelPending($turn->conversationId);

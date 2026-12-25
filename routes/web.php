@@ -3,6 +3,7 @@
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CommandAccessController;
 use App\Http\Controllers\CommandController;
+use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\FilePlanController;
 use App\Http\Controllers\FolderController;
 use App\Http\Controllers\MemoryChangeController;
@@ -55,6 +56,8 @@ Route::post('/commands/{command}/share', [CommandController::class, 'share'])->n
 
 Route::prefix('settings')->group(function () {
     Route::get('/', [ProviderController::class, 'index'])->name('settings');
+    Route::post('/connections', [ConnectionController::class, 'store'])->name('connections.store');
+    Route::post('/models/{model}/try', [ConnectionController::class, 'try'])->name('models.try');
     Route::post('/providers', [ProviderController::class, 'store'])->name('providers.store');
     Route::patch('/providers/{provider}', [ProviderController::class, 'update'])->name('providers.update');
     Route::delete('/providers/{provider}', [ProviderController::class, 'destroy'])->name('providers.destroy');

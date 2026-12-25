@@ -28,14 +28,23 @@ class ModelCatalog
     }
 
     /**
-     * Simpan model yang belum ada. Pada model lama, dukungan gambar hanya bisa bertambah,
-     * dan dukungan alat hanya diisi kalau belum diketahui.
-     *
-     * @return array{added: int, marked: int} jumlah model baru, dan jumlah model lama yang ditandai bisa membaca gambar
+     * @return array{added: int, marked: int}
      */
     public function sync(Provider $provider): array
     {
-        $available = collect($this->fetch($provider));
+        return $this->store($provider, $this->fetch($provider));
+    }
+
+    /**
+     * Simpan model yang belum ada. Pada model lama, dukungan gambar hanya bisa bertambah,
+     * dan dukungan alat hanya diisi kalau belum diketahui.
+     *
+     * @param  list<array{model: string, supports_images: ?bool, supports_tools: ?bool}>  $available
+     * @return array{added: int, marked: int} jumlah model baru, dan jumlah model lama yang ditandai bisa membaca gambar
+     */
+    public function store(Provider $provider, array $available): array
+    {
+        $available = collect($available);
         $new = $available->whereNotIn('model', $provider->models()->pluck('model'));
 
         // Disimpan dengan satu perintah. SQLite menulis ke disk pada setiap perintah,
@@ -59,7 +68,7 @@ class ModelCatalog
                 ->update(['supports_tools' => $supported]);
         }
 
-        $this->ensureDefault($provider, $new->pluck('model')->all());
+        $this->ensureDefault();
 
         return ['added' => $added, 'marked' => $marked];
     }
@@ -68,7 +77,7 @@ class ModelCatalog
     {
         $record = $provider->models()->firstOrCreate(['model' => $model], $this->initialSettings($provider, $model));
 
-        $this->ensureDefault($provider, [$model]);
+        $this->ensureDefault();
 
         return $record;
     }
@@ -85,14 +94,13 @@ class ModelCatalog
     }
 
     /**
-     * Kalau belum ada model bawaan sama sekali, pilih yang pertama aktif di antara model yang ditambahkan.
-     *
-     * @param  list<string>  $added
+     * Kalau tidak ada yang ditandai bawaan, tandai model yang memang sudah dipakai obrolan baru.
+     * Model yang baru ditambahkan tidak boleh menggantikannya diam-diam, karena bisa jadi model online.
      */
-    private function ensureDefault(Provider $provider, array $added): void
+    private function ensureDefault(): void
     {
         if (ProviderModel::query()->where('is_default', true)->doesntExist()) {
-            $provider->models()->whereIn('model', $added)->where('is_enabled', true)->reorder('id')->first()?->makeDefault();
+            ProviderModel::default()?->makeDefault();
         }
     }
 

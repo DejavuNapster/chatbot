@@ -57,8 +57,9 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
 
         <div v-if="message.status === 'failed'" class="space-y-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200" role="alert">
             <p>{{ message.error }}</p>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
                 <button v-if="canRetry" type="button" class="button" @click="$emit('retry')">Coba lagi</button>
+                <a v-if="message.help_url" :href="message.help_url" target="_blank" rel="noopener noreferrer" class="button">Buka halaman tagihan</a>
                 <Link v-if="message.needs_settings" href="/settings" class="button">Buka Pengaturan</Link>
             </div>
         </div>

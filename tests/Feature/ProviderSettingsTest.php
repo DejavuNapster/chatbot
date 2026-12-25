@@ -2,18 +2,24 @@
 
 namespace Tests\Feature;
 
+use App\Ai\ChatAgent;
 use App\Ai\ProviderDriver;
 use App\Models\Provider;
 use App\Models\ProviderModel;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Ai\Models\ConversationMessage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\RunsTurns;
 use Tests\TestCase;
 
 class ProviderSettingsTest extends TestCase
 {
+    use RunsTurns;
+
     public function test_api_key_disimpan_terenkripsi_dan_tidak_dikirim_ke_browser(): void
     {
         $this->post('/settings/providers', [
@@ -64,8 +70,8 @@ class ProviderSettingsTest extends TestCase
 
         $this->post("/settings/providers/{$provider->id}/fetch-models")->assertSessionHas('notice', '2 model baru ditambahkan.');
 
-        $this->assertDatabaseHas('provider_models', ['model' => 'qwen-vl', 'label' => 'Qwen', 'supports_images' => true]);
-        $this->assertDatabaseHas('provider_models', ['model' => 'llama-3', 'is_enabled' => true, 'is_default' => true]);
+        $this->assertDatabaseHas('provider_models', ['model' => 'qwen-vl', 'label' => 'Qwen', 'supports_images' => true, 'is_default' => true]);
+        $this->assertDatabaseHas('provider_models', ['model' => 'llama-3', 'is_enabled' => true, 'is_default' => false]);
         $this->assertDatabaseHas('provider_models', ['model' => 'text-embedding-nomic', 'is_enabled' => false]);
     }
 
@@ -199,6 +205,95 @@ class ProviderSettingsTest extends TestCase
         );
     }
 
+    public function test_tes_koneksi_provider_lokal_tidak_mengirim_pesan(): void
+    {
+        $provider = ProviderModel::factory()->create()->provider;
+        Http::fake(['localhost:1234/v1/models' => Http::response(['data' => [['id' => 'qwen']]])]);
+
+        $this->post("/settings/providers/{$provider->id}/test")->assertSessionHas('notice', 'Terhubung ke LM Studio. 1 model ditemukan.');
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_tes_koneksi_provider_online_mencoba_satu_model_tanpa_data_pengguna(): void
+    {
+        $provider = $this->claude(['claude-a', 'claude-b']);
+        $this->fakeClaude();
+
+        $this->post("/settings/providers/{$provider->id}/test")
+            ->assertSessionHas('notice', 'Terhubung ke Claude. 2 model ditemukan, dan claude-a menjawab.');
+
+        $request = $this->sent()->last();
+        $this->assertSame('claude-a', $request['model']);
+        $this->assertCount(1, $request['messages']);
+        $this->assertArrayNotHasKey('tools', $request->data());
+        $this->assertDatabaseEmpty('agent_conversations');
+    }
+
+    public function test_tes_koneksi_memakai_model_bawaan_lalu_model_yang_terakhir_menjawab(): void
+    {
+        $provider = $this->claude(['claude-a', 'claude-b', 'claude-c']);
+        $this->fakeClaude();
+        ConversationMessage::query()->create([
+            'id' => (string) str()->uuid7(), 'conversation_id' => $this->pendingTurn()->conversationId, 'agent' => ChatAgent::class, 'role' => 'assistant', 'content' => 'Halo',
+            'attachments' => [], 'steps' => [], 'usage' => [], 'meta' => ['provider' => $provider->sdkName(), 'model' => 'claude-c'], 'status' => 'completed',
+        ]);
+
+        $this->post("/settings/providers/{$provider->id}/test");
+        $this->assertSame('claude-c', $this->sent()->last()['model']);
+
+        $provider->models()->where('model', 'claude-b')->sole()->makeDefault();
+        $this->post("/settings/providers/{$provider->id}/test");
+        $this->assertSame('claude-b', $this->sent()->last()['model']);
+    }
+
+    public function test_tes_koneksi_gagal_kalau_kredit_habis_walaupun_daftar_model_berhasil(): void
+    {
+        $provider = $this->claude(['claude-a']);
+        $this->fakeClaude(Http::response(['error' => ['message' => 'Your credit balance is too low to access the Anthropic API.']], 400));
+
+        $this->post("/settings/providers/{$provider->id}/test")
+            ->assertSessionHas('problem', 'Kredit atau batas biaya Claude habis. Isi lagi, tunggu kredit berikutnya, atau ganti model.')
+            ->assertSessionHas('problem_url', 'https://platform.claude.com/spending/billing')
+            ->assertSessionMissing('notice');
+    }
+
+    public function test_tes_koneksi_tanpa_model_aktif_mengaku_belum_memeriksa_kredit(): void
+    {
+        $provider = $this->claude([]);
+        $this->fakeClaude();
+
+        $this->post("/settings/providers/{$provider->id}/test")->assertSessionHas(
+            'notice',
+            'Terhubung ke Claude. 2 model ditemukan. Kreditnya belum diperiksa karena belum ada model yang aktif di sini. Ambil daftar modelnya dulu.',
+        );
+    }
+
+    /**
+     * @param  list<string>  $models
+     */
+    private function claude(array $models): Provider
+    {
+        $provider = Provider::factory()->cloud(ProviderDriver::Anthropic)->create(['name' => 'Claude']);
+
+        foreach ($models as $model) {
+            ProviderModel::factory()->for($provider)->create(['model' => $model]);
+        }
+
+        return $provider;
+    }
+
+    private function fakeClaude(?PromiseInterface $answer = null): void
+    {
+        Http::fake([
+            'api.anthropic.com/v1/models*' => Http::response(['data' => [['id' => 'claude-a'], ['id' => 'claude-b']]]),
+            'api.anthropic.com/v1/messages' => $answer ?? Http::response([
+                'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-a', 'stop_reason' => 'end_turn',
+                'content' => [['type' => 'text', 'text' => 'Siap']], 'usage' => ['input_tokens' => 5, 'output_tokens' => 2],
+            ]),
+        ]);
+    }
+
     public function test_api_key_tidak_ditulis_ke_log(): void
     {
         $provider = Provider::factory()->cloud(ProviderDriver::OpenAi, 'sk-sangat-rahasia')->create();
@@ -209,7 +304,7 @@ class ProviderSettingsTest extends TestCase
         );
 
         $this->post("/settings/providers/{$provider->id}/test")
-            ->assertSessionHas('problem', 'API key untuk OpenAI ditolak. Periksa kembali di Pengaturan.');
+            ->assertSessionHas('problem', 'API key untuk OpenAI ditolak. Pastikan key-nya disalin utuh dan masih aktif.');
     }
 
     public function test_hanya_satu_model_bawaan(): void

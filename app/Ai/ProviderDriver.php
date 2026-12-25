@@ -19,6 +19,16 @@ enum ProviderDriver: string
         };
     }
 
+    public function shortName(): string
+    {
+        return match ($this) {
+            self::Anthropic => 'Claude',
+            self::Gemini => 'Gemini',
+            self::OpenAi => 'OpenAI',
+            self::OpenAiCompatible => 'OpenAI-compatible',
+        };
+    }
+
     public function defaultUrl(): ?string
     {
         return match ($this) {
@@ -26,6 +36,18 @@ enum ProviderDriver: string
             self::Gemini => 'https://generativelanguage.googleapis.com/v1beta',
             self::OpenAi => 'https://api.openai.com/v1',
             self::OpenAiCompatible => null,
+        };
+    }
+
+    /**
+     * Halaman tempat pengguna melihat kredit dan tagihannya.
+     */
+    public function billingUrl(): ?string
+    {
+        return match ($this) {
+            self::Anthropic => 'https://platform.claude.com/spending/billing',
+            self::Gemini => 'https://aistudio.google.com/billing',
+            self::OpenAi, self::OpenAiCompatible => null,
         };
     }
 
