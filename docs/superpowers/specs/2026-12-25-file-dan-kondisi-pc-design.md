@@ -1,7 +1,7 @@
 # Desain Tahap 3: File, Folder, dan Kondisi PC
 
 Tanggal: 2026-12-25
-Status: disetujui pengguna
+Status: disetujui pengguna, lalu disesuaikan setelah prototipe (lihat bagian 13)
 
 ## 1. Gambaran besar
 
@@ -59,6 +59,8 @@ Satu baris untuk setiap rencana yang diajukan model.
 | `conversation_id` | |
 | `message_id` | Jawaban tempat kartu rencana tampil. Kosong selama jawabannya belum tersimpan |
 | `tool_call_id` | Panggilan alat yang sedang menunggu |
+| `tool`, `arguments` | Permintaan asli dari model, untuk disertakan lagi di riwayat |
+| `is_local` | Bernilai benar kalau disusun oleh model lokal. Aturan folder untuk model itu diperiksa lagi saat dijalankan |
 | `status` | `pending`, `running`, `applied`, `declined`, `cancelled`, atau `undone` |
 
 `declined` berarti pengguna menekan **Jangan**. `cancelled` berarti rencana gugur karena pengguna mengirim pesan baru, menekan Stop, atau jawabannya gagal.
@@ -71,6 +73,7 @@ Satu baris untuk setiap rencana yang diajukan model.
 | `action` | `move`, `copy`, `delete`, `make_folder`, atau `write` |
 | `source`, `target` | Jalur seperti yang dilihat model, misalnya `Unduhan/PDF/a.pdf` |
 | `size`, `modified_at` | Keadaan file saat rencana dibuat |
+| `file_count` | Jumlah file di dalamnya, khusus menghapus folder |
 | `content`, `diff` | Khusus `write`: isi baru, dan baris yang berubah untuk pratinjau |
 | `status` | `pending`, `blocked`, `skipped`, `done`, `failed`, atau `undone` |
 | `note` | Penjelasan untuk pengguna, misalnya "sudah ada file bernama sama di tujuan" |
@@ -91,13 +94,16 @@ Pasangan `key` dan `value`. Isinya satu pengaturan: `pc_access` bernilai `local`
 | `Folder`, `FilePlan`, `FilePlanItem`, `Setting` | Model Eloquent |
 | `ProtectedPlaces` | Tempat dan nama file yang tidak pernah bisa disentuh |
 | `FolderAccess` | Mengubah jalur dari model menjadi alamat asli, dan menolak yang tidak boleh |
+| `FolderPicker` | Isi jendela pemilih folder di Pengaturan |
 | `FolderBrowser` | Melihat isi folder dan mencari file |
 | `FileReader`, `TextFile` | Membaca isi file, dan menulis teks tanpa mengubah penyandian serta gaya barisnya |
-| `PlanBuilder` | Memeriksa permintaan model dan mengubahnya menjadi rencana |
-| `PlanRunner` | Menjalankan dan mengurungkan rencana |
+| `PlanBuilder`, `TextChange` | Memeriksa permintaan model dan mengubahnya menjadi rencana |
+| `PlanStore`, `PlanReport` | Menyimpan rencana, dan menjelaskan hasilnya kepada model |
+| `PlanRunner`, `FileChanger`, `TextBackups` | Menjalankan dan mengurungkan rencana |
+| `PlanLock` | Memastikan hanya satu rencana yang dikerjakan pada satu waktu, dan mengenali rencana yang terhenti karena PC mati |
 | `RecycleBin`, `PcStatus`, `PowerShell` | Menjalankan skrip tetap milik aplikasi. Model tidak bisa menentukan isi skripnya |
 | `TurnFiles` | Keadaan satu giliran: folder yang boleh dipakai model ini, dan apa saja yang sudah dibacanya |
-| `ConversationHistory` | Menyusun riwayat untuk model: ringkasan rencana lama, dan jawaban rahasia yang ditahan |
+| `ConversationHistory` | Menyusun riwayat untuk model: rencana lama beserta hasilnya, dan jawaban rahasia yang ditahan |
 | Tujuh alat di `app/Ai/Tools` | Menerjemahkan argumen dan memanggil komponen di atas |
 
 Komponen lama yang berubah: `ChatAgent`, `SendMessage`, `PendingTurn`, `TurnRecorder`, `TurnRegistry`, `TurnController`, `TurnMemory`, `MemoryStore`, `ConversationSearch`, `ConversationPresenter`, dan `PrepareMessagesForModel`.
@@ -132,7 +138,7 @@ Alat hanya dikirim kalau bisa dipakai: tidak ada alat file tanpa folder terdafta
 
 ### Melihat dan mencari
 
-- `lihat_folder` menampilkan maksimal 200 isi, dengan ukuran dan tanggal. Kalau lebih, model juga menerima jumlah file per jenis.
+- `lihat_folder` menampilkan maksimal 200 isi, dengan ukuran dan tanggal. Jumlah file per jenis selalu disertakan, karena model lokal sering salah menghitung.
 - `cari_file` mencocokkan nama dulu, lalu isi file. Hasil maksimal 30. Pencarian isi berhenti setelah 15 detik dan memberi tahu kalau belum semua file diperiksa.
 - Pencarian melewati `node_modules`, `vendor`, dan folder yang namanya diawali titik.
 - File OneDrive yang hanya ada di online tetap ditemukan lewat namanya, tetapi isinya tidak dibuka saat mencari, supaya tidak terunduh diam-diam.
@@ -182,6 +188,7 @@ Aturan:
 - File yang sudah ada tidak pernah ditimpa oleh pemindahan atau penyalinan.
 - Penghapusan dikerjakan terakhir. Penghapusan ditolak kalau drive-nya tidak punya Recycle Bin, kalau Recycle Bin dimatikan, atau kalau filenya tidak muat, karena Windows akan menghapusnya secara permanen.
 - Kegagalan satu file tidak menghentikan yang lain.
+- Rencana yang terhenti karena PC atau aplikasinya mati dianggap dijalankan sebagian saat percakapannya dibuka lagi, supaya bisa diurungkan.
 
 ### Mengurungkan
 
@@ -195,7 +202,8 @@ Aturan:
 - Ingatan yang diterima dari percakapan yang memakai folder rahasia langsung bertanda **Hanya model lokal**.
 - Saat pengguna berganti ke model online, isi jawaban bertanda `secret` diganti dengan keterangan bahwa jawabannya tidak dikirim. Pesan yang diketik pengguna tetap terkirim.
 - Pencarian percakapan lama oleh model online tidak pernah mengembalikan jawaban bertanda `secret`.
-- Riwayat tidak memuat hasil alat lama. Sebagai gantinya, model menerima satu kalimat ringkasan untuk setiap rencana lama, supaya permintaan seperti "kembalikan yang tadi" bisa dipahami.
+- Riwayat tidak memuat hasil alat yang membaca. Rencana perubahan lama disertakan sebagai panggilan alat beserta hasilnya, supaya permintaan seperti "kembalikan yang tadi" bisa dipahami. Rencana dari jawaban bertanda `secret` tidak ikut terkirim ke model online.
+- Kalau ada jawaban yang ditahan, model online diberi tahu supaya tidak mencari atau mengarang isinya.
 - Nama dan isi file tidak ditulis ke log.
 
 ## 9. Tampilan
@@ -214,7 +222,7 @@ Aturan:
 
 | Keadaan | Isi | Tombol |
 |---|---|---|
-| Menunggu | Daftar file per tujuan dengan centang. Penghapusan terpisah dan berwarna merah. Perubahan teks menampilkan baris lama dan baru | **Jalankan (n)**, **Jangan** |
+| Menunggu | Daftar file per tujuan dengan centang. Penghapusan terpisah, paling atas, dan berwarna merah. Perubahan teks menampilkan baris lama dan baru | **Jalankan (n)**, **Jangan** |
 | Sudah dijalankan | Jumlah yang selesai, dilewati, dan gagal, dengan alasannya | **Urungkan** |
 | Ditolak atau batal | "Tidak dijalankan" | - |
 | Diurungkan | Yang kembali, dan yang tidak bisa dikembalikan | - |
@@ -260,3 +268,15 @@ Folder pribadi pengguna tidak dipakai untuk pengujian. Model online diuji oleh p
 6. Nama dan isi folder khusus lokal tidak ditemukan di permintaan ke provider online.
 7. Pertanyaan tentang kondisi PC dijawab dengan angka yang sesuai.
 8. Semua tes otomatis lulus.
+
+## 13. Penyesuaian setelah prototipe
+
+Keputusan pengguna di bagian 2 tidak berubah. Yang disesuaikan:
+
+| Bagian | Semula | Sekarang | Alasan |
+|---|---|---|---|
+| Riwayat rencana lama | Satu kalimat ringkasan | Panggilan alat dan hasilnya | Model meniru kalimatnya dan mengaku sudah memindahkan file tanpa mengajukan apa pun |
+| Jawaban yang ditahan dari model online | Keterangan di riwayat | Ditambah larangan di petunjuk utama | Model mengarang angka 4 dari 4 kali |
+| Jumlah file per jenis | Hanya kalau isinya lebih dari 200 | Selalu | Model salah menghitung |
+| Letak penghapusan di kartu | Terpisah | Terpisah dan paling atas | Tersembunyi di bawah daftar yang panjang |
+| Rencana yang terhenti karena PC mati | Belum diatur | Bisa diurungkan | Rencananya tertinggal di keadaan "sedang dijalankan" |
