@@ -5,8 +5,10 @@ namespace App\Ai;
 use App\Models\Upload;
 use Closure;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Files\Image;
 use Laravel\Ai\Files\StoredDocument;
+use Laravel\Ai\Files\StoredImage;
 use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Messages\MessageRole;
@@ -94,6 +96,8 @@ class PrepareMessagesForModel
         foreach ($attachments as $attachment) {
             if ($attachment instanceof StoredDocument) {
                 $before[] = "[Dokumen: {$attachment->name()}]\n".($texts[$attachment->path] ?? '(isi dokumen tidak tersedia)')."\n[Akhir dokumen]";
+            } elseif ($attachment instanceof StoredImage && ! Storage::disk($attachment->disk)->exists($attachment->path)) {
+                $before[] = "[gambar: {$attachment->name()}, sudah dihapus pengguna]";
             } elseif ($attachment instanceof Image && ! $this->supportsImages) {
                 $before[] = "[gambar: {$attachment->name()}]";
             } else {

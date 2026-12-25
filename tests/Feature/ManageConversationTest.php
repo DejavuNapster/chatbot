@@ -3,15 +3,20 @@
 namespace Tests\Feature;
 
 use App\Ai\ChatAgent;
+use App\Chat\TurnRegistry;
 use App\Models\ProviderModel;
 use App\Models\Upload;
+use App\Pc\CommandLock;
+use App\Pc\CommandStatus;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Ai\Models\Conversation;
+use Tests\Concerns\MakesCommands;
 use Tests\Concerns\RunsTurns;
 use Tests\TestCase;
 
 class ManageConversationTest extends TestCase
 {
+    use MakesCommands;
     use RunsTurns;
 
     public function test_judul_bisa_diubah_tanpa_mengubah_urutan(): void
@@ -44,5 +49,31 @@ class ManageConversationTest extends TestCase
         $this->assertDatabaseEmpty('agent_conversation_messages');
         $this->assertSame([$lain->id], Upload::query()->pluck('id')->all());
         Storage::disk(Upload::DISK)->assertMissing($upload->path);
+    }
+
+    public function test_percakapan_yang_sedang_dijawab_tidak_dihapus(): void
+    {
+        $conversation = $this->pendingTurn()->conversationId;
+        $this->mock(TurnRegistry::class)->shouldReceive('active')->with($conversation)->andReturn(['id' => 'giliran']);
+
+        $this->from("/c/{$conversation}")->delete("/c/{$conversation}")
+            ->assertRedirect("/c/{$conversation}")
+            ->assertSessionHas('problem', 'Percakapan ini masih bekerja. Tunggu sampai selesai atau hentikan dulu.');
+
+        $this->assertDatabaseCount('agent_conversations', 1);
+    }
+
+    public function test_perintah_yang_sedang_berjalan_menahan_penghapusan(): void
+    {
+        $conversation = $this->pendingTurn()->conversationId;
+        $command = $this->command('Get-Date', ['conversation_id' => $conversation, 'status' => CommandStatus::Running, 'started_at' => now()]);
+
+        // Selama perintahnya berjalan, kuncinya dipegang proses lain.
+        app(CommandLock::class)->during(fn () => $this->delete("/c/{$conversation}")->assertSessionHas('problem'));
+        $this->assertModelExists($command);
+
+        // Tanpa kunci, perintahnya tertinggal karena aplikasi mati.
+        $this->delete("/c/{$conversation}")->assertRedirect('/');
+        $this->assertDatabaseEmpty('agent_conversations');
     }
 }

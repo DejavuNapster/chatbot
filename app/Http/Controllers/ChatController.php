@@ -3,14 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Chat\ConversationPresenter;
-use App\Chat\Proposals;
+use App\Chat\ConversationRemover;
 use App\Chat\TurnRegistry;
 use App\Files\PlanRunner;
-use App\Memory\MemoryStore;
 use App\Models\ProviderModel;
 use App\Models\Skill;
 use App\Pc\CommandRunner;
-use App\Skills\SkillStore;
 use App\Uploads\UploadStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,16 +50,11 @@ class ChatController extends Controller
         return back();
     }
 
-    public function destroy(Conversation $conversation, UploadStore $uploads, MemoryStore $memories, SkillStore $skills, Proposals $proposals): RedirectResponse
+    public function destroy(Conversation $conversation, ConversationRemover $remover): RedirectResponse
     {
-        $memories->releaseConversation($conversation->id);
-        $skills->releaseConversation($conversation->id);
-        $uploads->deleteForConversation($conversation->id);
-        $proposals->deleteForConversation($conversation->id);
-        $conversation->messages()->delete();
-        $conversation->delete();
-
-        return to_route('chat.index');
+        return $remover->remove($conversation)
+            ? to_route('chat.index')
+            : back()->with('problem', 'Percakapan ini masih bekerja. Tunggu sampai selesai atau hentikan dulu.');
     }
 
     private function page(?Conversation $conversation): Response

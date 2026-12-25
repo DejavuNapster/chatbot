@@ -68,4 +68,14 @@ class Upload extends Model
             'url' => route('uploads.show', $this, absolute: false),
         ];
     }
+
+    /**
+     * Untuk lampiran yang filenya sudah dihapus pengguna.
+     *
+     * @return array{id: null, name: string, kind: string, is_truncated: bool, url: null}
+     */
+    public static function missingSummary(?string $name): array
+    {
+        return ['id' => null, 'name' => $name ?? 'File', 'kind' => 'missing', 'is_truncated' => false, 'url' => null];
+    }
 }

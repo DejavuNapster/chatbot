@@ -48,8 +48,8 @@ class ConversationPresenter
                 'can_retry' => $message->is($last) && $message->status === MessageStatus::Failed && ! $this->proposals->hasRun($message->id),
                 'can_resume' => $message->is($last) && $this->proposals->canResume($message) && ProviderModel::thatAnswered($message->meta) !== null,
                 'attachments' => collect($message->attachments ?? [])
-                    ->map(fn (array $file): ?array => $uploads->get($file['path'] ?? '')?->summary())
-                    ->filter()->values()->all(),
+                    ->map(fn (array $file): array => $uploads->get($file['path'] ?? '')?->summary() ?? Upload::missingSummary($file['name'] ?? null))
+                    ->values()->all(),
                 'memory_changes' => $changes->get($message->id, collect())
                     ->map(fn (MemoryChange $change): array => $change->summary())->all(),
                 'plans' => $plans->get($message->id, collect())
