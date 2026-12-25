@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Skills;
+
+use App\Models\Skill;
+use Closure;
+use Illuminate\Support\Str;
+
+/**
+ * Aturan isi jurus, untuk formulir pengguna dan draf dari model.
+ */
+class SkillRules
+{
+    private const MAX_LINES = 100;
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    public static function tidy(array $input): array
+    {
+        foreach (['name', 'when_to_use'] as $field) {
+            if (is_string($input[$field] ?? null)) {
+                $input[$field] = Str::squish($input[$field]);
+            }
+        }
+
+        if (is_string($input['steps'] ?? null)) {
+            $steps = preg_replace('/[ \t]+$/m', '', str_replace(["\r\n", "\r"], "\n", $input['steps']));
+            $input['steps'] = trim(preg_replace('/\n{3,}/', "\n\n", $steps));
+        }
+
+        return $input;
+    }
+
+    /**
+     * @param  ?Skill  $changing  jurus yang isinya akan diganti
+     * @return array<string, list<mixed>>
+     */
+    public static function for(?Skill $changing): array
+    {
+        $limits = config('chat.skills');
+
+        return [
+            'name' => ['bail', 'required', 'string', "max:{$limits['max_name_length']}", 'regex:/^[\p{L}\p{N}]/u', self::isAvailable($changing)],
+            'when_to_use' => ['bail', 'required', 'string', "max:{$limits['max_when_length']}"],
+            'steps' => ['bail', 'required', 'string', "max:{$limits['max_steps_length']}", self::isShort(...)],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function messages(): array
+    {
+        return [
+            'name.required' => 'Isi nama jurusnya.',
+            'name.max' => 'Nama jurus maksimal :max huruf.',
+            'name.regex' => 'Nama jurus harus diawali huruf atau angka.',
+            'when_to_use.required' => 'Jelaskan kapan jurus ini dipakai.',
+            'when_to_use.max' => 'Kapan dipakai maksimal :max huruf.',
+            'steps.required' => 'Isi langkahnya.',
+            'steps.max' => 'Langkah maksimal :max huruf.',
+        ];
+    }
+
+    private static function isAvailable(?Skill $changing): Closure
+    {
+        return function (string $attribute, string $name, Closure $fail) use ($changing): void {
+            $store = app(SkillStore::class);
+            $same = $store->named($name);
+
+            if ($same !== null && ! $same->is($changing)) {
+                $fail('Sudah ada jurus dengan nama ini.');
+            } elseif ($changing === null && $store->isFull()) {
+                $fail('Sudah ada '.config('chat.skills.max_count').' jurus. Hapus yang tidak dipakai dulu.');
+            }
+        };
+    }
+
+    private static function isShort(string $attribute, string $steps, Closure $fail): void
+    {
+        if (substr_count($steps, "\n") >= self::MAX_LINES) {
+            $fail('Langkah maksimal '.self::MAX_LINES.' baris.');
+        }
+    }
+}

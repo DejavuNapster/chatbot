@@ -9,6 +9,7 @@ use App\Files\PlanRunner;
 use App\Memory\MemoryStore;
 use App\Models\ProviderModel;
 use App\Pc\CommandRunner;
+use App\Skills\SkillStore;
 use App\Uploads\UploadStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,9 +51,10 @@ class ChatController extends Controller
         return back();
     }
 
-    public function destroy(Conversation $conversation, UploadStore $uploads, MemoryStore $memories, Proposals $proposals): RedirectResponse
+    public function destroy(Conversation $conversation, UploadStore $uploads, MemoryStore $memories, SkillStore $skills, Proposals $proposals): RedirectResponse
     {
         $memories->releaseConversation($conversation->id);
+        $skills->releaseConversation($conversation->id);
         $uploads->deleteForConversation($conversation->id);
         $proposals->deleteForConversation($conversation->id);
         $conversation->messages()->delete();
