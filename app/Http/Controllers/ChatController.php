@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Chat\ConversationActivity;
 use App\Chat\ConversationPresenter;
 use App\Chat\ConversationRemover;
 use App\Chat\TurnRegistry;
@@ -65,7 +66,7 @@ class ChatController extends Controller
     {
         return $remover->remove($conversation)
             ? to_route('chat.index')
-            : back()->with('problem', 'Percakapan ini masih bekerja. Tunggu sampai selesai atau hentikan dulu.');
+            : back()->with('problem', ConversationActivity::BUSY);
     }
 
     private function page(?Conversation $conversation): Response

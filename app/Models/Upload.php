@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use Database\Factories\UploadFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Laravel\Ai\Files\Document;
 use Laravel\Ai\Files\File;
 use Laravel\Ai\Files\Image;
+use Laravel\Ai\Models\ConversationMessage;
 
 /**
  * @property string $id
@@ -53,6 +55,19 @@ class Upload extends Model
             : Document::fromStorage($this->path, self::DISK);
 
         return $file->as($this->original_name);
+    }
+
+    /**
+     * Lampiran sebuah pesan yang filenya masih ada, menurut urutannya di pesan itu.
+     *
+     * @return Collection<int, self>
+     */
+    public static function attachedTo(ConversationMessage $message): Collection
+    {
+        $paths = array_column($message->attachments ?? [], 'path');
+
+        return self::query()->whereIn('path', $paths)->get()
+            ->sortBy(fn (self $upload) => array_search($upload->path, $paths, true))->values();
     }
 
     /**

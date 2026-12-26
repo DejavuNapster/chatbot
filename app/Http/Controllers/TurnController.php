@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Ai\Effort;
+use App\Chat\ConversationActivity;
+use App\Chat\MessageRemover;
 use App\Chat\PendingTurn;
 use App\Chat\Proposals;
 use App\Chat\SendMessage;
 use App\Chat\TurnRecorder;
 use App\Chat\TurnRegistry;
+use App\Http\Requests\EditMessageRequest;
 use App\Http\Requests\SendMessageRequest;
 use App\Models\ProviderModel;
 use App\Models\Upload;
@@ -34,6 +37,20 @@ class TurnController extends Controller
         Upload::query()->whereKey($request->chosenUploads()->modelKeys())->update(['conversation_id' => $conversationId]);
 
         return $this->stream(new PendingTurn($request->user(), $conversationId, $text, $request->chosenUploads(), $request->chosenModel(), effort: $request->chosenEffort()));
+    }
+
+    /**
+     * Ganti sebuah pesan lama, lalu lanjutkan percakapannya dari sana. Pesan sesudahnya dihapus.
+     */
+    public function edit(EditMessageRequest $request, Conversation $conversation, ConversationActivity $activity, MessageRemover $remover): StreamedResponse
+    {
+        if ($activity->isBusy($conversation->id)) {
+            throw ValidationException::withMessages(['conversation_id' => ConversationActivity::BUSY]);
+        }
+
+        $remover->removeFrom($request->question(), $request->chosenUploads());
+
+        return $this->stream(new PendingTurn($request->user(), $conversation->id, $request->string('text')->toString(), $request->chosenUploads(), $request->chosenModel(), effort: $request->chosenEffort()));
     }
 
     public function retry(Request $request, Conversation $conversation): StreamedResponse

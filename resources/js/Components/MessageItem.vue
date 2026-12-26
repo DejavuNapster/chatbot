@@ -1,11 +1,14 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import { toSafeHtml } from '../lib/markdown';
+import AppIcon from './AppIcon.vue';
 import AttachmentList from './AttachmentList.vue';
 import CommandCard from './CommandCard.vue';
+import CopyButton from './CopyButton.vue';
 import FilePlan from './FilePlan.vue';
 import MemoryChanges from './MemoryChanges.vue';
+import MessageEditor from './MessageEditor.vue';
 import SkillDraft from './SkillDraft.vue';
 
 const props = defineProps({
@@ -14,9 +17,29 @@ const props = defineProps({
     canResume: { type: Boolean, default: false },
     /** Benar kalau ada jawaban atau perintah yang sedang berjalan, sehingga usulan lain belum boleh diputuskan. */
     busy: { type: Boolean, default: false },
+    /** Benar kalau pesan ini boleh diedit dan dihapus. */
+    canChange: { type: Boolean, default: false },
+    editWarning: { type: String, default: '' },
+    editProblem: { type: String, default: '' },
+    deleteWarning: { type: String, default: '' },
 });
 
-defineEmits(['retry', 'resume', 'command-started', 'decided', 'plan-undone']);
+/** Teks pengganti yang sedang ditulis, atau null kalau pesan ini tidak sedang diedit. */
+const draft = defineModel('draft', { type: String, default: null });
+
+defineEmits(['retry', 'resume', 'command-started', 'decided', 'plan-undone', 'edit', 'edit-cancelled', 'edit-sent', 'delete']);
+
+// Tombolnya selalu terlihat di layar sentuh, karena di sana tidak ada kursor yang bisa diarahkan.
+const ACTIONS = '-mt-1 flex transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100';
+
+const isDeleting = ref(false);
+const editButton = useTemplateRef('editButton');
+const deleteButton = useTemplateRef('deleteButton');
+const keepButton = useTemplateRef('keepButton');
+
+// Pertanyaannya dan kotak editnya menggantikan tombol yang ditekan, jadi fokus keyboard dikembalikan ke sana.
+watch(() => draft.value === null, (isClosed) => isClosed && nextTick(() => editButton.value?.focus()));
+watch(isDeleting, (isOpen) => nextTick(() => (isOpen ? keepButton : deleteButton).value?.focus()));
 
 const MAX_FILES = 8;
 
@@ -31,12 +54,25 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
 </script>
 
 <template>
-    <article v-if="message.role === 'user'" class="ml-auto flex max-w-[85%] flex-col items-end gap-2">
+    <article v-if="message.role === 'user'" class="group ml-auto flex max-w-[85%] flex-col items-end gap-2" :class="{ 'w-full': draft !== null }">
         <AttachmentList :attachments="message.attachments" />
-        <p class="rounded-2xl bg-stone-200/70 px-4 py-2.5 break-words whitespace-pre-wrap dark:bg-stone-800">{{ message.text }}</p>
+        <MessageEditor v-if="draft !== null" v-model="draft" :warning="editWarning" :problem="editProblem" :busy="!canChange" @send="$emit('edit-sent')" @cancel="$emit('edit-cancelled')" />
+        <template v-else>
+            <p class="max-w-full rounded-2xl bg-stone-200/70 px-4 py-2.5 break-words whitespace-pre-wrap dark:bg-stone-800">{{ message.text }}</p>
+            <div v-if="isDeleting" class="flex flex-wrap items-center justify-end gap-2 text-sm" @keydown.esc="isDeleting = false">
+                <span role="alert">{{ deleteWarning }}</span>
+                <button type="button" class="button text-red-700 dark:text-red-400" @click="$emit('delete')">Ya, hapus</button>
+                <button ref="keepButton" type="button" class="button" @click="isDeleting = false">Batal</button>
+            </div>
+            <div v-else :class="ACTIONS">
+                <CopyButton :text="message.text" />
+                <button v-if="canChange" ref="editButton" type="button" class="icon-button" aria-label="Edit pesan" title="Edit" @click="$emit('edit')"><AppIcon name="edit" class="size-4.5!" /></button>
+                <button v-if="canChange" ref="deleteButton" type="button" class="icon-button" aria-label="Hapus pesan" title="Hapus" @click="isDeleting = true"><AppIcon name="trash" class="size-4.5!" /></button>
+            </div>
+        </template>
     </article>
 
-    <article v-else class="space-y-2">
+    <article v-else class="group space-y-2">
         <p class="text-xs font-medium text-stone-500 dark:text-stone-400">{{ message.model }}</p>
         <!-- eslint-disable-next-line vue/no-v-html -- sudah disaring oleh toSafeHtml -->
         <div v-if="message.text" class="markdown" v-html="html" />
@@ -63,5 +99,7 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
                 <Link v-if="message.needs_settings" href="/settings" class="button">Buka halaman Model</Link>
             </div>
         </div>
+
+        <div v-if="message.text && message.status !== 'answering'" :class="ACTIONS" class="-ml-1.5"><CopyButton :text="message.text" /></div>
     </article>
 </template>

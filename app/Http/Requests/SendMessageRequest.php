@@ -13,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 class SendMessageRequest extends FormRequest
 {
+    protected const UNREADABLE_IMAGE = 'Model ini tidak bisa membaca gambar. Pilih model lain atau hapus gambarnya.';
+
     /**
      * @return array<string, mixed>
      */
@@ -45,10 +47,10 @@ class SendMessageRequest extends FormRequest
                     $validator->errors()->add('model_id', 'Model ini tidak tersedia. Pilih model lain.');
                 } elseif ($this->chosenEffort() !== null && ! $this->chosenModel()->accepts($this->chosenEffort())) {
                     $validator->errors()->add('effort', 'Model ini tidak mendukung tingkat effort itu. Pilih tingkat lain.');
-                } elseif ($this->chosenUploads()->count() !== count($this->input('upload_ids', []))) {
+                } elseif ($this->hasLostUploads()) {
                     $validator->errors()->add('upload_ids', 'Ada lampiran yang sudah tidak tersedia. Unggah ulang filenya.');
                 } elseif (! $this->chosenModel()->supports_images && $this->chosenUploads()->contains(fn (Upload $upload) => $upload->isImage())) {
-                    $validator->errors()->add('model_id', 'Model ini tidak bisa membaca gambar. Pilih model lain atau hapus gambarnya.');
+                    $validator->errors()->add('model_id', static::UNREADABLE_IMAGE);
                 } elseif ($problem = SkillCall::problemFor($this->string('text')->toString(), $this->chosenModel())) {
                     $validator->errors()->add('text', $problem);
                 }
@@ -90,5 +92,10 @@ class SendMessageRequest extends FormRequest
             ->whereNull('conversation_id')
             ->orderBy('id')
             ->get());
+    }
+
+    protected function hasLostUploads(): bool
+    {
+        return $this->chosenUploads()->count() !== count($this->input('upload_ids', []));
     }
 }

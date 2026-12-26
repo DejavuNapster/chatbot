@@ -170,6 +170,12 @@ class MemoryStore
         MemoryChange::query()->where('message_id', $messageId)->update(['message_id' => null]);
     }
 
+    /** Jawabannya dihapus: keterangannya ikut hilang, ingatannya tetap ada. */
+    public function deleteChanges(string $messageId): void
+    {
+        MemoryChange::query()->where('message_id', $messageId)->delete();
+    }
+
     /** Percakapannya dihapus: keterangannya ikut hilang, ingatannya tetap ada tanpa tautan asal. */
     public function releaseConversation(string $conversationId): void
     {

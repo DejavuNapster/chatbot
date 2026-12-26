@@ -102,6 +102,12 @@ class SkillStore
         SkillDraft::query()->where('message_id', $messageId)->update(['message_id' => null]);
     }
 
+    /** Jawabannya dihapus: drafnya ikut hilang, skill yang sudah disimpan tetap ada. */
+    public function deleteDrafts(string $messageId): void
+    {
+        SkillDraft::query()->where('message_id', $messageId)->delete();
+    }
+
     public function hasUnattached(string $conversationId): bool
     {
         return SkillDraft::query()->where('conversation_id', $conversationId)->whereNull('message_id')->exists();

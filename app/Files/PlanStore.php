@@ -10,6 +10,8 @@ use Laravel\Ai\Responses\Data\ToolCall;
 
 class PlanStore implements ProposalStore
 {
+    private const RUN = [PlanStatus::Running, PlanStatus::Applied, PlanStatus::Undone];
+
     public function __construct(private readonly TextBackups $backups) {}
 
     /**
@@ -53,12 +55,12 @@ class PlanStore implements ProposalStore
 
     public function hasRun(string $messageId): bool
     {
-        return $this->hasAny($messageId, [PlanStatus::Running, PlanStatus::Applied, PlanStatus::Undone]);
+        return $this->hasAny($messageId, self::RUN);
     }
 
     public function discard(string $messageId): void
     {
-        FilePlan::query()->where('message_id', $messageId)->delete();
+        FilePlan::query()->where('message_id', $messageId)->whereNotIn('status', self::RUN)->delete();
     }
 
     /** Percakapannya dihapus. Filenya tetap seperti sekarang, tetapi tidak bisa diurungkan lagi. */
