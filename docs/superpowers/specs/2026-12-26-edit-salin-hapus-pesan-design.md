@@ -1,7 +1,7 @@
 # Tahap 11: Edit, Salin, dan Hapus Pesan
 
 Tanggal: 26 Desember 2026
-Status: rancangan disetujui, prototipe belum dibuat
+Status: rancangan disetujui, prototipe selesai diuji dan menunggu persetujuan tampilannya
 
 ## 1. Tujuan
 
@@ -29,7 +29,7 @@ Di halaman obrolan, pengguna bisa menyalin pesan dan jawaban, mengubah pesannya 
 
 ## 3. Edit
 
-- Enter mengirim, Shift+Enter membuat baris baru, dan Esc membatalkan.
+- Enter mengirim, Shift+Enter membuat baris baru, dan Esc membatalkan. Kalau ada peringatan, pengirimannya harus lewat tombol **Ya, kirim**, supaya Enter kedua tidak melewatinya.
 - Lampirannya tetap ikut. Yang sudah tidak tersedia dilewati, seperti di **Coba lagi**.
 - Yang menjawab adalah model dan effort yang sedang dipilih. Pemeriksaannya sama dengan pesan baru: model tersedia, effort didukung, gambar bisa dibaca, dan skill khusus lokal tidak dikirim ke model online.
 - Pesan itu dan semua pesan sesudahnya dihapus, lalu teks barunya dikirim sebagai giliran biasa. Penghapusannya baru terjadi setelah semua pemeriksaan lolos.
@@ -62,9 +62,9 @@ Semua perubahan database dilakukan dalam satu transaksi.
 
 - `MessageRemover` menghapus satu giliran, atau semua mulai dari sebuah pesan. Dipakai oleh hapus dan edit.
 - `ConversationActivity` memuat pemeriksaan "masih bekerja" yang sekarang ada di `ConversationRemover`, supaya dipakai bersama.
-- `ProposalStore::release()` menghapus usulan yang belum dijalankan dan membiarkan sisanya.
+- `ProposalStore::discard()` sekarang hanya menghapus usulan yang belum dijalankan. **Coba lagi** tidak terpengaruh, karena memang ditolak kalau sudah ada yang dijalankan.
 - `POST /c/{conversation}/messages/{message}/edit` mengalirkan jawaban seperti pesan baru. `DELETE /c/{conversation}/messages/{message}` menghapus satu giliran. Keduanya hanya menerima pesan pengguna di percakapan itu.
-- `MessageActions.vue` dan `MessageEditor.vue` untuk tampilannya. Teks yang sedang diedit disimpan di `Chat.vue`, karena pesannya hilang dari layar selama dikirim.
+- `CopyButton.vue` dan `MessageEditor.vue` untuk tampilannya, dan `lib/message.js` untuk isi peringatannya. Teks yang sedang diedit disimpan di `Chat.vue`, karena pesannya hilang dari layar selama dikirim.
 
 ## 7. Kesalahan
 
@@ -76,7 +76,7 @@ Semua perubahan database dilakukan dalam satu transaksi.
 
 ## 8. Kriteria berhasil
 
-1. Pesan dan jawaban tersalin persis seperti teks aslinya.
+1. Pesan dan jawaban tersalin persis seperti teks aslinya. Akhir baris mengikuti Windows.
 2. Pesan yang diedit dijawab model yang sedang dipilih, dengan lampirannya, dan model tidak lagi menerima pesan yang diganti.
 3. Menghapus pesan di tengah hanya menghilangkan pesan itu dan jawabannya, dan model tidak lagi menerima isinya, termasuk lewat ringkasan.
 4. Aplikasi bertanya sebelum menghapus, dan sebelum edit yang menghilangkan lebih dari satu jawaban atau tombol **Urungkan**.
