@@ -1,7 +1,7 @@
 # Tahap 13: Alat (MCP) dan Impor Skill
 
 Tanggal: 27 Desember 2026
-Status: rancangan disetujui, prototipe belum dibuat
+Status: rancangan disetujui, prototipe selesai diuji di salinan terpisah
 
 ## 1. Tujuan
 
@@ -64,7 +64,7 @@ Diuji di Windows dengan server contoh resmi MCP (`@modelcontextprotocol/server-e
 | Kolom | Keterangan |
 |---|---|
 | `tool_server_id`, `name` | Nama asli di servernya |
-| `alias` | Nama untuk model, misalnya `github_create_issue`. Hanya huruf, angka, dan garis bawah, maksimal 50, tidak pernah berubah |
+| `alias` | Nama untuk model, misalnya `github__create_issue`. Hanya huruf kecil, angka, dan garis bawah, dengan dua garis bawah di antara server dan alatnya, maksimal 50, tidak pernah berubah |
 | `title`, `description`, `input_schema`, `annotations` | Dari server |
 | `is_active` | Ditawarkan ke model |
 | `runs_directly` | Tidak menunggu persetujuan |
@@ -123,7 +123,8 @@ Mengubah perintah, argumen, folder, variabel, alamat, atau header mengembalikan 
 ### Key
 
 - Nilai variabel dan header tidak pernah dikirim ke browser setelah disimpan. Formulirnya hanya menampilkan namanya dengan keterangan *tersimpan*. Kosong berarti tidak diubah.
-- Model tidak menerima perintah, alamat, variabel, maupun header server.
+- Model tidak menerima perintah, alamat, variabel, maupun header server. Server yang punya alat untuk menampilkan variabelnya sendiri tetap bisa membocorkannya lewat hasil alat itu.
+- Permintaan ke server web tidak pernah mengikuti pengalihan, jadi header tidak terkirim ke alamat lain.
 - Alamat web harus `https://`, kecuali di PC ini.
 
 ## 6. Pemakaian di obrolan
@@ -138,6 +139,7 @@ Aturannya:
 - Alat **Langsung jalan** berjalan tanpa jeda, dan kartunya tertutup di bawah jawaban.
 - **Langsung jalan** tetap menunggu persetujuan kalau jawabannya sudah memakai data khusus model lokal dan servernya tidak bertanda **Hanya model lokal**. Tanpa ini, isi folder rahasia bisa terkirim ke layanan web tanpa ditanya.
 - Mode **Otomatis** di obrolan tidak berlaku untuk alat server.
+- Kalau semua usulan di satu jawaban ditolak, jawabannya berhenti di situ, sama seperti perintah PowerShell.
 - Alat yang sama dengan isian yang sama tidak bisa diajukan lagi setelah ditolak di jawaban itu.
 - Batas waktu satu panggilan 120 detik.
 - Hasil untuk model maksimal 20.000 huruf, dan di riwayat 2.000 huruf. Gambar dan suara disebutkan jenisnya saja.
@@ -175,7 +177,8 @@ Tanpa bagian awal, namanya diambil dari judul pertama dan **Kapan dipakai** diko
 
 ### Berkas pendukung
 
-- Model membacanya dengan alat `baca_file_skill`. Daftarnya ikut di langkah skill.
+- Model membacanya dengan alat `baca_file_skill`, per bagian 12.000 huruf seperti `baca_file`. Daftarnya ikut di langkah skill.
+- Pengguna bisa membukanya dari halaman Skill sebagai teks biasa.
 - Skrip di dalamnya hanya teks dan tidak ada di disk. Model bisa membacanya lalu mengajukan perintah atau file seperti biasa, dan tetap menunggu persetujuan.
 - Berkas dari skill **Hanya model lokal** tidak pernah terkirim ke model online.
 
@@ -219,3 +222,14 @@ Server alat yang bermasalah tidak pernah menggagalkan jawaban yang tidak memakai
 - Tes otomatis memakai server MCP tiruan di `tests/Fixtures`, tanpa internet.
 - Pemeriksaan browser di salinan terpisah: impor JSON, menjalankan pertama kali, persetujuan, **Langsung jalan**, **Stop**, impor `SKILL.md` dan `.zip`, layar ponsel.
 - Pemakaian sungguhan dengan model lokal, Claude langganan, dan Gemini langganan, memakai server contoh resmi.
+
+### Hasil prototipe
+
+| Yang diuji dengan server contoh resmi | Lokal | Claude Haiku 5.5 | Gemini Helium |
+|---|---|---|---|
+| Langsung jalan | Lolos | Lolos | Lolos |
+| Menunggu persetujuan, lalu dilanjutkan | Lolos | Lolos | Lolos |
+| Alat langsung jalan selama 80 detik | Tidak diuji | Lolos | Lolos |
+| **Stop** di tengah alat langsung jalan | Lolos | Lolos | Lolos |
+
+Model lokal juga membaca berkas pendukung dari skill impor dan menuruti isinya.
