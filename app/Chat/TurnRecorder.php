@@ -105,7 +105,7 @@ class TurnRecorder
             $this->storeUserMessage($turn);
 
             // Jawaban kosong tetap disimpan kalau ada yang perlu ditampilkan di bawahnya.
-            if ($partial !== '' || $this->memories->hasUnattached($turn->conversationId) || $this->proposals->hasUnattached($turn->conversationId) || $this->skills->hasUnattached($turn->conversationId)) {
+            if ($partial !== '' || $context->thinking->meta() !== [] || $this->memories->hasUnattached($turn->conversationId) || $this->proposals->hasUnattached($turn->conversationId) || $this->skills->hasUnattached($turn->conversationId)) {
                 $this->storeAnswer($turn, $partial, MessageStatus::Completed, $context, ['stopped' => true]);
             }
         });

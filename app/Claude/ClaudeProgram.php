@@ -127,7 +127,7 @@ class ClaudeProgram implements AccountProgram
             $process = $this->process($needsNewestModels)->input($input)->forever()->start([
                 ...$command,
                 '-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
-                '--no-session-persistence', '--restricted', '--tools=', '--setting-sources=', '--disable-slash-commands', '--no-chrome',
+                '--no-session-persistence', '--restricted', '--tools=', '--setting-sources=', '--settings', json_encode(['showThinkingSummaries' => true]), '--disable-slash-commands', '--no-chrome',
                 '--strict-mcp-config', '--mcp-config', json_encode(['mcpServers' => $hasTools ? [self::TOOL_SERVER => ['type' => 'sdk', 'name' => self::TOOL_SERVER]] : (object) []]),
                 '--permission-mode', 'dontAsk', ...$hasTools ? ['--allowedTools', self::TOOL_PREFIX.'*'] : [],
                 '--max-turns', (string) $maxTurns,

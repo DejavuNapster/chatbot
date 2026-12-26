@@ -92,6 +92,10 @@ class SendMessage
                     return;
                 }
 
+                if (($event instanceof TextDelta || $event instanceof ToolInputStart || $event instanceof ToolCall) && $seconds = $context->thinking->end()) {
+                    yield ['type' => 'thought', 'seconds' => $seconds];
+                }
+
                 if ($event instanceof TextDelta) {
                     // SDK memisahkan teks sebelum dan sesudah pemakaian alat dengan satu baris kosong.
                     $delta = ($startsNewPart && $partial !== '' ? "\n\n" : '').$event->delta;
@@ -115,7 +119,7 @@ class SendMessage
                     yield ['type' => 'progress'];
                 } elseif ($event instanceof ReasoningDelta) {
                     // Dikirim setiap kali, karena nginx memutus aliran yang diam selama 60 detik.
-                    yield ['type' => 'thinking'];
+                    yield ['type' => 'thinking', 'delta' => $context->thinking->add($event->delta)];
                 } elseif ($event instanceof Waiting) {
                     yield ['type' => 'progress'];
                 }

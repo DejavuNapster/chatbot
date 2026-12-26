@@ -38,6 +38,6 @@ class SummaryAgent implements Agent, HasProviderOptions
 
     public function providerOptions(Lab|string $provider): array
     {
-        return $this->effort?->requestOptions($this->model->provider->driver) ?? [];
+        return $this->effort?->requestOptions($this->model) ?? [];
     }
 }

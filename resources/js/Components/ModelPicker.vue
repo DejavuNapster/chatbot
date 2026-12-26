@@ -1,6 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue';
-import { EFFORTS } from '../lib/models';
+import { effortNote, EFFORTS } from '../lib/models';
 import { matches } from '../lib/search';
 import AppIcon from './AppIcon.vue';
 
@@ -163,17 +163,17 @@ function choose(key) {
                 <p v-if="options.length === 0" class="px-3 py-2 text-sm text-stone-500" role="status">Tidak ada model yang cocok.</p>
             </div>
 
-            <fieldset v-if="selected?.levels.length" class="border-t border-stone-200 px-3 py-2.5 dark:border-stone-700" @mousedown.prevent>
+            <fieldset v-if="selected?.levels.length" class="min-w-0 border-t border-stone-200 px-3 py-2.5 dark:border-stone-700" @mousedown.prevent>
                 <legend class="sr-only">Effort</legend>
                 <p class="flex items-baseline justify-between gap-2 px-2 text-xs text-stone-500 dark:text-stone-400">
-                    <span class="font-medium">Effort {{ selected.name }}</span>
-                    <span v-if="effort === 'max'" class="text-amber-700 dark:text-amber-400">Kuota lebih cepat habis</span>
+                    <span class="min-w-0 truncate font-medium">Effort {{ selected.name }}</span>
+                    <span class="shrink-0" :class="{ 'text-amber-700 dark:text-amber-400': !selected.isLocal }">{{ effortNote(selected, effort) }}</span>
                 </p>
                 <div class="mt-1.5 flex rounded-lg bg-stone-100 p-0.5 dark:bg-stone-800">
                     <label
                         v-for="level in selected.levels"
                         :key="level.effort"
-                        class="flex-1 cursor-pointer rounded-md px-1 py-1 text-center text-sm text-stone-600 transition-colors hover:text-stone-900 has-checked:bg-white has-checked:font-medium has-checked:text-stone-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-teal-600 dark:text-stone-400 dark:hover:text-stone-100 dark:has-checked:bg-stone-600 dark:has-checked:text-white"
+                        class="flex-auto cursor-pointer rounded-md px-1 py-1 text-center text-sm max-sm:text-xs text-stone-600 transition-colors hover:text-stone-900 has-checked:bg-white has-checked:font-medium has-checked:text-stone-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-teal-600 dark:text-stone-400 dark:hover:text-stone-100 dark:has-checked:bg-stone-600 dark:has-checked:text-white"
                     >
                         <input type="radio" class="sr-only" :name="`${id}-effort`" :value="level.effort" :checked="level.effort === effort" @change="emit('choose-effort', level.effort)" />
                         {{ EFFORTS[level.effort] }}

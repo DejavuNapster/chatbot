@@ -8,6 +8,9 @@ return [
     // Batas waktu menunggu model, dalam detik. Model lokal bisa lama saat pertama dimuat.
     'request_timeout' => 600,
 
+    // Batas berpikir setiap langkah untuk model lokal yang hanya bisa berpikir atau tidak. Tingkat Maks tidak dibatasi.
+    'thinking_tokens' => ['low' => 512, 'medium' => 2_048, 'high' => 8_192],
+
     // Panjang judul percakapan yang diambil dari pesan pertama.
     'title_length' => 60,
 

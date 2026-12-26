@@ -22,6 +22,7 @@ final readonly class TurnContext
         public TurnFiles $files,
         public TurnCommands $commands,
         public TurnSkills $skills,
+        public Thinking $thinking,
     ) {}
 
     public static function for(PendingTurn $turn): self
@@ -34,6 +35,7 @@ final readonly class TurnContext
             $files,
             TurnCommands::for($turn, $files),
             TurnSkills::for($turn, $files),
+            new Thinking($turn->resumes?->meta['thinking'] ?? null),
         );
     }
 
@@ -59,7 +61,7 @@ final readonly class TurnContext
     }
 
     /**
-     * @return array{local: bool, sources: list<string>, files: list<string>, used_files: bool, secret: bool, skills: list<array{id: int, name: string}>}
+     * @return array{local: bool, sources: list<string>, files: list<string>, used_files: bool, secret: bool, skills: list<array{id: int, name: string}>, thinking?: array{text: string, seconds: int}}
      */
     public function meta(): array
     {
@@ -69,6 +71,7 @@ final readonly class TurnContext
             'sources' => $this->memory->sources(),
             ...$this->files->meta(),
             ...$this->skills->meta(),
+            ...$this->thinking->meta(),
         ];
     }
 }

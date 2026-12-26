@@ -10,6 +10,7 @@ import FilePlan from './FilePlan.vue';
 import MemoryChanges from './MemoryChanges.vue';
 import MessageEditor from './MessageEditor.vue';
 import SkillDraft from './SkillDraft.vue';
+import ThoughtBlock from './ThoughtBlock.vue';
 
 const props = defineProps({
     message: { type: Object, required: true },
@@ -26,6 +27,8 @@ const props = defineProps({
 
 /** Teks pengganti yang sedang ditulis, atau null kalau pesan ini tidak sedang diedit. */
 const draft = defineModel('draft', { type: String, default: null });
+
+const showsThought = defineModel('showsThought', { type: Boolean, default: false });
 
 defineEmits(['retry', 'resume', 'command-started', 'decided', 'plan-undone', 'edit', 'edit-cancelled', 'edit-sent', 'delete']);
 
@@ -74,6 +77,7 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
 
     <article v-else class="group space-y-2">
         <p class="text-xs font-medium text-stone-500 dark:text-stone-400">{{ message.model }}</p>
+        <ThoughtBlock v-if="message.thinking" v-model:open="showsThought" :thinking="message.thinking" />
         <!-- eslint-disable-next-line vue/no-v-html -- sudah disaring oleh toSafeHtml -->
         <div v-if="message.text" class="markdown" v-html="html" />
         <p v-if="message.status === 'stopped'" class="text-sm text-stone-500">Dihentikan</p>

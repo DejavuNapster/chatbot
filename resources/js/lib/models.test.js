@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { familyOf, levelOf, toFamilies } from './models';
+import { effortNote, familyOf, levelOf, toFamilies } from './models';
 
 const model = (id, name, extra = {}) => ({ id, name, provider: 'Claude', is_extra: false, variant: null, efforts: [], ...extra });
 const gemini = (id, name, variant) => model(id, name, { provider: 'Gemini', variant });
@@ -42,13 +42,27 @@ describe('levelOf', () => {
         expect(levelOf(familyOf(families, 3), null)).toEqual({ effort: 'low', modelId: 5 });
     });
 
-    it('memilih Berpikir untuk model yang hanya bisa berpikir atau tidak', () => {
-        const [local] = toFamilies([model(7, 'Lokal', { efforts: ['off', 'on'] })]);
+    it('menganggap pilihan lama Berpikir sebagai Maks', () => {
+        const [local] = toFamilies([model(7, 'Lokal', { efforts: ['off', 'low', 'medium', 'high', 'max'] })]);
 
-        expect(levelOf(local, null).effort).toBe('on');
+        expect(levelOf(local, 'on').effort).toBe('max');
+        expect(levelOf(local, null).effort).toBe('medium');
     });
 
     it('membiarkan model tanpa pilihan effort', () => {
         expect(levelOf(familyOf(families, 2), 'high')).toEqual({ effort: null, modelId: 2 });
+    });
+});
+
+describe('effortNote', () => {
+    const [local, online] = toFamilies([model(7, 'Lokal', { is_local: true, efforts: ['off', 'max'] }), model(8, 'Opus', { efforts: ['low', 'max'] })]);
+
+    it('menjelaskan tingkat model lokal', () => {
+        expect(effortNote(local, 'max')).toBe('Berpikir tanpa batas');
+    });
+
+    it('mengingatkan kuota untuk tingkat tertinggi model online', () => {
+        expect(effortNote(online, 'max')).toBe('Kuota lebih cepat habis');
+        expect(effortNote(online, 'low')).toBe('');
     });
 });
