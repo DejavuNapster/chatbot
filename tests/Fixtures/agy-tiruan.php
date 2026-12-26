@@ -4,7 +4,7 @@
  * Tiruan Antigravity CLI untuk tes, dipanggil dengan folder naskahnya. Bicaranya sama dengan program aslinya, tetapi jawabannya
  * diambil dari naskah.json:
  * - versi, status, statusSesudahLogin: keluaran perintah pendek. Status kosong berarti belum login
- * - jatah: daftar [sisa, waktu pulih] untuk "usage"
+ * - kuota: daftar [sisa, waktu pulih] untuk "usage"
  * - model, paket: isi balasan sesi baru. Kalau tidak ada paket, akunnya bukan langganan
  * - bocor: benar kalau aturan di folder kerjanya ikut dimuat
  * - giliran: satu daftar langkah untuk setiap pertanyaan. Unsur satu langkah: teks, ["alat", nama, isian], atau {"alatLain": nama},
@@ -90,9 +90,9 @@ if ($command === 'login') {
 }
 
 if ($command === 'usage --json') {
-    record(['sesiSaatMemeriksaJatah' => count(glob("{$folder}/data/brain/*"))]);
+    record(['sesiSaatMemeriksaKuota' => count(glob("{$folder}/data/brain/*"))]);
     exit(json_encode(['command' => ['data' => ['groups' => [['buckets' => array_map(
-        fn (array $bucket): array => ['remaining_fraction' => $bucket[0], 'reset_time' => $bucket[1]], $script['jatah'],
+        fn (array $bucket): array => ['remaining_fraction' => $bucket[0], 'reset_time' => $bucket[1]], $script['kuota'],
     )]]]]]));
 }
 

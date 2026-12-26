@@ -5,7 +5,7 @@ namespace App\Programs;
 use Illuminate\Support\Carbon;
 
 /**
- * Kalimat tentang kapan jatah langganan pulih.
+ * Kalimat tentang kapan kuota langganan pulih.
  */
 class ResetTime
 {

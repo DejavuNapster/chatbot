@@ -282,9 +282,9 @@ class ClaudeTurnTest extends TestCase
 
         return [
             'login berakhir' => [$failure('authentication_failed'), 'Claude Code tidak sedang login dengan langganan Claude. Login lagi lewat halaman Model.'],
-            'jatah habis hari ini' => [[$limit('2026-12-25 15:05'), ...$failure('rate_limit')], 'Jatah langganan Claude Anda habis. Pulih hari ini pukul 15.05. Tunggu atau ganti model.'],
-            'jatah habis lain hari' => [[$limit('2026-12-28 09:00'), ...$failure('rate_limit')], 'Jatah langganan Claude Anda habis. Pulih Senin, 28 Desember pukul 09.00. Tunggu atau ganti model.'],
-            'jatah habis tanpa waktu' => [$failure('rate_limit'), 'Jatah langganan Claude Anda habis. Tunggu atau ganti model.'],
+            'kuota habis hari ini' => [[$limit('2026-12-25 15:05'), ...$failure('rate_limit')], 'Kuota langganan Claude Anda habis. Pulih hari ini pukul 15.05. Tunggu atau ganti model.'],
+            'kuota habis lain hari' => [[$limit('2026-12-28 09:00'), ...$failure('rate_limit')], 'Kuota langganan Claude Anda habis. Pulih Senin, 28 Desember pukul 09.00. Tunggu atau ganti model.'],
+            'kuota habis tanpa waktu' => [$failure('rate_limit'), 'Kuota langganan Claude Anda habis. Tunggu atau ganti model.'],
             'model tidak ada' => [$failure('model_not_found'), 'Model claude-a tidak tersedia di langganan Anda. Ambil ulang daftar model di halaman Model.'],
             'server sibuk' => [$failure('overloaded'), 'Server Claude sedang sibuk. Coba lagi sebentar lagi.'],
             'terlalu panjang' => [$failure('invalid_request', 'Prompt is too long'), 'Obrolan ini terlalu panjang untuk model claude-a. Mulai obrolan baru atau pilih model lain.'],

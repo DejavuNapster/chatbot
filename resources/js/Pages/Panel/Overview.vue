@@ -45,7 +45,7 @@ const tiles = computed(() => [
                     <li v-for="{ driver, name } in accounts" :key="driver">
                         <p class="text-sm font-medium">{{ name }}</p>
                         <AccountUsage v-if="ACCOUNTS[driver].reportsUsage" :driver="driver" />
-                        <p v-else class="text-sm text-stone-500 dark:text-stone-400">Programnya tidak melaporkan sisa jatah.</p>
+                        <p v-else class="text-sm text-stone-500 dark:text-stone-400">Programnya tidak melaporkan sisa kuota.</p>
                     </li>
                 </ul>
             </section>

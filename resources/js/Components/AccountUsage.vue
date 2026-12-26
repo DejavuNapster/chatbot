@@ -5,7 +5,7 @@ import { get } from '../lib/http';
 
 const props = defineProps({ driver: { type: String, required: true } });
 
-const usage = ref('Memeriksa sisa jatah…');
+const usage = ref('Memeriksa sisa kuota…');
 
 onMounted(async () => {
     try {

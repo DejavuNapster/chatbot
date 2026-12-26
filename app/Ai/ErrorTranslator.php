@@ -55,7 +55,7 @@ class ErrorTranslator
             $exception instanceof RateLimitedException,
             $status === 429,
             str_contains($streamError, 'rate_limit') => new TranslatedError(
-                "Terlalu banyak permintaan ke {$provider->name}, atau jatahnya habis untuk sementara. Tunggu sebentar atau ganti model."
+                "Terlalu banyak permintaan ke {$provider->name}, atau kuotanya habis untuk sementara. Tunggu sebentar atau ganti model."
             ),
 
             $status === 403 => new TranslatedError(

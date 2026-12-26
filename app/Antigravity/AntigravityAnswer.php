@@ -58,7 +58,7 @@ class AntigravityAnswer implements ProgramAnswer
             yield from $this->program->ensureIsolated();
             yield from $this->run();
         } catch (AntigravityFailed $exception) {
-            // Bentuk kesalahan saat jatah habis tidak didokumentasikan, jadi sisa jatahnya ditanyakan langsung.
+            // Bentuk kesalahan saat kuota habis tidak didokumentasikan, jadi sisa kuotanya ditanyakan langsung.
             $usage = $exception->error->needsSettings ? null : $this->program->usage();
 
             throw $usage !== null && $usage['remaining'] <= 0 ? AntigravityFailed::quotaUsedUp($usage['resets_at'], $exception->getMessage()) : $exception;

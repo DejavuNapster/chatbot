@@ -30,7 +30,7 @@ trait FakesAntigravity
         File::put($this->antigravityFolder.'/naskah.json', json_encode([
             'versi' => '1.6.4',
             'status' => 'Signed in as orang@contoh.test (Google OAuth).',
-            'jatah' => [[0.9, '2027-01-01T09:00:00Z']],
+            'kuota' => [[0.9, '2027-01-01T09:00:00Z']],
             'model' => ['gemini-a-high', 'gemini-a-low'],
             'paket' => 'g1-plus-tier',
             ...$script,

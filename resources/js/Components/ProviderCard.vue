@@ -51,7 +51,7 @@ onMounted(async () => {
         return;
     }
 
-    usage.value = 'Memeriksa sisa jatah…';
+    usage.value = 'Memeriksa sisa kuota…';
 
     try {
         usage.value = describeUsage((await get(`/settings/accounts/${props.provider.driver}/usage`)).usage);

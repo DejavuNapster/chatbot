@@ -9,7 +9,7 @@ use App\Programs\ProgramFailed;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Login dan sisa jatah langganan, menurut program resminya.
+ * Login dan sisa kuota langganan, menurut program resminya.
  */
 class AccountController extends Controller
 {

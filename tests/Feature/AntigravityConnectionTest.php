@@ -64,15 +64,15 @@ class AntigravityConnectionTest extends TestCase
             ->assertJsonPath('message', 'Login belum selesai. Coba lagi, atau jalankan “agy login” di PowerShell lalu klik Periksa lagi.');
     }
 
-    public function test_sisa_jatah_yang_paling_sedikit_dilaporkan(): void
+    public function test_sisa_kuota_yang_paling_sedikit_dilaporkan(): void
     {
-        $this->fakeAntigravity(['jatah' => [[0.9, '2026-12-27T09:00:00Z'], [0.25, '2027-01-01T09:00:00Z']]]);
+        $this->fakeAntigravity(['kuota' => [[0.9, '2026-12-27T09:00:00Z'], [0.25, '2027-01-01T09:00:00Z']]]);
 
         $this->getJson('/settings/accounts/gemini-subscription/usage')->assertOk()
             ->assertExactJson(['usage' => ['remaining' => 0.25, 'resets_at' => strtotime('2027-01-01T09:00:00Z')]]);
     }
 
-    public function test_jatah_tidak_diperiksa_selagi_ada_jawaban_yang_berjalan(): void
+    public function test_kuota_tidak_diperiksa_selagi_ada_jawaban_yang_berjalan(): void
     {
         $this->fakeAntigravity();
         $program = app(AntigravityProgram::class);
@@ -96,7 +96,7 @@ class AntigravityConnectionTest extends TestCase
         $provider = Provider::query()->where('driver', 'gemini-subscription')->sole();
         $this->assertSame(['Gemini (langganan)', null, null, false], [$provider->name, $provider->api_key, $provider->url, $provider->is_local]);
         $this->assertSame([[true, true], [true, true]], $provider->models->map(fn (ProviderModel $model): array => [$model->supports_images, $model->supports_tools])->all());
-        // Tidak ada pertanyaan yang dikirim, jadi jatahnya tidak terpakai.
+        // Tidak ada pertanyaan yang dikirim, jadi kuotanya tidak terpakai.
         $this->assertCount(0, $this->antigravityReceived('pesan'));
         $this->assertAntigravityCleanedUp();
         Http::assertNothingSent();

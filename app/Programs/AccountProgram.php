@@ -20,14 +20,14 @@ interface AccountProgram
     public function signIn(): array;
 
     /**
-     * Model untuk akun ini. Tidak memakai jatah.
+     * Model untuk akun ini. Tidak memakai kuota.
      *
      * @return list<string>
      */
     public function models(): array;
 
     /**
-     * @return array{remaining: float, resets_at: int}|null bagian jatah yang tersisa dan waktu pulihnya dalam detik Unix, atau kosong kalau tidak diketahui
+     * @return array{remaining: float, resets_at: int}|null bagian kuota yang tersisa dan waktu pulihnya dalam detik Unix, atau kosong kalau tidak diketahui
      */
     public function usage(): ?array;
 

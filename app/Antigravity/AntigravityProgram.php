@@ -30,7 +30,7 @@ class AntigravityProgram implements AccountProgram
 
     private const QUICK_SECONDS = 30;
 
-    /** Cukup untuk menunggu pemeriksaan jatah yang lain, misalnya saat halamannya dimuat ulang. */
+    /** Cukup untuk menunggu pemeriksaan kuota yang lain, misalnya saat halamannya dimuat ulang. */
     private const USAGE_PATIENCE_SECONDS = 5;
 
     /** Hasil alat yang lebih panjang dipotong Antigravity. */
@@ -99,7 +99,7 @@ class AntigravityProgram implements AccountProgram
     }
 
     /**
-     * Pemeriksaan jatah membuat Antigravity menyalin awal pesan dari semua sesi yang masih ada ke daftar yang tidak pernah dibersihkannya.
+     * Pemeriksaan kuota membuat Antigravity menyalin awal pesan dari semua sesi yang masih ada ke daftar yang tidak pernah dibersihkannya.
      * Jadi ini hanya dijalankan selagi tidak ada sesi milik aplikasi ini.
      */
     public function usage(): ?array

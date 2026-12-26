@@ -39,11 +39,11 @@ describe('keyGuideFor', () => {
 });
 
 describe('describeUsage', () => {
-    it('menyebutkan sisa jatah dan waktu pulihnya', () => {
+    it('menyebutkan sisa kuota dan waktu pulihnya', () => {
         const resetsAt = new Date(2027, 0, 1, 17, 5).getTime() / 1000;
 
-        expect(describeUsage({ remaining: 0.929, resets_at: resetsAt })).toMatch(/^Sisa jatah 92%, pulih Jumat, 1 Januari.*17[.:]05\.$/);
-        expect(describeUsage(null)).toBe('Sisa jatah belum bisa diperiksa.');
+        expect(describeUsage({ remaining: 0.929, resets_at: resetsAt })).toMatch(/^Sisa kuota 92%, pulih Jumat, 1 Januari.*17[.:]05\.$/);
+        expect(describeUsage(null)).toBe('Sisa kuota belum bisa diperiksa.');
     });
 });
 

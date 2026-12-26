@@ -41,13 +41,13 @@ class ClaudeFailed extends ProgramFailed
 
     /**
      * @param  ?string  $category  jenis kesalahan menurut Claude Code
-     * @param  ?int  $resetsAt  waktu jatahnya pulih, dalam detik Unix
+     * @param  ?int  $resetsAt  waktu kuotanya pulih, dalam detik Unix
      */
     public static function reported(?string $category, string $detail, string $model, ?int $resetsAt = null): self
     {
         return match (true) {
             in_array($category, ['authentication_failed', 'oauth_org_not_allowed'], true) => self::notSignedIn($detail),
-            $category === 'rate_limit' => new self(new TranslatedError('Jatah langganan Claude Anda habis.'.ResetTime::describe($resetsAt).' Tunggu atau ganti model.'), $detail),
+            $category === 'rate_limit' => new self(new TranslatedError('Kuota langganan Claude Anda habis.'.ResetTime::describe($resetsAt).' Tunggu atau ganti model.'), $detail),
             $category === 'billing_error' => new self(new TranslatedError('Langganan Claude Anda tidak bisa dipakai untuk model ini. Periksa langganannya di claude.ai atau ganti model.'), $detail),
             $category === 'model_not_found' => new self(new TranslatedError("Model {$model} tidak tersedia di langganan Anda. Ambil ulang daftar model di halaman Model.", needsSettings: true), $detail),
             in_array($category, ['overloaded', 'server_error'], true) => new self(new TranslatedError('Server Claude sedang sibuk. Coba lagi sebentar lagi.'), $detail),
