@@ -64,6 +64,7 @@ class ConversationPresenter
                     ])->all(),
                 'skill_drafts' => $drafts->get($message->id, collect())
                     ->map(fn (SkillDraft $draft): array => $draft->summary())->all(),
+                'thinking' => $message->meta['thinking'] ?? $this->earlierThinking($message),
                 'files' => $message->meta['files'] ?? [],
                 'skills' => array_column($message->meta['skills'] ?? [], 'name'),
                 'sources' => collect($message->meta['sources'] ?? [])
@@ -73,6 +74,18 @@ class ConversationPresenter
                 'summaries' => $summaries->get($message->id, collect())
                     ->map(fn (ConversationSummary $summary): array => $summary->only(['id', 'text', 'model', 'is_local', 'tokens_before', 'tokens_after']))->all(),
             ])->all();
+    }
+
+    /**
+     * Pikiran jawaban lama hanya tersimpan di langkahnya, tanpa lamanya.
+     *
+     * @return array{text: string, seconds: null}|null
+     */
+    private function earlierThinking(ConversationMessage $message): ?array
+    {
+        $text = collect($message->steps ?? [])->pluck('reasoning')->filter()->implode("\n\n");
+
+        return $text === '' ? null : ['text' => $text, 'seconds' => null];
     }
 
     /**

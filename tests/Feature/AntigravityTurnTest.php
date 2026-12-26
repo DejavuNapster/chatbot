@@ -36,7 +36,7 @@ class AntigravityTurnTest extends TestCase
 
         $events = $this->send('Halo "100%" & <b>', model: $this->geminiModel());
 
-        $this->assertSame(['Halo', ' juga'], array_values(array_filter(array_column($events, 'delta'))));
+        $this->assertSame(['Halo', ' juga'], collect($events)->where('type', 'text')->pluck('delta')->all());
         $this->assertSame('done', last($events)['type']);
         $this->assertSame(['Halo "100%" & <b>'], $this->antigravityQuestions());
         $this->assertSame(['gemini-a-high'], $this->antigravityReceived('model')->all());
