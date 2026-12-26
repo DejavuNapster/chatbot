@@ -22,6 +22,9 @@ class LoginController extends Controller
 
     public function show(): Response
     {
+        // Tanpa ini, tombol Kembali di browser menampilkan lagi obrolan yang dibuka sebelum keluar.
+        Inertia::clearHistory();
+
         return Inertia::render('Login', ['isNew' => ! Setting::hasAccount()]);
     }
 
