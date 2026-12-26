@@ -22,7 +22,7 @@ interface ProposalStore
     /** Tampilkan yang berasal dari giliran ini di bawah jawabannya. */
     public function attach(string $conversationId, string $messageId): void;
 
-    /** Jawabannya diganti, dan belum ada yang dikerjakan. */
+    /** Jawabannya diganti atau dihapus. Yang sudah dikerjakan di PC ini tetap tercatat. */
     public function discard(string $messageId): void;
 
     public function deleteForConversation(string $conversationId): void;

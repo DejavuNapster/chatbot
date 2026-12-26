@@ -9,6 +9,8 @@ use Laravel\Ai\Responses\Data\ToolCall;
 
 class CommandStore implements ProposalStore
 {
+    private const NOT_RUN = [CommandStatus::Pending, CommandStatus::Declined, CommandStatus::Cancelled];
+
     /**
      * @param  list<CommandRisk>  $risks
      */
@@ -58,7 +60,7 @@ class CommandStore implements ProposalStore
 
     public function hasRun(string $messageId): bool
     {
-        return Command::query()->where('message_id', $messageId)->whereNotIn('status', [CommandStatus::Pending, CommandStatus::Declined, CommandStatus::Cancelled])->exists();
+        return Command::query()->where('message_id', $messageId)->whereNotIn('status', self::NOT_RUN)->exists();
     }
 
     public function hasUnattached(string $conversationId): bool
@@ -73,7 +75,7 @@ class CommandStore implements ProposalStore
 
     public function discard(string $messageId): void
     {
-        Command::query()->where('message_id', $messageId)->delete();
+        Command::query()->where('message_id', $messageId)->whereIn('status', self::NOT_RUN)->delete();
     }
 
     /** Perintah yang masih berjalan ikut berhenti, karena CommandRunner tidak menemukan catatannya lagi. */

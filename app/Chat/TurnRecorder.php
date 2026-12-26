@@ -154,9 +154,7 @@ class TurnRecorder
             return null;
         }
 
-        $paths = array_column($question->attachments ?? [], 'path');
-        $uploads = Upload::query()->whereIn('path', $paths)->get()
-            ->sortBy(fn (Upload $upload) => array_search($upload->path, $paths, true))->values();
+        $uploads = Upload::attachedTo($question);
 
         ConversationMessage::query()->whereKey([$answer->id, $question->id])->delete();
         $this->memories->detach($answer->id);

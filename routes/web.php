@@ -11,6 +11,7 @@ use App\Http\Controllers\FolderController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MemoryChangeController;
 use App\Http\Controllers\MemoryController;
+use App\Http\Controllers\MessageController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\PanelController;
 use App\Http\Controllers\PanelConversationController;
@@ -38,6 +39,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/c/{conversation}', [ChatController::class, 'show'])->name('chat.show');
     Route::patch('/c/{conversation}', [ChatController::class, 'update'])->name('chat.update');
     Route::delete('/c/{conversation}', [ChatController::class, 'destroy'])->name('chat.destroy');
+
+    Route::post('/c/{conversation}/messages/{message}/edit', [TurnController::class, 'edit'])->name('messages.edit');
+    Route::delete('/c/{conversation}/messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
 
     Route::put('/c/{conversation}/mode', [ChatController::class, 'mode'])->name('chat.mode');
     Route::get('/c/{conversation}/context', [ContextController::class, 'show'])->name('chat.context');
