@@ -24,6 +24,11 @@ class ProviderRegistry
             $config['store'] = false;
         }
 
+        // Tanpa ini, server yang meniru OpenAI tidak melaporkan jumlah tokennya.
+        if ($provider->driver === ProviderDriver::OpenAiCompatible) {
+            $config['stream_options'] = ['include_usage' => true];
+        }
+
         Ai::build($config);
 
         return $provider->sdkName();

@@ -100,7 +100,6 @@ class ChatAgent implements Agent, HasMiddleware, HasProviderOptions, HasTools, R
     {
         return app(ConversationHistory::class)->messages(
             (string) $this->currentConversation(),
-            $this->maxConversationMessages(),
             $this->context->isLocal,
             array_map(fn (Tool $tool): string => $tool->name(), $this->tools()),
             $this->isResuming,
@@ -204,7 +203,7 @@ class ChatAgent implements Agent, HasMiddleware, HasProviderOptions, HasTools, R
      */
     private function modelReminder(): string
     {
-        $authors = $this->isResuming ? collect() : app(ConversationHistory::class)->authors((string) $this->currentConversation());
+        $authors = $this->isResuming ? collect() : app(ConversationHistory::class)->authors((string) $this->currentConversation(), $this->context->isLocal);
         $name = $this->model->model;
 
         if ($authors->every(fn (?string $author): bool => in_array($author, [null, $name], true))) {

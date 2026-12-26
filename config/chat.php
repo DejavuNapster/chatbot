@@ -34,6 +34,19 @@ return [
         'max_drafts_per_turn' => 3,
     ],
 
+    // Kapan dan bagaimana percakapan yang panjang diringkas. Bagian dihitung dari ukuran konteks model.
+    'context' => [
+        'compact_share' => 0.8,
+        // Seluruh riwayat dikirim ulang di setiap pesan, jadi batas ini menjaga kuota walaupun konteksnya masih muat.
+        'compact_tokens' => 200_000,
+        'kept_messages' => 6,
+        'kept_share' => 0.3,
+        // Ukuran satu bagian yang diringkas sekaligus.
+        'part_share' => 0.5,
+        'part_tokens' => 130_000,
+        'message_characters' => 12_000,
+    ],
+
     // Batas saat model bekerja dengan file di PC ini.
     'files' => [
         'max_entries' => 200,

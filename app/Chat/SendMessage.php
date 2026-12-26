@@ -31,6 +31,7 @@ class SendMessage
         private readonly Proposals $proposals,
         private readonly ErrorTranslator $errors,
         private readonly AccountPrograms $programs,
+        private readonly ContextMeter $meter,
     ) {}
 
     /**
@@ -52,10 +53,13 @@ class SendMessage
         $partial = '';
         $startsNewPart = false;
         $answered = null;
+        $size = null;
+        $usedTools = false;
 
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
 
+            $size = $turn->resumes === null ? $this->meter->measure($turn, $context) : null;
             $agent = (new ChatAgent($turn->model, $context, $turn->resumes !== null, $turn->effort))->continue($turn->conversationId, as: $turn->user);
             $program = $this->programs->for($provider->driver);
             $answered = $program === null ? null : ProgramTurn::start($program, $turn, $agent);
@@ -89,6 +93,8 @@ class SendMessage
                     // Menulis rencana untuk banyak file bisa lebih lama daripada batas diam nginx.
                     yield ['type' => 'progress'];
                 } elseif ($event instanceof ToolCall) {
+                    $usedTools = true;
+
                     yield ['type' => 'thinking', 'activity' => ToolActivity::describe($event->toolCall->name, $event->toolCall->arguments)];
                 } elseif ($event instanceof ToolResult) {
                     $startsNewPart = true;
@@ -107,6 +113,11 @@ class SendMessage
                 $this->recorder->recordCompleted($turn, $stream->assistantMessageId, $context);
             } else {
                 $this->recorder->recordAnswered($turn, $partial, $answered->steps(), $answered->answer->isPaused(), $context);
+            }
+
+            if ($size !== null) {
+                // SDK menjumlahkan semua langkah, jadi angkanya hanya berguna kalau langkahnya satu.
+                $this->meter->learn($turn, $size, $answered === null ? ($usedTools ? null : $stream->usage?->inputTokens) : $answered->answer->usage()->inputTokens);
             }
 
             yield ['type' => 'done'];

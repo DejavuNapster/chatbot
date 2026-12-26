@@ -23,6 +23,9 @@ trait RunsTurns
     /** @var array<string, list<mixed>> langkah tiruan yang belum dipakai, menurut alamat server */
     private array $steps = [];
 
+    /** Token pertanyaan yang dilaporkan server tiruan, atau kosong kalau servernya tidak melaporkan. */
+    protected ?int $reportedTokens = null;
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -154,15 +157,21 @@ trait RunsTurns
     /**
      * @param  list<array<string, mixed>>  $deltas
      */
-    private function streamed(array $deltas, string $finishReason): PromiseInterface
+    protected function streamed(array $deltas, string $finishReason): PromiseInterface
     {
         $chunk = fn (array|object $delta, ?string $finish = null): string => 'data: '.json_encode([
             'id' => 'chatcmpl-1', 'object' => 'chat.completion.chunk', 'model' => 'model-lokal',
             'choices' => [['index' => 0, 'delta' => $delta, 'finish_reason' => $finish]],
         ]);
 
+        // Seperti server aslinya, laporannya datang sendiri setelah jawabannya selesai.
+        $usage = $this->reportedTokens === null ? [] : ['data: '.json_encode([
+            'id' => 'chatcmpl-1', 'object' => 'chat.completion.chunk', 'model' => 'model-lokal', 'choices' => [],
+            'usage' => ['prompt_tokens' => $this->reportedTokens, 'completion_tokens' => 5, 'total_tokens' => $this->reportedTokens + 5],
+        ])];
+
         return Http::response(
-            implode("\n\n", [...array_map($chunk, $deltas), $chunk((object) [], $finishReason), 'data: [DONE]'])."\n\n",
+            implode("\n\n", [...array_map($chunk, $deltas), $chunk((object) [], $finishReason), ...$usage, 'data: [DONE]'])."\n\n",
             200,
             ['Content-Type' => 'text/event-stream'],
         );
