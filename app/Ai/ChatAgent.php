@@ -93,7 +93,7 @@ class ChatAgent implements Agent, HasMiddleware, HasProviderOptions, HasTools, R
 
     public function providerOptions(Lab|string $provider): array
     {
-        return $this->effort?->requestOptions($this->model->provider->driver) ?? [];
+        return $this->effort?->requestOptions($this->model) ?? [];
     }
 
     public function messages(): iterable

@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
  * @property ?bool $supports_tools kosong berarti belum diketahui
  * @property bool $is_enabled
  * @property bool $is_default
- * @property ?Collection<int, Effort> $efforts tingkat effort yang diterima model ini
+ * @property ?Collection<int, Effort> $efforts tingkat effort menurut penyedianya. Yang bisa dipilih ada di choices()
  * @property ?int $context_window ukuran konteks dalam token. Kosong berarti belum diketahui
  * @property bool $is_extra model lama, yang tampil di bawah "Model lainnya"
  * @property ?Carbon $details_at kapan keterangan di atas terakhir diambil dari penyedia
@@ -128,6 +128,23 @@ class ProviderModel extends Model
 
     public function accepts(Effort $effort): bool
     {
-        return $this->efforts?->contains($effort) ?? false;
+        return in_array($effort, $this->choices(), true);
+    }
+
+    /**
+     * Tingkat yang bisa dipilih pengguna.
+     *
+     * @return list<Effort>
+     */
+    public function choices(): array
+    {
+        return $this->onlyTogglesThinking()
+            ? [Effort::Off, Effort::Low, Effort::Medium, Effort::High, Effort::Max]
+            : $this->efforts?->all() ?? [];
+    }
+
+    public function onlyTogglesThinking(): bool
+    {
+        return $this->efforts?->contains(Effort::On) ?? false;
     }
 }

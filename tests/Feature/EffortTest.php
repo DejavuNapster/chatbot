@@ -71,6 +71,7 @@ class EffortTest extends TestCase
         $berpikir = ProviderModel::query()->where('model', 'berpikir')->sole();
         $this->assertSame([Effort::Off, Effort::On], $berpikir->efforts->all());
         $this->assertSame(42752, $berpikir->context_window);
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('models.0.efforts', ['off', 'low', 'medium', 'high', 'max']));
         // Belum dimuat, jadi ukurannya belum pasti.
         $this->assertNull(ProviderModel::query()->where('model', 'biasa')->sole()->context_window);
     }
@@ -109,17 +110,52 @@ class EffortTest extends TestCase
         $this->assertNull($model->refresh()->details_at);
     }
 
-    public function test_effort_dikirim_ke_lm_studio(): void
+    public function test_model_yang_belum_dimuat_lm_studio_tetap_punya_keterangan(): void
+    {
+        $this->useLmStudio();
+        $provider = Provider::factory()->create();
+        $model = ProviderModel::factory()->for($provider)->create(['model' => 'belum-dimuat']);
+        $gone = ProviderModel::factory()->for($provider)->create(['model' => 'tidak-disebut', 'efforts' => [Effort::Low]]);
+        Http::fake([
+            'localhost:1234/v1/models' => Http::response(['data' => [['id' => 'dimuat']]]),
+            'localhost:1234/api/v1/models' => Http::response(['models' => [
+                ['key' => 'belum-dimuat', 'loaded_instances' => [], 'capabilities' => ['reasoning' => ['allowed_options' => ['off', 'on']]]],
+            ]]),
+        ]);
+
+        $this->post("/settings/providers/{$provider->id}/describe")->assertNoContent();
+
+        $this->assertTrue($model->refresh()->accepts(Effort::High));
+        $this->assertSame([Effort::Low], $gone->refresh()->efforts->all());
+        $this->assertDatabaseCount('provider_models', 2);
+    }
+
+    public function test_tingkat_berpikir_dikirim_ke_lm_studio_sebagai_batas_token(): void
     {
         $model = ProviderModel::factory()->create(['efforts' => [Effort::Off, Effort::On]]);
-        $this->fakeSteps(['Satu.', 'Dua.', 'Tiga.']);
+        $this->fakeSteps(['Satu.', 'Dua.', 'Tiga.', 'Empat.', 'Lima.', 'Enam.']);
 
-        $this->send('Halo', ['effort' => 'off'], $model);
-        $this->send('Halo', ['effort' => 'on'], $model);
+        foreach (['off', 'low', 'medium', 'high', 'max', null] as $effort) {
+            $this->send('Halo', ['effort' => $effort], $model);
+        }
+
+        $this->assertSame(
+            [['none', null], [null, 512], [null, 2048], [null, 8192], [null, null], [null, null]],
+            $this->sent()->map(fn ($request) => [$request['reasoning_effort'] ?? null, $request['thinking_budget_tokens'] ?? null])->all(),
+        );
+        $this->postJson('/turns', ['model_id' => $model->id, 'text' => 'Halo', 'effort' => 'on'])->assertUnprocessable();
+    }
+
+    public function test_tingkat_yang_dilaporkan_model_dikirim_apa_adanya(): void
+    {
+        $model = ProviderModel::factory()->create(['efforts' => [Effort::Low, Effort::High]]);
+        $this->fakeSteps(['Satu.', 'Dua.']);
+
+        $this->send('Halo', ['effort' => 'low'], $model);
         $this->send('Halo', [], $model);
 
-        $this->assertSame(['none', null, null], $this->sent()->map(fn ($request) => $request['reasoning_effort'] ?? null)->all());
-        $this->assertSame(['off', 'on', null], ConversationMessage::query()->where('role', 'assistant')->orderBy('id')->get()->map(fn ($answer) => $answer->meta['effort'])->all());
+        $this->assertSame([['low', null], [null, null]], $this->sent()->map(fn ($request) => [$request['reasoning_effort'] ?? null, $request['thinking_budget_tokens'] ?? null])->all());
+        $this->assertSame(['low', null], ConversationMessage::query()->where('role', 'assistant')->orderBy('id')->get()->map(fn ($answer) => $answer->meta['effort'])->all());
     }
 
     public function test_effort_dikirim_ke_claude_dan_diingat_percakapannya(): void

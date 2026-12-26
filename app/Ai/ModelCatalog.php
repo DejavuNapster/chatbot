@@ -86,11 +86,12 @@ class ModelCatalog
      */
     public function describe(Provider $provider, ?Collection $available = null): void
     {
-        $available = ($available ?? collect($this->fetch($provider)))->keyBy('model');
+        // LM Studio bisa hanya mendaftarkan model yang sedang dimuat, jadi yang lain dicari di alamat khususnya.
+        $available = ($available ?? collect($this->fetch($provider)))->keyBy('model')->union($this->lmStudio->models($provider));
 
         // Disimpan sekaligus dengan alasan yang sama seperti di store().
         ProviderModel::query()->upsert($provider->models()->get()->map(function (ProviderModel $model) use ($available): array {
-            $details = $available->get($model->model, []);
+            $details = $available->get($model->model) ?? ['efforts' => $model->efforts?->all(), 'is_extra' => $model->is_extra];
 
             return [
                 'provider_id' => $model->provider_id,

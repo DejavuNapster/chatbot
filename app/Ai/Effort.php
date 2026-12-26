@@ -2,13 +2,15 @@
 
 namespace App\Ai;
 
+use App\Models\ProviderModel;
+
 /**
  * Seberapa dalam model berpikir. Nilainya sama dengan yang dikenal penyedia.
  */
 enum Effort: string
 {
-    /** Untuk model yang hanya bisa berpikir atau tidak. */
     case Off = 'off';
+    /** Laporan model yang hanya bisa berpikir atau tidak. Pengguna memilih tingkat di bawah ini sebagai gantinya. */
     case On = 'on';
 
     case Low = 'low';
@@ -33,13 +35,13 @@ enum Effort: string
      *
      * @return array<string, mixed>
      */
-    public function requestOptions(ProviderDriver $driver): array
+    public function requestOptions(ProviderModel $model): array
     {
         return match (true) {
-            $driver === ProviderDriver::Anthropic => ['output_config' => ['effort' => $this->value]],
+            $model->provider->driver === ProviderDriver::Anthropic => ['output_config' => ['effort' => $this->value]],
             $this === self::Off => ['reasoning_effort' => 'none'],
-            // Berpikir adalah keadaan biasa untuk model yang bisa mematikannya.
-            $this === self::On => [],
+            // Model ini mengabaikan nama tingkat, tetapi mematuhi batas token. Tanpa batas, model berpikir selama yang dibutuhkannya.
+            $model->onlyTogglesThinking() => array_filter(['thinking_budget_tokens' => config("chat.thinking_tokens.{$this->value}")]),
             default => ['reasoning_effort' => $this->value],
         };
     }
