@@ -30,13 +30,22 @@ class TurnRecorder
         private readonly SkillStore $skills,
     ) {}
 
-    public function openConversation(User $user, string $firstMessage): string
+    /**
+     * @param  bool  $isAutomatic  perubahan file yang bisa diurungkan langsung dijalankan
+     */
+    public function openConversation(User $user, string $firstMessage, bool $isAutomatic = false): string
     {
-        return $this->store->storeConversation(
+        $id = $this->store->storeConversation(
             Conversation::participantType($user),
             Conversation::participantKey($user),
             Str::limit(Str::squish($firstMessage), (int) config('chat.title_length'), '…'),
         );
+
+        if ($isAutomatic) {
+            Conversation::query()->whereKey($id)->update(['is_automatic' => true]);
+        }
+
+        return $id;
     }
 
     public function lastMessageId(string $conversationId): ?string
@@ -232,6 +241,6 @@ class TurnRecorder
     private function meta(PendingTurn $turn, TurnContext $context): array
     {
         // SDK mencatat nama yang dilaporkan server, yang bisa berbeda dari model yang dipilih pengguna.
-        return ['model' => $turn->model->model, ...$context->meta()];
+        return ['model' => $turn->model->model, 'effort' => $turn->effort?->value, ...$context->meta()];
     }
 }

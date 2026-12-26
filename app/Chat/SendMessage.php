@@ -31,6 +31,8 @@ class SendMessage
         private readonly Proposals $proposals,
         private readonly ErrorTranslator $errors,
         private readonly AccountPrograms $programs,
+        private readonly ContextMeter $meter,
+        private readonly Compactor $compactor,
     ) {}
 
     /**
@@ -52,11 +54,25 @@ class SendMessage
         $partial = '';
         $startsNewPart = false;
         $answered = null;
+        $size = null;
+        $usedTools = false;
 
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
 
-            $agent = (new ChatAgent($turn->model, $context, isResuming: $turn->resumes !== null))->continue($turn->conversationId, as: $turn->user);
+            if ($turn->resumes === null) {
+                $size = yield from $this->makeRoom($turn, $context, $turnId);
+
+                if ($this->turns->stopRequested($turnId)) {
+                    $this->recorder->recordStopped($turn, '', $context);
+
+                    yield ['type' => 'stopped'];
+
+                    return;
+                }
+            }
+
+            $agent = (new ChatAgent($turn->model, $context, $turn->resumes !== null, $turn->effort))->continue($turn->conversationId, as: $turn->user);
             $program = $this->programs->for($provider->driver);
             $answered = $program === null ? null : ProgramTurn::start($program, $turn, $agent);
             $stream = $answered?->answer ?? $agent->stream(
@@ -89,6 +105,8 @@ class SendMessage
                     // Menulis rencana untuk banyak file bisa lebih lama daripada batas diam nginx.
                     yield ['type' => 'progress'];
                 } elseif ($event instanceof ToolCall) {
+                    $usedTools = true;
+
                     yield ['type' => 'thinking', 'activity' => ToolActivity::describe($event->toolCall->name, $event->toolCall->arguments)];
                 } elseif ($event instanceof ToolResult) {
                     $startsNewPart = true;
@@ -109,6 +127,11 @@ class SendMessage
                 $this->recorder->recordAnswered($turn, $partial, $answered->steps(), $answered->answer->isPaused(), $context);
             }
 
+            if ($size !== null) {
+                // SDK menjumlahkan semua langkah, jadi angkanya hanya berguna kalau langkahnya satu.
+                $this->meter->learn($turn, $size, $answered === null ? ($usedTools ? null : $stream->usage?->inputTokens) : $answered->answer->usage()->inputTokens);
+            }
+
             yield ['type' => 'done'];
         } catch (Throwable $exception) {
             $this->errors->log($exception, $provider, $turn->model->model);
@@ -119,9 +142,40 @@ class SendMessage
 
             yield ['type' => 'failed', 'message' => $error->message];
         } finally {
+            $answered?->answer->usage()->saveTo($turn->model);
             $answered?->answer->stop();
             $this->turns->finish($turn->conversationId, $turnId);
         }
+    }
+
+    /**
+     * Ringkas bagian awal percakapan kalau pesan ini membuatnya terlalu panjang.
+     *
+     * @return Generator<int, array<string, mixed>, mixed, PromptSize>
+     */
+    private function makeRoom(PendingTurn $turn, TurnContext $context, string $turnId): Generator
+    {
+        $size = $this->meter->measure($turn, $context);
+        $window = $this->meter->window($turn->model);
+
+        if ($size->tokens <= $this->meter->limit($window)) {
+            return $size;
+        }
+
+        try {
+            yield from $this->compactor->compact($turn, $size, $window, fn (): bool => $this->turns->stopRequested($turnId));
+
+            yield ['type' => 'thinking'];
+        } catch (Throwable $exception) {
+            if ($window === null || $size->tokens > $window) {
+                throw $exception;
+            }
+
+            // Pesannya masih muat, jadi lebih baik dijawab daripada digagalkan.
+            $this->errors->log($exception, $turn->model->provider, $turn->model->model);
+        }
+
+        return $this->meter->measure($turn, $context);
     }
 
     /**

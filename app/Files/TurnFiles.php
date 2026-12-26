@@ -9,6 +9,7 @@ use App\Models\Folder;
 use App\Models\Setting;
 use App\Pc\PcAccess;
 use Illuminate\Support\Collection;
+use Laravel\Ai\Models\Conversation;
 use Laravel\Ai\Models\ConversationMessage;
 
 /**
@@ -77,6 +78,26 @@ class TurnFiles
     public function canChange(): bool
     {
         return $this->plans !== [] || $this->folders()->contains(fn (Folder $folder): bool => $folder->can_write);
+    }
+
+    /**
+     * Mode izin percakapan ini. Dibaca setiap kali, karena pengguna bisa menggantinya selagi model menjawab.
+     */
+    public function isAutomatic(): bool
+    {
+        return (bool) Conversation::query()->whereKey($this->conversationId)->value('is_automatic');
+    }
+
+    /**
+     * Benar kalau rencana ini boleh langsung dijalankan. Penghapusan dan rencana besar selalu menunggu pengguna.
+     *
+     * @param  list<array<string, mixed>>  $items  isi kolom untuk setiap item
+     */
+    public function mayRunNow(array $items): bool
+    {
+        return count($items) <= config('chat.files.max_automatic_items')
+            && ! in_array(FileAction::Delete, array_column($items, 'action'), true)
+            && $this->isAutomatic();
     }
 
     public function plan(string $toolCallId): ?FilePlan

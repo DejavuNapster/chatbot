@@ -43,7 +43,7 @@ class AntigravityFailed extends ProgramFailed
 
     public static function quotaUsedUp(int $resetsAt, string $detail): self
     {
-        return new self(new TranslatedError('Jatah langganan Gemini Anda habis.'.ResetTime::describe($resetsAt).' Tunggu atau ganti model.'), $detail);
+        return new self(new TranslatedError('Kuota langganan Gemini Anda habis.'.ResetTime::describe($resetsAt).' Tunggu atau ganti model.'), $detail);
     }
 
     public static function stopped(string $detail): self

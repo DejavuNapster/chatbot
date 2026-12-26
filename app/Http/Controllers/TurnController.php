@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Ai\Effort;
 use App\Chat\PendingTurn;
 use App\Chat\Proposals;
 use App\Chat\SendMessage;
@@ -28,17 +29,23 @@ class TurnController extends Controller
     {
         $text = $request->string('text')->toString();
         $conversationId = $request->input('conversation_id')
-            ?? $this->recorder->openConversation($request->user(), $text);
+            ?? $this->recorder->openConversation($request->user(), $text, $request->boolean('is_automatic'));
 
         Upload::query()->whereKey($request->chosenUploads()->modelKeys())->update(['conversation_id' => $conversationId]);
 
-        return $this->stream(new PendingTurn($request->user(), $conversationId, $text, $request->chosenUploads(), $request->chosenModel()));
+        return $this->stream(new PendingTurn($request->user(), $conversationId, $text, $request->chosenUploads(), $request->chosenModel(), effort: $request->chosenEffort()));
     }
 
     public function retry(Request $request, Conversation $conversation): StreamedResponse
     {
         $model = ProviderModel::usable()->with('provider')->find($request->integer('model_id'))
             ?? throw ValidationException::withMessages(['model_id' => 'Model ini tidak tersedia. Pilih model lain.']);
+
+        $effort = $request->enum('effort', Effort::class);
+
+        if ($effort !== null && ! $model->accepts($effort)) {
+            throw ValidationException::withMessages(['effort' => 'Model ini tidak mendukung tingkat effort itu. Pilih tingkat lain.']);
+        }
 
         // Diperiksa sebelum giliran gagalnya dihapus, karena model penggantinya bisa model online.
         $question = $conversation->messages()->where('role', 'user')->orderByDesc('id')->value('content');
@@ -50,7 +57,7 @@ class TurnController extends Controller
         $failed = $this->recorder->takeBackFailedTurn($conversation->id)
             ?? throw ValidationException::withMessages(['conversation_id' => 'Tidak ada pesan gagal yang bisa dikirim ulang.']);
 
-        return $this->stream(new PendingTurn($request->user(), $conversation->id, $failed['text'], $failed['uploads'], $model));
+        return $this->stream(new PendingTurn($request->user(), $conversation->id, $failed['text'], $failed['uploads'], $model, effort: $effort));
     }
 
     /**
@@ -71,7 +78,7 @@ class TurnController extends Controller
             throw ValidationException::withMessages(['conversation_id' => 'Model yang mengajukannya sudah tidak tersedia. Kirim pesan baru untuk melanjutkan.']);
         }
 
-        return $this->stream(new PendingTurn($request->user(), $conversation->id, '', collect(), $model, $answer));
+        return $this->stream(new PendingTurn($request->user(), $conversation->id, '', collect(), $model, $answer, Effort::tryFrom($answer->meta['effort'] ?? '')));
     }
 
     public function stop(string $turn, TurnRegistry $turns): Response
@@ -83,15 +90,6 @@ class TurnController extends Controller
 
     private function stream(PendingTurn $turn): StreamedResponse
     {
-        $this->finishEvenIfClosed();
-
-        return response()->stream(function () use ($turn) {
-            foreach ($this->sendMessage->handle($turn) as $event) {
-                yield 'data: '.json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)."\n\n";
-            }
-        }, headers: [
-            'Content-Type' => 'text/event-stream',
-            'Cache-Control' => 'no-cache, no-transform',
-        ]);
+        return $this->streamEvents($this->sendMessage->handle($turn));
     }
 }

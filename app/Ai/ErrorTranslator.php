@@ -55,7 +55,7 @@ class ErrorTranslator
             $exception instanceof RateLimitedException,
             $status === 429,
             str_contains($streamError, 'rate_limit') => new TranslatedError(
-                "Terlalu banyak permintaan ke {$provider->name}, atau jatahnya habis untuk sementara. Tunggu sebentar atau ganti model."
+                "Terlalu banyak permintaan ke {$provider->name}, atau kuotanya habis untuk sementara. Tunggu sebentar atau ganti model."
             ),
 
             $status === 403 => new TranslatedError(
@@ -70,7 +70,7 @@ class ErrorTranslator
             ),
 
             preg_match(self::TOO_LONG, $detail) === 1 => new TranslatedError(
-                "Obrolan ini terlalu panjang untuk model {$model}. Mulai obrolan baru atau pilih model lain."
+                "Obrolan ini terlalu panjang untuk model {$model}. Buka rincian konteks di kotak tulis lalu tekan Ringkas sekarang, atau pilih model lain."
             ),
 
             preg_match(self::NO_TOOLS, $detail) === 1 => new TranslatedError(

@@ -2,6 +2,7 @@
 
 namespace App\Antigravity;
 
+use App\Ai\Effort;
 use App\Models\Setting;
 use App\Pc\ChildEnvironment;
 use App\Programs\AccountProgram;
@@ -30,7 +31,7 @@ class AntigravityProgram implements AccountProgram
 
     private const QUICK_SECONDS = 30;
 
-    /** Cukup untuk menunggu pemeriksaan jatah yang lain, misalnya saat halamannya dimuat ulang. */
+    /** Cukup untuk menunggu pemeriksaan kuota yang lain, misalnya saat halamannya dimuat ulang. */
     private const USAGE_PATIENCE_SECONDS = 5;
 
     /** Hasil alat yang lebih panjang dipotong Antigravity. */
@@ -88,7 +89,8 @@ class AntigravityProgram implements AccountProgram
                 [$method, $result] = $process->answered($message) ?? [null, []];
 
                 if ($method === 'session/new') {
-                    return collect($result['models']['availableModels'] ?? [])->pluck('modelId')->filter()->unique()->values()->all();
+                    return collect($result['models']['availableModels'] ?? [])->pluck('modelId')->filter()->unique()
+                        ->map(fn (string $model): array => ['model' => $model])->values()->all();
                 }
             }
         } finally {
@@ -99,7 +101,7 @@ class AntigravityProgram implements AccountProgram
     }
 
     /**
-     * Pemeriksaan jatah membuat Antigravity menyalin awal pesan dari semua sesi yang masih ada ke daftar yang tidak pernah dibersihkannya.
+     * Pemeriksaan kuota membuat Antigravity menyalin awal pesan dari semua sesi yang masih ada ke daftar yang tidak pernah dibersihkannya.
      * Jadi ini hanya dijalankan selagi tidak ada sesi milik aplikasi ini.
      */
     public function usage(): ?array
@@ -114,10 +116,11 @@ class AntigravityProgram implements AccountProgram
             ->filter(fn (array $bucket): bool => isset($bucket['remaining_fraction'], $bucket['reset_time']))
             ->sortBy('remaining_fraction')->first();
 
-        return $bucket === null ? null : ['remaining' => (float) $bucket['remaining_fraction'], 'resets_at' => Carbon::parse($bucket['reset_time'])->getTimestamp()];
+        return $bucket === null ? null : [['period' => null, 'remaining' => (float) $bucket['remaining_fraction'], 'resets_at' => Carbon::parse($bucket['reset_time'])->getTimestamp()]];
     }
 
-    public function answer(string $instructions, string $model, array $content, ProgramTools $tools = new ProgramTools([]), int $maxSteps = 1, ?int $quietSeconds = null): AntigravityAnswer
+    /** Effort-nya tertulis di nama modelnya, jadi tidak dipakai di sini. */
+    public function answer(string $instructions, string $model, array $content, ProgramTools $tools = new ProgramTools([]), int $maxSteps = 1, ?int $quietSeconds = null, ?Effort $effort = null): AntigravityAnswer
     {
         return new AntigravityAnswer($this, $instructions, $model, $content, $tools, $maxSteps, $quietSeconds);
     }

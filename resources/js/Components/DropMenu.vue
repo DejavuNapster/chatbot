@@ -5,7 +5,7 @@ defineProps({
     label: { type: String, required: true },
     /** Arah bukanya: "up" untuk tombol di bagian bawah layar. */
     opens: { type: String, default: 'down' },
-    buttonClass: { type: String, default: '' },
+    buttonClass: { type: [String, Array], default: '' },
 });
 
 const id = useId();
@@ -14,7 +14,7 @@ const toggle = useTemplateRef('toggle');
 const list = useTemplateRef('list');
 const isOpen = ref(false);
 
-const items = () => [...list.value.querySelectorAll('[role=menuitem]')];
+const items = () => [...list.value.querySelectorAll('[role^=menuitem]')];
 
 async function open() {
     isOpen.value = true;

@@ -22,6 +22,9 @@ interface ProgramAnswer extends IteratorAggregate
      */
     public function steps(): array;
 
+    /** Pemakaian yang sudah dilaporkan sampai saat ini. */
+    public function usage(): ProgramUsage;
+
     /**
      * Akhiri prosesnya dan hapus sisanya. Wajib dipanggil kalau jawabannya tidak dibaca sampai selesai: PHP tidak selalu
      * menjalankan finally di generator bersarang yang ditinggalkan. Aman dipanggil lebih dari sekali.

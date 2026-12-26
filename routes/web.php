@@ -5,6 +5,7 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CommandAccessController;
 use App\Http\Controllers\CommandController;
 use App\Http\Controllers\ConnectionController;
+use App\Http\Controllers\ContextController;
 use App\Http\Controllers\FilePlanController;
 use App\Http\Controllers\FolderController;
 use App\Http\Controllers\LoginController;
@@ -37,6 +38,10 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/c/{conversation}', [ChatController::class, 'show'])->name('chat.show');
     Route::patch('/c/{conversation}', [ChatController::class, 'update'])->name('chat.update');
     Route::delete('/c/{conversation}', [ChatController::class, 'destroy'])->name('chat.destroy');
+
+    Route::put('/c/{conversation}/mode', [ChatController::class, 'mode'])->name('chat.mode');
+    Route::get('/c/{conversation}/context', [ContextController::class, 'show'])->name('chat.context');
+    Route::post('/c/{conversation}/compact', [ContextController::class, 'compact'])->name('chat.compact');
 
     Route::post('/turns', [TurnController::class, 'store'])->name('turns.store');
     Route::post('/c/{conversation}/retry', [TurnController::class, 'retry'])->name('turns.retry');
@@ -82,6 +87,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::delete('/providers/{provider}', [ProviderController::class, 'destroy'])->name('providers.destroy');
         Route::post('/providers/{provider}/test', [ProviderController::class, 'test'])->name('providers.test');
         Route::post('/providers/{provider}/fetch-models', [ProviderController::class, 'fetchModels'])->name('providers.fetch-models');
+        Route::post('/providers/{provider}/describe', [ProviderController::class, 'describe'])->name('providers.describe');
         Route::post('/providers/{provider}/models', [ProviderModelController::class, 'store'])->name('models.store');
         Route::patch('/models/{model}', [ProviderModelController::class, 'update'])->name('models.update');
         Route::delete('/models/{model}', [ProviderModelController::class, 'destroy'])->name('models.destroy');

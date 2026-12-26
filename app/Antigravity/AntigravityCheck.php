@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * Memastikan agen khusus aplikasi ini benar-benar terpisah. Aturan dan file di folder kerjanya sengaja diberi kode,
- * lalu Gemini diminta menyebutkannya. Ini memakai sedikit jatah, dan tidak memuat data pengguna.
+ * lalu Gemini diminta menyebutkannya. Ini memakai sedikit kuota, dan tidak memuat data pengguna.
  */
 class AntigravityCheck
 {

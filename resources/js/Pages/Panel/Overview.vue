@@ -1,11 +1,10 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import AccountUsage from '../../Components/AccountUsage.vue';
+import AccountQuota from '../../Components/AccountQuota.vue';
 import AnswersPerDay from '../../Components/AnswersPerDay.vue';
 import AnswersPerModel from '../../Components/AnswersPerModel.vue';
 import PanelLayout from '../../Components/PanelLayout.vue';
-import { ACCOUNTS } from '../../lib/connect';
 import { formatSize } from '../../lib/plan';
 
 const props = defineProps({
@@ -41,11 +40,10 @@ const tiles = computed(() => [
             <AnswersPerModel :models="models" />
             <section v-if="accounts.length" class="panel-card" aria-labelledby="judul-langganan">
                 <h2 id="judul-langganan" class="font-semibold">Langganan</h2>
-                <ul class="space-y-3">
-                    <li v-for="{ driver, name } in accounts" :key="driver">
+                <ul class="space-y-5">
+                    <li v-for="{ driver, name } in accounts" :key="driver" class="space-y-2">
                         <p class="text-sm font-medium">{{ name }}</p>
-                        <AccountUsage v-if="ACCOUNTS[driver].reportsUsage" :driver="driver" />
-                        <p v-else class="text-sm text-stone-500 dark:text-stone-400">Programnya tidak melaporkan sisa jatah.</p>
+                        <AccountQuota :driver="driver" />
                     </li>
                 </ul>
             </section>

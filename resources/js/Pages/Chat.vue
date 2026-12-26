@@ -1,17 +1,26 @@
+<script>
+/** Penyedia yang sudah diminta melengkapi keterangan modelnya sejak aplikasi dibuka. */
+const describedProviders = new Set();
+</script>
+
 <script setup>
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/vue3';
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import AppFrame from '../Components/AppFrame.vue';
 import AppIcon from '../Components/AppIcon.vue';
 import AppMark from '../Components/AppMark.vue';
+import ContextMeter from '../Components/ContextMeter.vue';
 import ConversationSidebar from '../Components/ConversationSidebar.vue';
 import DropMenu from '../Components/DropMenu.vue';
 import MessageComposer from '../Components/MessageComposer.vue';
 import MessageItem from '../Components/MessageItem.vue';
 import ModelPicker from '../Components/ModelPicker.vue';
+import PermissionMode from '../Components/PermissionMode.vue';
+import SummaryMarker from '../Components/SummaryMarker.vue';
+import { useModelChoice } from '../composables/useModelChoice';
 import { TURN_PROPS, useTurn } from '../composables/useTurn';
 import { isRunning } from '../lib/command';
-import { post } from '../lib/http';
+import { post, put } from '../lib/http';
 import { greeting } from '../lib/panel';
 
 const props = defineProps({
@@ -21,6 +30,10 @@ const props = defineProps({
     activeTurn: { type: Object, default: null },
     models: { type: Array, required: true },
     selectedModelId: { type: Number, default: null },
+    selectedEffort: { type: String, default: null },
+    /** Penyedia yang keterangan modelnya belum pernah diambil. */
+    undescribedProviders: { type: Array, required: true },
+    canChangeFiles: { type: Boolean, required: true },
     skills: { type: Array, required: true },
     uploadLimits: { type: Object, required: true },
 });
@@ -30,9 +43,39 @@ const { turn, run, stop, refresh } = useTurn();
 
 const hello = `${greeting(new Date().getHours())}, ${page.props.user.name}`;
 
-const modelId = ref(props.selectedModelId);
-const model = computed(() => props.models.find(({ id }) => id === modelId.value) ?? null);
+const { families, family, effort, model, payload: choice, chooseFamily, chooseEffort } = useModelChoice(props);
 const problem = ref('');
+
+onMounted(async () => {
+    const waiting = props.undescribedProviders.filter((id) => !describedProviders.has(id));
+
+    // Ditandai dulu, supaya penyedia yang mati tidak ditanya lagi di setiap halaman.
+    waiting.forEach((id) => describedProviders.add(id));
+    await Promise.allSettled(waiting.map((id) => post(`/settings/providers/${id}/describe`)));
+
+    if (waiting.length) {
+        router.reload({ only: ['models'] });
+    }
+});
+
+const isAutomatic = ref(props.conversation?.is_automatic ?? false);
+
+async function changeMode(value) {
+    const conversationId = props.conversation?.id ?? turn.conversationId;
+
+    problem.value = '';
+
+    try {
+        // Percakapan baru membawa modenya bersama pesan pertama.
+        if (conversationId) {
+            await put(`/c/${conversationId}/mode`, { is_automatic: value });
+        }
+
+        isAutomatic.value = value;
+    } catch (error) {
+        problem.value = error.message;
+    }
+}
 
 const isLive = computed(() => turn.phase !== 'idle');
 
@@ -69,7 +112,8 @@ const shown = computed(() => {
         return [...saved.slice(0, -1), { ...paused, text: [paused.text, turn.answer].filter(Boolean).join('\n\n') }];
     }
 
-    if (isLive.value) {
+    // Tanpa pertanyaan berarti percakapannya hanya diringkas.
+    if (isLive.value && turn.question) {
         return [...saved, { id: 'pertanyaan', role: 'user', text: turn.question, attachments: turn.attachments }];
     }
 
@@ -83,7 +127,7 @@ const isEmpty = computed(() => shown.value.length === 0);
 
 const status = computed(() => {
     if (detachedTurn.value) {
-        return 'Masih menjawab…';
+        return 'Masih bekerja…';
     }
 
     return { waiting: 'Menunggu model…', thinking: turn.activity || 'Sedang berpikir…', stopping: 'Menghentikan…' }[turn.phase] ?? '';
@@ -94,7 +138,7 @@ function send({ text, uploads }) {
 
     return run(
         '/turns',
-        { text, model_id: modelId.value, conversation_id: props.conversation?.id ?? null, upload_ids: uploads.map(({ id }) => id) },
+        { ...choice.value, text, conversation_id: props.conversation?.id ?? null, is_automatic: isAutomatic.value, upload_ids: uploads.map(({ id }) => id) },
         { question: text, attachments: uploads, model: model.value.name },
     );
 }
@@ -105,9 +149,13 @@ async function retry() {
     problem.value =
         (await run(
             `/c/${props.conversation.id}/retry`,
-            { model_id: modelId.value },
+            choice.value,
             { question: question.text, attachments: question.attachments, model: model.value?.name ?? '', replaces: 2 },
         )) ?? '';
+}
+
+async function compact() {
+    problem.value = (await run(`/c/${props.conversation.id}/compact`, choice.value, {})) ?? '';
 }
 
 async function resume() {
@@ -219,19 +267,20 @@ watch(
 
                 <div v-show="!isEmpty" ref="scroller" class="relative min-h-0 flex-1 overflow-y-auto" @scroll="onScroll">
                     <div class="mx-auto max-w-3xl space-y-8 px-4 pt-4 pb-10">
-                        <MessageItem
-                            v-for="message in shown"
-                            :key="message.id"
-                            :message="message"
-                            :can-retry="!isBusy && message.can_retry && model !== null"
-                            :can-resume="!isBusy && message.can_resume"
-                            :busy="isBusy"
-                            @retry="retry"
-                            @resume="resume"
-                            @command-started="isStartingCommand = true"
-                            @decided="onDecided"
-                            @plan-undone="refresh"
-                        />
+                        <template v-for="message in shown" :key="message.id">
+                            <MessageItem
+                                :message="message"
+                                :can-retry="!isBusy && message.can_retry && model !== null"
+                                :can-resume="!isBusy && message.can_resume"
+                                :busy="isBusy"
+                                @retry="retry"
+                                @resume="resume"
+                                @command-started="isStartingCommand = true"
+                                @decided="onDecided"
+                                @plan-undone="refresh"
+                            />
+                            <SummaryMarker v-for="summary in message.summaries" :key="summary.id" :summary="summary" />
+                        </template>
 
                         <MessageItem v-if="turn.answer && !turn.resumes" :message="{ role: 'assistant', text: turn.answer, model: turn.model, status: 'answering' }" />
                         <p v-if="status" class="flex animate-pulse items-center gap-2 text-sm text-stone-600 dark:text-stone-400" role="status"><AppMark class="size-5" />{{ status }}</p>
@@ -250,7 +299,11 @@ watch(
                         :submit="send"
                         @stop="stopActive"
                     >
-                        <ModelPicker v-if="models.length" v-model="modelId" :models="models" :opens="isEmpty ? 'down' : 'up'" />
+                        <template #start>
+                            <PermissionMode v-if="canChangeFiles" :model-value="isAutomatic" :opens="isEmpty ? 'down' : 'up'" @update:model-value="changeMode" />
+                        </template>
+                        <ContextMeter v-if="model" :conversation-id="isEmpty ? null : conversation?.id" :model="model" :busy="isBusy" :opens="isEmpty ? 'down' : 'up'" @compact="compact" />
+                        <ModelPicker v-if="models.length" :families="families" :selected="family" :effort="effort" :opens="isEmpty ? 'down' : 'up'" @choose="chooseFamily" @choose-effort="chooseEffort" />
                     </MessageComposer>
                 </div>
             </main>

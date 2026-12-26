@@ -4,6 +4,7 @@ namespace App\Chat;
 
 use App\Files\PlanReport;
 use App\Models\Command;
+use App\Models\ConversationSummary;
 use App\Models\FilePlan;
 use App\Models\Skill;
 use App\Models\SkillDraft;
@@ -29,6 +30,9 @@ use Laravel\Ai\Responses\Data\ToolResult;
  */
 class ConversationHistory
 {
+    /** Alat yang usulannya ikut di riwayat, beserta hasilnya. */
+    public const PROPOSAL_TOOLS = ['ajukan_perubahan', 'jalankan_perintah', 'ajukan_skill'];
+
     /** Isi file yang ditulis model bisa panjang, dan sudah ada di filenya. */
     private const MAX_ARGUMENT_LENGTH = 2_000;
 
@@ -41,12 +45,28 @@ class ConversationHistory
      * @param  bool  $isResuming  benar kalau jawaban terakhir dijeda dan sekarang dilanjutkan
      * @return list<Message>
      */
-    public function messages(string $conversationId, int $limit, bool $isLocal, array $tools = [], bool $isResuming = false): array
+    public function messages(string $conversationId, bool $isLocal, array $tools = [], bool $isResuming = false): array
     {
-        $rows = $this->rows($conversationId, $limit);
+        $rows = $this->rows($conversationId, $isLocal);
         // Jawaban yang dilanjutkan membutuhkan panggilan alatnya sendiri. Modelnya selalu sama dengan yang menjeda.
         $unfinished = $isResuming ? $this->store->getLatestConversationMessages($conversationId, 1) : [];
-        $rows = $isResuming ? $rows->slice(0, -1) : $rows;
+
+        return [
+            ...ConversationSummary::latestFor($conversationId, $isLocal)?->messages() ?? [],
+            ...$this->compose($isResuming ? $rows->slice(0, -1) : $rows, $isLocal, $tools),
+            ...$unfinished,
+        ];
+    }
+
+    /**
+     * Susun beberapa pesan yang berurutan, seperti yang boleh dibaca model ini.
+     *
+     * @param  Collection<int, ConversationMessage>  $rows
+     * @param  list<string>  $tools
+     * @return list<Message>
+     */
+    public function compose(Collection $rows, bool $isLocal, array $tools): array
+    {
         $skills = $this->skills($rows, $isLocal);
         $canUseSkills = in_array('pakai_skill', $tools, true);
         $proposals = collect([
@@ -55,37 +75,34 @@ class ConversationHistory
             ...in_array('ajukan_skill', $tools, true) ? SkillDraft::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
         ])->sortBy('created_at')->groupBy('message_id');
 
-        return [
-            ...$rows->flatMap(fn (ConversationMessage $row, int $index): array => $row->role === 'user'
+        return $rows->values()->flatMap(fn (ConversationMessage $row, int $index): array => $row->role === 'user'
                 // Tanpa alatnya, langkah skill ditulis di bawah pesan yang memanggilnya.
                 ? [$this->question($row, $isLocal, $canUseSkills ? collect() : $skills->get($rows->get($index + 1)?->id, collect()))]
-                : $this->answer($row, $isLocal, collect($canUseSkills ? $skills->get($row->id) : [])->concat($proposals->get($row->id, [])))),
-            ...$unfinished,
-        ];
+                : $this->answer($row, $isLocal, collect($canUseSkills ? $skills->get($row->id) : [])->concat($proposals->get($row->id, []))))->all();
     }
 
     /**
-     * Nama model yang menulis setiap jawaban, dari yang paling lama. Kosong kalau tidak tercatat.
+     * Nama model yang menulis setiap jawaban yang belum diringkas, dari yang paling lama. Kosong kalau tidak tercatat.
      *
      * @return Collection<int, ?string>
      */
-    public function authors(string $conversationId): Collection
+    public function authors(string $conversationId, bool $isLocal): Collection
     {
-        return ConversationMessage::query()
-            ->where('conversation_id', $conversationId)->where('role', 'assistant')
-            ->orderBy('id')->pluck('meta')
-            ->map(fn (array $meta): ?string => $meta['model'] ?? null);
+        return $this->rows($conversationId, $isLocal)->where('role', 'assistant')->values()
+            ->map(fn (ConversationMessage $answer): ?string => $answer->meta['model'] ?? null);
     }
 
     /**
+     * Semua pesan sesudah ringkasan terakhir yang boleh dibaca model ini.
+     *
      * @return Collection<int, ConversationMessage>
      */
-    private function rows(string $conversationId, int $limit): Collection
+    public function rows(string $conversationId, bool $isLocal): Collection
     {
         return ConversationMessage::query()
             ->where('conversation_id', $conversationId)
-            ->orderByDesc('id')->limit($limit)->get()
-            ->reverse()->values();
+            ->where('id', '>', (string) ConversationSummary::latestFor($conversationId, $isLocal)?->through_message_id)
+            ->orderBy('id')->get();
     }
 
     /**

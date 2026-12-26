@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use App\Ai\Effort;
+use App\Ai\ProviderDriver;
 use Database\Factories\ProviderModelFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * @property int $id
@@ -18,6 +24,10 @@ use Illuminate\Support\Facades\DB;
  * @property ?bool $supports_tools kosong berarti belum diketahui
  * @property bool $is_enabled
  * @property bool $is_default
+ * @property ?Collection<int, Effort> $efforts tingkat effort yang diterima model ini
+ * @property ?int $context_window ukuran konteks dalam token. Kosong berarti belum diketahui
+ * @property bool $is_extra model lama, yang tampil di bawah "Model lainnya"
+ * @property ?Carbon $details_at kapan keterangan di atas terakhir diambil dari penyedia
  * @property Provider $provider
  */
 class ProviderModel extends Model
@@ -25,7 +35,10 @@ class ProviderModel extends Model
     /** @use HasFactory<ProviderModelFactory> */
     use HasFactory;
 
-    protected $fillable = ['model', 'label', 'supports_images', 'supports_tools', 'is_enabled'];
+    /** Varian Gemini langganan, yang tingkat effort-nya tertulis di nama modelnya. */
+    private const VARIANT = '/^(.+)-(low|medium|high|xhigh)$/';
+
+    protected $fillable = ['model', 'label', 'supports_images', 'supports_tools', 'is_enabled', 'efforts', 'context_window', 'is_extra', 'details_at'];
 
     protected function casts(): array
     {
@@ -34,6 +47,10 @@ class ProviderModel extends Model
             'supports_tools' => 'boolean',
             'is_enabled' => 'boolean',
             'is_default' => 'boolean',
+            'efforts' => AsEnumCollection::of(Effort::class),
+            'context_window' => 'integer',
+            'is_extra' => 'boolean',
+            'details_at' => 'datetime',
         ];
     }
 
@@ -89,5 +106,28 @@ class ProviderModel extends Model
     public function displayName(): string
     {
         return $this->label ?: $this->model;
+    }
+
+    /**
+     * Nama yang sama untuk semua varian, dan effort varian ini. Kosong kalau effort-nya tidak tertulis di nama modelnya.
+     *
+     * @return array{name: string, effort: Effort}|null
+     */
+    public function variant(): ?array
+    {
+        return $this->provider->driver === ProviderDriver::GeminiSubscription && blank($this->label) && preg_match(self::VARIANT, $this->model, $parts) === 1
+            ? ['name' => Str::headline($parts[1]), 'effort' => Effort::from($parts[2])]
+            : null;
+    }
+
+    /** Nama di obrolan, tanpa effort-nya. */
+    public function shortName(): string
+    {
+        return $this->variant()['name'] ?? $this->displayName();
+    }
+
+    public function accepts(Effort $effort): bool
+    {
+        return $this->efforts?->contains($effort) ?? false;
     }
 }

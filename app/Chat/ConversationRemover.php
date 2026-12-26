@@ -6,6 +6,7 @@ use App\Files\PlanRunner;
 use App\Files\PlanStatus;
 use App\Memory\MemoryStore;
 use App\Models\Command;
+use App\Models\ConversationSummary;
 use App\Models\FilePlan;
 use App\Pc\CommandRunner;
 use App\Pc\CommandStatus;
@@ -41,6 +42,7 @@ class ConversationRemover
         $this->skills->releaseConversation($conversation->id);
         $this->uploads->deleteForConversation($conversation->id);
         $this->proposals->deleteForConversation($conversation->id);
+        ConversationSummary::query()->where('conversation_id', $conversation->id)->delete();
         $conversation->messages()->delete();
         $conversation->delete();
 

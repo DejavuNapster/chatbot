@@ -84,7 +84,7 @@ class ClaudeConnectionTest extends TestCase
         $this->assertSame(['Claude (langganan)', null, null, false], [$provider->name, $provider->api_key, $provider->url, $provider->is_local]);
         $this->assertSame([[true, true], [true, true]], $provider->models->map(fn (ProviderModel $model): array => [$model->supports_images, $model->supports_tools])->all());
         $this->assertTrue($lokal->refresh()->is_default);
-        // Tidak ada pertanyaan yang dikirim, jadi jatahnya tidak terpakai.
+        // Tidak ada pertanyaan yang dikirim, jadi kuotanya tidak terpakai.
         $this->assertCount(0, $this->claudeReceived('pesan'));
         $this->assertClaudeCleanedUp();
         Http::assertNothingSent();

@@ -278,8 +278,8 @@ class AntigravityTurnTest extends TestCase
         $events = $this->send('Halo', model: $this->geminiModel());
 
         $this->assertSame(['failed', $message], [last($events)['type'], last($events)['message']]);
-        // Kalau jatahnya ditanyakan selagi sesinya masih ada, Antigravity menyimpan awal pesannya.
-        $this->assertSame(0, $this->antigravityReceived('sesiSaatMemeriksaJatah')->sum());
+        // Kalau kuotanya ditanyakan selagi sesinya masih ada, Antigravity menyimpan awal pesannya.
+        $this->assertSame(0, $this->antigravityReceived('sesiSaatMemeriksaKuota')->sum());
         $this->assertAntigravityCleanedUp();
         Http::assertNothingSent();
     }
@@ -296,8 +296,8 @@ class AntigravityTurnTest extends TestCase
             'belum login' => [['status' => null], $signedOut],
             'bukan langganan' => [['paket' => null], $signedOut],
             'model tidak ada' => [['model' => ['gemini-b']], 'Model gemini-a-high tidak tersedia di langganan Anda. Ambil ulang daftar model di halaman Model.'],
-            'jatah habis' => [['jatah' => $usedUp, 'giliran' => [[[['gagal' => 'quota']]]]], 'Jatah langganan Gemini Anda habis. Pulih Senin, 28 Desember pukul 09.00. Tunggu atau ganti model.'],
-            'jatah habis tanpa pesan' => [['jatah' => $usedUp, 'giliran' => [[]]], 'Jatah langganan Gemini Anda habis. Pulih Senin, 28 Desember pukul 09.00. Tunggu atau ganti model.'],
+            'kuota habis' => [['kuota' => $usedUp, 'giliran' => [[[['gagal' => 'quota']]]]], 'Kuota langganan Gemini Anda habis. Pulih Senin, 28 Desember pukul 09.00. Tunggu atau ganti model.'],
+            'kuota habis tanpa pesan' => [['kuota' => $usedUp, 'giliran' => [[]]], 'Kuota langganan Gemini Anda habis. Pulih Senin, 28 Desember pukul 09.00. Tunggu atau ganti model.'],
             'gagal' => [['giliran' => [[[['gagal' => 'rusak']]]]], self::STOPPED],
             'kosong' => [['giliran' => [[]]], self::STOPPED],
             'ditolak' => [['giliran' => [[['Maaf', ['akhir' => 'refusal']]]]], self::STOPPED],

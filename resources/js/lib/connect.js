@@ -4,13 +4,13 @@ export const GUIDES = [
         driver: 'claude-subscription',
         name: 'Claude',
         steps: ['account', 'model'],
-        usage: 'Ini memakai sedikit jatah langganan.',
+        usage: 'Ini memakai sedikit kuota langganan.',
     },
     {
         driver: 'gemini-subscription',
         name: 'Gemini',
         steps: ['account', 'model'],
-        usage: 'Ini memakai sedikit jatah langganan. Yang pertama lebih lama, karena Antigravity diperiksa dulu.',
+        usage: 'Ini memakai sedikit kuota langganan. Yang pertama lebih lama, karena Antigravity diperiksa dulu.',
     },
     {
         driver: 'gemini',
@@ -62,8 +62,7 @@ export const ACCOUNTS = {
         page: 'Anthropic',
         install: 'irm https://claude.ai/install.ps1 | iex',
         installUrl: 'https://code.claude.com/docs/en/setup',
-        dataNote: 'Jatahnya dibagi dengan pemakaian Claude Anda yang lain. Selain isi obrolan, Claude Code mengirim email akun, tanggal, dan versi Windows ke Anthropic.',
-        reportsUsage: false,
+        dataNote: 'Kuotanya dibagi dengan pemakaian Claude Anda yang lain. Selain isi obrolan, Claude Code mengirim email akun, tanggal, dan versi Windows ke Anthropic.',
     },
     'gemini-subscription': {
         program: 'Antigravity CLI',
@@ -71,24 +70,9 @@ export const ACCOUNTS = {
         page: 'Google',
         install: 'irm https://antigravity.google/cli/install.ps1 | iex',
         installUrl: 'https://antigravity.google/docs/install/',
-        dataNote: 'Jatahnya dibagi dengan pemakaian Antigravity Anda yang lain. Selama “Enable Telemetry” menyala di pengaturan Antigravity, Google boleh memakai isi obrolan untuk mengembangkan produknya. Matikan di sana kalau tidak mau.',
-        reportsUsage: true,
+        dataNote: 'Kuotanya dibagi dengan pemakaian Antigravity Anda yang lain. Selama “Enable Telemetry” menyala di pengaturan Antigravity, Google boleh memakai isi obrolan untuk mengembangkan produknya. Matikan di sana kalau tidak mau.',
     },
 };
-
-/**
- * @param {{ remaining: number, resets_at: number }|null} usage dari server, dengan waktu dalam detik Unix
- */
-export function describeUsage(usage) {
-    if (!usage) {
-        return 'Sisa jatah belum bisa diperiksa.';
-    }
-
-    const time = new Date(usage.resets_at * 1000).toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-
-    // Dibulatkan ke bawah, supaya jatah yang hampir habis tidak terlihat masih ada.
-    return `Sisa jatah ${Math.floor(usage.remaining * 100)}%, pulih ${time}.`;
-}
 
 /** Keadaan program resminya menurut server, atau null kalau belum diperiksa. */
 export function signInState(status) {

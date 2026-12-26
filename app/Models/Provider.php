@@ -16,13 +16,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ?string $api_key
  * @property bool $is_active
  * @property bool $is_local
+ * @property ?list<array{period: string, remaining: float, resets_at: int}> $quota sisa kuota menurut laporan terakhir
  */
 class Provider extends Model
 {
     /** @use HasFactory<ProviderFactory> */
     use HasFactory;
 
-    protected $fillable = ['name', 'driver', 'url', 'api_key', 'is_active', 'is_local'];
+    protected $fillable = ['name', 'driver', 'url', 'api_key', 'is_active', 'is_local', 'quota'];
 
     protected $hidden = ['api_key'];
 
@@ -33,6 +34,7 @@ class Provider extends Model
             'api_key' => 'encrypted',
             'is_active' => 'boolean',
             'is_local' => 'boolean',
+            'quota' => 'array',
         ];
     }
 

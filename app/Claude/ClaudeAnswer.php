@@ -2,9 +2,11 @@
 
 namespace App\Claude;
 
+use App\Ai\Effort;
 use App\Programs\AnswerSteps;
 use App\Programs\ProgramAnswer;
 use App\Programs\ProgramTools;
+use App\Programs\ProgramUsage;
 use App\Programs\Waiting;
 use Generator;
 use Illuminate\Support\Str;
@@ -28,6 +30,13 @@ class ClaudeAnswer implements ProgramAnswer
 
     private ?int $resetsAt = null;
 
+    private ?int $inputTokens = null;
+
+    private ?int $contextWindow = null;
+
+    /** @var list<array{period: string, remaining: float, resets_at: int}>|null */
+    private ?array $quota = null;
+
     /**
      * @param  list<array<string, string>>  $content
      */
@@ -39,6 +48,7 @@ class ClaudeAnswer implements ProgramAnswer
         private readonly ProgramTools $tools,
         private readonly int $maxSteps,
         private readonly ?int $quietSeconds,
+        private readonly ?Effort $effort = null,
     ) {
         $this->steps = new AnswerSteps($tools, $maxSteps);
     }
@@ -48,7 +58,7 @@ class ClaudeAnswer implements ProgramAnswer
      */
     public function getIterator(): Generator
     {
-        $process = $this->process = $this->program->open($this->instructions, $this->model, ! $this->tools->isEmpty(), $this->maxSteps + self::SPARE_STEPS);
+        $process = $this->process = $this->program->open($this->instructions, $this->model, ! $this->tools->isEmpty(), $this->maxSteps + self::SPARE_STEPS, effort: $this->effort);
 
         try {
             $process->initialize();
@@ -89,6 +99,11 @@ class ClaudeAnswer implements ProgramAnswer
         return $this->steps->all();
     }
 
+    public function usage(): ProgramUsage
+    {
+        return new ProgramUsage($this->inputTokens, $this->contextWindow, $this->quota);
+    }
+
     public function stop(): void
     {
         $this->process?->stop();
@@ -108,11 +123,28 @@ class ClaudeAnswer implements ProgramAnswer
 
         if ($message['type'] === 'assistant') {
             $this->errorCategory = $message['error'] ?? $this->errorCategory;
-        } elseif ($message['type'] === 'rate_limit_event' && ($message['rate_limit_info']['status'] ?? null) === 'rejected') {
-            $this->resetsAt = $message['rate_limit_info']['resetsAt'] ?? null;
+        } elseif ($message['type'] === 'rate_limit_event') {
+            $this->noteLimits($message['rate_limit_info'] ?? []);
         } elseif ($message['type'] === 'stream_event') {
             yield from $this->stream($message['event']);
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $limits
+     */
+    private function noteLimits(array $limits): void
+    {
+        if (($limits['status'] ?? null) === 'rejected') {
+            $this->resetsAt = $limits['resetsAt'] ?? null;
+        }
+
+        $this->quota = collect($limits['unifiedWindows'] ?? [])
+            ->filter(fn (mixed $window): bool => isset($window['utilization'], $window['resetsAt']))
+            ->map(fn (array $window, string $period): array => [
+                'period' => $period, 'remaining' => max(0.0, 1 - $window['utilization']), 'resets_at' => $window['resetsAt'],
+            ])
+            ->values()->all() ?: $this->quota;
     }
 
     /**
@@ -127,6 +159,9 @@ class ClaudeAnswer implements ProgramAnswer
 
         if ($event['type'] === 'message_start') {
             $this->steps->begin();
+            $usage = $event['message']['usage'] ?? [];
+            // Token yang tersimpan sementara di server Anthropic dilaporkan terpisah.
+            $this->inputTokens ??= array_sum(array_intersect_key($usage, array_flip(['input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens']))) ?: null;
         } elseif (($block['type'] ?? null) === 'tool_use') {
             yield new Events\ToolInputStart($id, $block['id'], $this->shortName($block['name']), time());
         } elseif (($delta['type'] ?? null) === 'text_delta') {
@@ -207,6 +242,8 @@ class ClaudeAnswer implements ProgramAnswer
      */
     private function finish(array $result): void
     {
+        $this->contextWindow = $result['modelUsage'][$this->model]['contextWindow'] ?? null;
+
         if (! ($result['is_error'] ?? false)) {
             return;
         }
