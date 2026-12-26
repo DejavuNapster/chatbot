@@ -21,6 +21,7 @@ import { useModelChoice } from '../composables/useModelChoice';
 import { TURN_PROPS, useTurn } from '../composables/useTurn';
 import { isRunning } from '../lib/command';
 import { post, put } from '../lib/http';
+import { deleteWarning, editWarning, replacedBy } from '../lib/message';
 import { greeting } from '../lib/panel';
 
 const props = defineProps({
@@ -154,6 +155,31 @@ async function retry() {
         )) ?? '';
 }
 
+/** Pesan yang sedang diedit. Disimpan di sini, karena pesannya hilang dari layar selama penggantinya dikirim. */
+const editing = ref(null);
+const canChange = computed(() => !isBusy.value && !hasRunningPlan.value);
+
+async function sendEdit(message) {
+    const sent = editing.value;
+
+    editing.value = null;
+    followsEnd = true;
+
+    const failure = await run(
+        `/c/${props.conversation.id}/messages/${message.id}/edit`,
+        { ...choice.value, text: sent.text },
+        { question: sent.text, attachments: message.attachments, model: model.value?.name ?? '', replaces: replacedBy(props.messages, message.id) },
+    );
+
+    if (failure) {
+        editing.value = { ...sent, problem: failure };
+    }
+}
+
+function destroyMessage(message) {
+    router.delete(`/c/${props.conversation.id}/messages/${message.id}`, { preserveScroll: true, preserveState: true });
+}
+
 async function compact() {
     problem.value = (await run(`/c/${props.conversation.id}/compact`, choice.value, {})) ?? '';
 }
@@ -266,13 +292,23 @@ watch(
                 </div>
 
                 <div v-show="!isEmpty" ref="scroller" class="relative min-h-0 flex-1 overflow-y-auto" @scroll="onScroll">
-                    <div class="mx-auto max-w-3xl space-y-8 px-4 pt-4 pb-10">
+                    <div class="mx-auto max-w-3xl space-y-4 px-4 pt-4 pb-10">
                         <template v-for="message in shown" :key="message.id">
                             <MessageItem
                                 :message="message"
                                 :can-retry="!isBusy && message.can_retry && model !== null"
                                 :can-resume="!isBusy && message.can_resume"
                                 :busy="isBusy"
+                                :can-change="canChange"
+                                :draft="editing?.id === message.id ? editing.text : null"
+                                :edit-warning="editing?.id === message.id ? editWarning(messages, message.id) : ''"
+                                :edit-problem="editing?.id === message.id ? editing.problem : ''"
+                                :delete-warning="message.role === 'user' ? deleteWarning(messages, message.id) : ''"
+                                @update:draft="editing.text = $event"
+                                @edit="editing = { id: message.id, text: message.text, problem: '' }"
+                                @edit-cancelled="editing = null"
+                                @edit-sent="sendEdit(message)"
+                                @delete="destroyMessage(message)"
                                 @retry="retry"
                                 @resume="resume"
                                 @command-started="isStartingCommand = true"
