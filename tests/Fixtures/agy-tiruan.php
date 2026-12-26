@@ -6,6 +6,7 @@
  * - versi, status, statusSesudahLogin: keluaran perintah pendek. Status kosong berarti belum login
  * - kuota: daftar [sisa, waktu pulih] untuk "usage"
  * - model, paket: isi balasan sesi baru. Kalau tidak ada paket, akunnya bukan langganan
+ * - token, konteks: token yang dibaca di langkah pertama, dan ukuran konteks modelnya
  * - bocor: benar kalau aturan di folder kerjanya ikut dimuat
  * - giliran: satu daftar langkah untuk setiap pertanyaan. Unsur satu langkah: teks, ["alat", nama, isian], atau {"alatLain": nama},
  *   {"minta": permintaan lain ke aplikasi}, {"diam": detik}, {"gagal": pesan kesalahan}, {"akhir": alasan berhenti}, {"berhenti": kode keluar}
@@ -150,6 +151,9 @@ if ($script['bocor'] ?? false) {
 
 $end = 'end_turn';
 
+// Seperti aslinya, laporan pertama datang sebelum modelnya membaca apa pun.
+update(['sessionUpdate' => 'usage_update', 'used' => 0, 'size' => $script['konteks'] ?? 1_048_576]);
+
 foreach ($script['giliran'][$turn] ?? [] as $stepNumber => $step) {
     $calls = [];
     update(['sessionUpdate' => 'agent_thought_chunk', 'content' => ['type' => 'text', 'text' => 'Hmm']]);
@@ -174,7 +178,7 @@ foreach ($script['giliran'][$turn] ?? [] as $stepNumber => $step) {
         }
     }
 
-    update(['sessionUpdate' => 'usage_update', '_meta' => ['antigravity' => ['turnUsage' => ['inputTokens' => $script['token'] ?? 700]]]]);
+    update(['sessionUpdate' => 'usage_update', '_meta' => ['antigravity' => ['turnUsage' => ['inputTokens' => ($script['token'] ?? 700) * ($stepNumber + 1)]]]]);
 
     // Beberapa alat dari satu langkah dijalankan bergantian.
     foreach ($calls as $callNumber => $call) {

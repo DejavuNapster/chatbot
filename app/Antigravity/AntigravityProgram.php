@@ -116,7 +116,7 @@ class AntigravityProgram implements AccountProgram
             ->filter(fn (array $bucket): bool => isset($bucket['remaining_fraction'], $bucket['reset_time']))
             ->sortBy('remaining_fraction')->first();
 
-        return $bucket === null ? null : ['remaining' => (float) $bucket['remaining_fraction'], 'resets_at' => Carbon::parse($bucket['reset_time'])->getTimestamp()];
+        return $bucket === null ? null : [['period' => null, 'remaining' => (float) $bucket['remaining_fraction'], 'resets_at' => Carbon::parse($bucket['reset_time'])->getTimestamp()]];
     }
 
     /** Effort-nya tertulis di nama modelnya, jadi tidak dipakai di sini. */

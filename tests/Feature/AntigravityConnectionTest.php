@@ -69,7 +69,7 @@ class AntigravityConnectionTest extends TestCase
         $this->fakeAntigravity(['kuota' => [[0.9, '2026-12-27T09:00:00Z'], [0.25, '2027-01-01T09:00:00Z']]]);
 
         $this->getJson('/settings/accounts/gemini-subscription/usage')->assertOk()
-            ->assertExactJson(['usage' => ['remaining' => 0.25, 'resets_at' => strtotime('2027-01-01T09:00:00Z')]]);
+            ->assertExactJson(['usage' => [['period' => null, 'remaining' => 0.25, 'resets_at' => strtotime('2027-01-01T09:00:00Z')]]]);
     }
 
     public function test_kuota_tidak_diperiksa_selagi_ada_jawaban_yang_berjalan(): void

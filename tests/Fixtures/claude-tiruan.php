@@ -6,6 +6,7 @@
  * - statusSesudahLogin: status setelah "auth login" dijalankan
  * - akun, model: isi balasan pembuka
  * - modelBaru: model yang hanya disebut kalau pengambilan daftar terbarunya tidak dimatikan, seperti di program aslinya
+ * - token, konteks: token yang dibaca di langkah pertama, dan ukuran konteks modelnya
  * - alatTambahan: alat lain yang dilaporkan sudah aktif
  * - giliran: satu daftar langkah untuk setiap proses. Unsur satu langkah: teks, ["alat", nama, isian], atau {"kejadian": pesan mentah},
  *   {"diam": detik}, {"berhenti": kode keluar}
@@ -104,7 +105,10 @@ $turn = is_file('giliran') ? (int) file_get_contents('giliran') : 0;
 file_put_contents('giliran', $turn + 1);
 
 foreach ($script['giliran'][$turn] ?? [] as $stepNumber => $step) {
-    stream(['type' => 'message_start']);
+    // Seperti aslinya, token yang tersimpan sementara dilaporkan terpisah, dan setiap langkah punya angkanya sendiri.
+    stream(['type' => 'message_start', 'message' => ['usage' => [
+        'input_tokens' => 2, 'cache_creation_input_tokens' => 98, 'cache_read_input_tokens' => ($script['token'] ?? 700) - 100 + $stepNumber * 50, 'output_tokens' => 1,
+    ]]]);
     $calls = [];
 
     foreach ((array) $step as $part) {
@@ -131,7 +135,9 @@ foreach ($script['giliran'][$turn] ?? [] as $stepNumber => $step) {
     }
 }
 
-send(['type' => 'result', 'subtype' => 'success', 'is_error' => false, 'result' => '']);
+send(['type' => 'result', 'subtype' => 'success', 'is_error' => false, 'result' => '', 'modelUsage' => [
+    $arguments[array_search('--model', $arguments, true) + 1] => ['contextWindow' => $script['konteks'] ?? 200_000],
+]]);
 
 // Program aslinya baru berakhir setelah aplikasinya menutup percakapan.
 fgets(STDIN);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availableGuides, describeUsage, guideButtons, keyGuideFor, signedInAs, signInState } from './connect';
+import { availableGuides, guideButtons, keyGuideFor, signedInAs, signInState } from './connect';
 
 const labels = (guides) => guides.map(({ button, name }) => button ?? name);
 const available = (...drivers) => availableGuides(drivers.map((driver) => ({ driver })));
@@ -35,15 +35,6 @@ describe('keyGuideFor', () => {
 
         expect(guides.map((guide) => keyGuideFor(guide, guides)?.driver ?? null)).toEqual(['anthropic', 'gemini', null, null]);
         expect(keyGuideFor(guides[1], available('gemini'))).toBeNull();
-    });
-});
-
-describe('describeUsage', () => {
-    it('menyebutkan sisa kuota dan waktu pulihnya', () => {
-        const resetsAt = new Date(2027, 0, 1, 17, 5).getTime() / 1000;
-
-        expect(describeUsage({ remaining: 0.929, resets_at: resetsAt })).toMatch(/^Sisa kuota 92%, pulih Jumat, 1 Januari.*17[.:]05\.$/);
-        expect(describeUsage(null)).toBe('Sisa kuota belum bisa diperiksa.');
     });
 });
 

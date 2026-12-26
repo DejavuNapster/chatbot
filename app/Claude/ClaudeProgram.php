@@ -3,6 +3,8 @@
 namespace App\Claude;
 
 use App\Ai\Effort;
+use App\Ai\ProviderDriver;
+use App\Models\Provider;
 use App\Pc\ChildEnvironment;
 use App\Programs\AccountProgram;
 use App\Programs\ProgramTools;
@@ -90,10 +92,15 @@ class ClaudeProgram implements AccountProgram
         throw ClaudeFailed::stopped('Daftar model tidak diterima.');
     }
 
-    /** Claude Code tidak menyediakan cara resmi untuk membacanya dari program lain. */
+    /** Claude Code melaporkannya bersama setiap jawaban. Jadi ini laporan terakhir, bukan pemeriksaan baru. */
     public function usage(): ?array
     {
-        return null;
+        $quota = Provider::query()->where('driver', ProviderDriver::ClaudeSubscription)->first()?->quota;
+
+        return $quota === null ? null : array_map(
+            fn (array $limit): array => $limit['resets_at'] > now()->getTimestamp() ? $limit : [...$limit, 'remaining' => 1.0, 'resets_at' => null],
+            $quota,
+        );
     }
 
     public function answer(string $instructions, string $model, array $content, ProgramTools $tools = new ProgramTools([]), int $maxSteps = 1, ?int $quietSeconds = null, ?Effort $effort = null): ClaudeAnswer

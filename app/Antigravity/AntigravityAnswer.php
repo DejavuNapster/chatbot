@@ -5,6 +5,7 @@ namespace App\Antigravity;
 use App\Programs\AnswerSteps;
 use App\Programs\ProgramAnswer;
 use App\Programs\ProgramTools;
+use App\Programs\ProgramUsage;
 use App\Programs\Waiting;
 use Generator;
 use Illuminate\Support\Str;
@@ -34,6 +35,10 @@ class AntigravityAnswer implements ProgramAnswer
 
     private bool $isFinished = false;
 
+    private ?int $inputTokens = null;
+
+    private ?int $contextWindow = null;
+
     /**
      * @param  list<array<string, string>>  $content
      */
@@ -59,9 +64,9 @@ class AntigravityAnswer implements ProgramAnswer
             yield from $this->run();
         } catch (AntigravityFailed $exception) {
             // Bentuk kesalahan saat kuota habis tidak didokumentasikan, jadi sisa kuotanya ditanyakan langsung.
-            $usage = $exception->error->needsSettings ? null : $this->program->usage();
+            $limit = $exception->error->needsSettings ? null : $this->program->usage()[0] ?? null;
 
-            throw $usage !== null && $usage['remaining'] <= 0 ? AntigravityFailed::quotaUsedUp($usage['resets_at'], $exception->getMessage()) : $exception;
+            throw $limit !== null && $limit['remaining'] <= 0 ? AntigravityFailed::quotaUsedUp($limit['resets_at'], $exception->getMessage()) : $exception;
         }
     }
 
@@ -73,6 +78,11 @@ class AntigravityAnswer implements ProgramAnswer
     public function steps(): array
     {
         return $this->steps->all();
+    }
+
+    public function usage(): ProgramUsage
+    {
+        return new ProgramUsage($this->inputTokens, $this->contextWindow);
     }
 
     public function stop(): void
@@ -159,6 +169,8 @@ class AntigravityAnswer implements ProgramAnswer
         } elseif ($kind === 'usage_update') {
             // Dikirim setiap kali model selesai menulis. Alat yang dipanggil bersamaan datang setelahnya, dan termasuk langkah yang sama.
             $this->startsNewStep = $this->startsNewStep || $this->steps->usedTools();
+            $this->inputTokens ??= $update['_meta']['antigravity']['turnUsage']['inputTokens'] ?? null;
+            $this->contextWindow = $update['size'] ?? $this->contextWindow;
         }
     }
 

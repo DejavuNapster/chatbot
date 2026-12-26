@@ -29,7 +29,9 @@ interface AccountProgram
     public function models(): array;
 
     /**
-     * @return array{remaining: float, resets_at: int}|null bagian kuota yang tersisa dan waktu pulihnya dalam detik Unix, atau kosong kalau tidak diketahui
+     * Setiap batas yang berlaku: bagian yang tersisa, dan waktu pulihnya dalam detik Unix. Waktunya kosong kalau belum dipakai lagi sejak pulih.
+     *
+     * @return list<array{period: ?string, remaining: float, resets_at: ?int}>|null kosong kalau tidak diketahui
      */
     public function usage(): ?array;
 

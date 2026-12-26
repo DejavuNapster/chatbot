@@ -119,6 +119,7 @@ class SendMessage
 
             yield ['type' => 'failed', 'message' => $error->message];
         } finally {
+            $answered?->answer->usage()->saveTo($turn->model);
             $answered?->answer->stop();
             $this->turns->finish($turn->conversationId, $turnId);
         }
