@@ -40,6 +40,17 @@ class ProgramPrompt
     }
 
     /**
+     * Riwayat tanpa gambarnya, satu teks untuk setiap pesan.
+     *
+     * @param  list<Message>  $messages
+     * @return list<string>
+     */
+    public static function transcript(array $messages): array
+    {
+        return array_map(fn (Message $message): string => implode("\n\n", array_column(self::blocks($message), 'text')), $messages);
+    }
+
+    /**
      * @return list<array<string, string>>
      */
     private static function blocks(Message $message): array

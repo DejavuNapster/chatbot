@@ -32,6 +32,7 @@ class SendMessage
         private readonly ErrorTranslator $errors,
         private readonly AccountPrograms $programs,
         private readonly ContextMeter $meter,
+        private readonly Compactor $compactor,
     ) {}
 
     /**
@@ -59,7 +60,18 @@ class SendMessage
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
 
-            $size = $turn->resumes === null ? $this->meter->measure($turn, $context) : null;
+            if ($turn->resumes === null) {
+                $size = yield from $this->makeRoom($turn, $context, $turnId);
+
+                if ($this->turns->stopRequested($turnId)) {
+                    $this->recorder->recordStopped($turn, '', $context);
+
+                    yield ['type' => 'stopped'];
+
+                    return;
+                }
+            }
+
             $agent = (new ChatAgent($turn->model, $context, $turn->resumes !== null, $turn->effort))->continue($turn->conversationId, as: $turn->user);
             $program = $this->programs->for($provider->driver);
             $answered = $program === null ? null : ProgramTurn::start($program, $turn, $agent);
@@ -134,6 +146,36 @@ class SendMessage
             $answered?->answer->stop();
             $this->turns->finish($turn->conversationId, $turnId);
         }
+    }
+
+    /**
+     * Ringkas bagian awal percakapan kalau pesan ini membuatnya terlalu panjang.
+     *
+     * @return Generator<int, array<string, mixed>, mixed, PromptSize>
+     */
+    private function makeRoom(PendingTurn $turn, TurnContext $context, string $turnId): Generator
+    {
+        $size = $this->meter->measure($turn, $context);
+        $window = $this->meter->window($turn->model);
+
+        if ($size->tokens <= $this->meter->limit($window)) {
+            return $size;
+        }
+
+        try {
+            yield from $this->compactor->compact($turn, $size, $window, fn (): bool => $this->turns->stopRequested($turnId));
+
+            yield ['type' => 'thinking'];
+        } catch (Throwable $exception) {
+            if ($window === null || $size->tokens > $window) {
+                throw $exception;
+            }
+
+            // Pesannya masih muat, jadi lebih baik dijawab daripada digagalkan.
+            $this->errors->log($exception, $turn->model->provider, $turn->model->model);
+        }
+
+        return $this->meter->measure($turn, $context);
     }
 
     /**

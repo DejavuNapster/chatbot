@@ -90,15 +90,6 @@ class TurnController extends Controller
 
     private function stream(PendingTurn $turn): StreamedResponse
     {
-        $this->finishEvenIfClosed();
-
-        return response()->stream(function () use ($turn) {
-            foreach ($this->sendMessage->handle($turn) as $event) {
-                yield 'data: '.json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)."\n\n";
-            }
-        }, headers: [
-            'Content-Type' => 'text/event-stream',
-            'Cache-Control' => 'no-cache, no-transform',
-        ]);
+        return $this->streamEvents($this->sendMessage->handle($turn));
     }
 }

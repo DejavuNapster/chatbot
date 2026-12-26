@@ -30,6 +30,9 @@ use Laravel\Ai\Responses\Data\ToolResult;
  */
 class ConversationHistory
 {
+    /** Alat yang usulannya ikut di riwayat, beserta hasilnya. */
+    public const PROPOSAL_TOOLS = ['ajukan_perubahan', 'jalankan_perintah', 'ajukan_skill'];
+
     /** Isi file yang ditulis model bisa panjang, dan sudah ada di filenya. */
     private const MAX_ARGUMENT_LENGTH = 2_000;
 

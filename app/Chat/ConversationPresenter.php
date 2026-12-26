@@ -3,6 +3,7 @@
 namespace App\Chat;
 
 use App\Models\Command;
+use App\Models\ConversationSummary;
 use App\Models\FilePlan;
 use App\Models\MemoryChange;
 use App\Models\ProviderModel;
@@ -30,6 +31,7 @@ class ConversationPresenter
         $drafts = SkillDraft::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
         $sources = $this->sources($messages);
         $last = $messages->last();
+        $summaries = ConversationSummary::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('through_message_id');
         $names = ProviderModel::query()->with('provider')->get()->keyBy(fn (ProviderModel $model): string => "{$model->provider->sdkName()} {$model->model}");
 
         return $messages
@@ -67,6 +69,9 @@ class ConversationPresenter
                 'sources' => collect($message->meta['sources'] ?? [])
                     ->map(fn (string $id): ?array => $sources->get($id)?->only(['id', 'title']))
                     ->filter()->values()->all(),
+                // Ditampilkan di bawah pesan terakhir yang ikut diringkas.
+                'summaries' => $summaries->get($message->id, collect())
+                    ->map(fn (ConversationSummary $summary): array => $summary->only(['id', 'text', 'model', 'is_local', 'tokens_before', 'tokens_after']))->all(),
             ])->all();
     }
 

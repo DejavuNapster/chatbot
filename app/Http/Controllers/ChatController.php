@@ -75,6 +75,7 @@ class ChatController extends Controller
                     // Untuk varian, effort-nya sudah pasti. Yang lain bisa dipilih.
                     'variant' => $model->variant()['effort'] ?? null,
                     'efforts' => $model->efforts ?? [],
+                    'account' => $model->provider->driver->usesAccount() ? $model->provider->driver : null,
                 ]),
             'undescribedProviders' => fn () => ProviderModel::usable()->whereNull('details_at')->distinct()->pluck('provider_id'),
             'selectedEffort' => fn () => $this->presenter->selectedEffort($conversation),

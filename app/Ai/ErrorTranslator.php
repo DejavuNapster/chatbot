@@ -70,7 +70,7 @@ class ErrorTranslator
             ),
 
             preg_match(self::TOO_LONG, $detail) === 1 => new TranslatedError(
-                "Obrolan ini terlalu panjang untuk model {$model}. Mulai obrolan baru atau pilih model lain."
+                "Obrolan ini terlalu panjang untuk model {$model}. Buka rincian konteks di kotak tulis lalu tekan Ringkas sekarang, atau pilih model lain."
             ),
 
             preg_match(self::NO_TOOLS, $detail) === 1 => new TranslatedError(

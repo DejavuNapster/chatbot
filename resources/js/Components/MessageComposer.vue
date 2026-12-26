@@ -131,7 +131,8 @@ function onKeydown(event) {
 
         <SkillMenu ref="menu" v-model="text" :skills="skills" />
 
-        <div class="rounded-3xl border border-stone-300 bg-white shadow-sm transition-colors focus-within:border-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:focus-within:border-stone-500" @click.self="field.focus()">
+        <!-- Menjadi patokan rincian konteks di layar kecil. -->
+        <div class="relative rounded-3xl border border-stone-300 bg-white shadow-sm transition-colors focus-within:border-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:focus-within:border-stone-500" @click.self="field.focus()">
             <ul v-if="files.length" class="flex flex-wrap gap-2 px-4 pt-4">
                 <li v-for="file in files" :key="file.key" class="max-w-72 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-800">
                     <div class="flex items-center gap-2">

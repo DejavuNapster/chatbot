@@ -30,6 +30,9 @@ export function useTurn() {
         } else if (event.type === 'thinking' && turn.phase !== 'stopping') {
             turn.phase = 'thinking';
             turn.activity = event.activity ?? '';
+        } else if (event.type === 'compacting' && turn.phase !== 'stopping') {
+            turn.phase = 'thinking';
+            turn.activity = event.steps > 1 ? `Meringkas percakapan, bagian ${event.step} dari ${event.steps}…` : 'Meringkas percakapan…';
         } else if (event.type === 'text') {
             turn.answer += event.delta;
 
@@ -44,18 +47,22 @@ export function useTurn() {
     }
 
     /**
-     * @returns {Promise<string|null>} pesan kesalahan kalau giliran tidak sempat dimulai
+     * @returns {Promise<string|null>} pesan kesalahan kalau giliran tidak sempat dimulai, atau kalau peringkasannya gagal
      */
     async function run(url, payload, preview) {
         Object.assign(turn, idle(), preview, { phase: 'waiting' });
         connection = new AbortController();
         const { signal } = connection;
+        let failure = null;
 
         try {
             const response = await post(url, payload, signal);
 
             for await (const event of readEvents(response.body)) {
                 handle(event);
+
+                // Kegagalan menjawab tersimpan di percakapannya, tetapi kegagalan meringkas tidak.
+                failure = turn.question === '' && !turn.resumes && event.type === 'failed' ? event.message : failure;
             }
         } catch (error) {
             if (signal.aborted) {
@@ -74,7 +81,7 @@ export function useTurn() {
         await refresh();
         Object.assign(turn, idle());
 
-        return null;
+        return failure;
     }
 
     async function stop(turnId = turn.id) {

@@ -21,8 +21,8 @@ class TurnRegistry
 
         $this->cache->put($this->activeKey($turn->conversationId), [
             'turn_id' => $turnId,
-            // Kosong kalau melanjutkan jawaban, karena pertanyaannya sudah tersimpan.
-            'text' => $turn->resumes === null ? $turn->text : null,
+            // Kosong kalau melanjutkan jawaban atau hanya meringkas, karena tidak ada pertanyaan baru.
+            'text' => $turn->text === '' ? null : $turn->text,
             'model' => $turn->model->displayName(),
             'attachments' => $turn->uploads->map->summary()->values()->all(),
         ], self::LIFETIME_SECONDS);

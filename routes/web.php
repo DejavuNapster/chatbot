@@ -40,6 +40,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::delete('/c/{conversation}', [ChatController::class, 'destroy'])->name('chat.destroy');
 
     Route::get('/c/{conversation}/context', [ContextController::class, 'show'])->name('chat.context');
+    Route::post('/c/{conversation}/compact', [ContextController::class, 'compact'])->name('chat.compact');
 
     Route::post('/turns', [TurnController::class, 'store'])->name('turns.store');
     Route::post('/c/{conversation}/retry', [TurnController::class, 'retry'])->name('turns.retry');
