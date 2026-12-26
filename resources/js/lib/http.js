@@ -16,11 +16,14 @@ export async function get(url) {
     return (await send(url, { headers: { Accept: 'application/json' } })).json();
 }
 
-export function post(url, body, signal) {
+export const post = (url, body, signal) => submit('POST', url, body, signal);
+export const put = (url, body) => submit('PUT', url, body);
+
+function submit(method, url, body, signal) {
     const isForm = body instanceof FormData;
 
     return send(url, {
-        method: 'POST',
+        method,
         signal,
         headers: {
             Accept: 'application/json, text/event-stream',

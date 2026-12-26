@@ -162,6 +162,7 @@ function onKeydown(event) {
             <div class="flex items-center gap-1 p-2.5 pt-1">
                 <input ref="picker" type="file" class="hidden" multiple :accept="limits.extensions.map((extension) => `.${extension}`).join(',')" @change="pick" />
                 <button type="button" class="icon-button size-9! rounded-full!" :disabled="busy" aria-label="Tambah file" title="Tambah file" @click="picker.click()"><AppIcon name="plus" /></button>
+                <slot name="start" />
                 <span class="flex-1" />
                 <slot />
                 <button

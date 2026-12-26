@@ -27,6 +27,13 @@ class PlanRunner
         return $this->lock->during(fn (): bool => $this->apply($plan, $chosen));
     }
 
+    /** Jalankan seluruh rencana tanpa bertanya. Pemeriksaan setiap langkahnya sama. */
+    public function runAll(FilePlan $plan): void
+    {
+        $this->run($plan, $plan->items->modelKeys());
+        $plan->load('items');
+    }
+
     /**
      * @return bool salah kalau rencana ini tidak sedang dalam keadaan sudah dijalankan
      */

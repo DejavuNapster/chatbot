@@ -13,6 +13,7 @@ use Laravel\Ai\Tools\Request;
 /**
  * Alat yang mengubah sesuatu di PC. Alat ini hanya mengajukan usulan, lalu SDK menjeda jawabannya.
  * Usulannya dikerjakan setelah pengguna menekan Jalankan, dan alat ini tinggal melaporkan hasilnya.
+ * Di mode Otomatis, sebagian rencana file langsung dikerjakan dan jawabannya tidak dijeda.
  */
 abstract class ProposalTool implements Approvable, Tool
 {
@@ -32,6 +33,12 @@ abstract class ProposalTool implements Approvable, Tool
 
     abstract protected function isProposed(string $callId): bool;
 
+    /** Salah kalau usulannya sudah dijalankan tanpa bertanya. */
+    protected function awaitsUser(string $callId): bool
+    {
+        return true;
+    }
+
     /** Hasil untuk model, atau kosong kalau tidak ada usulan dari panggilan ini. */
     abstract protected function report(string $callId): ?string;
 
@@ -50,7 +57,7 @@ abstract class ProposalTool implements Approvable, Tool
         $callId = (string) $request->toolCallId();
 
         if ($this->isProposed($callId)) {
-            return true;
+            return $this->awaitsUser($callId);
         }
 
         try {
@@ -62,6 +69,6 @@ abstract class ProposalTool implements Approvable, Tool
             return false;
         }
 
-        return true;
+        return $this->awaitsUser($callId);
     }
 }

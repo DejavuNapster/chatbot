@@ -61,6 +61,7 @@ const undo = () => send('undo', {}, UNDOING, 'undone');
         <header class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
             <p class="min-w-0 flex-1 basis-48">
                 <span class="font-medium" :class="{ 'animate-pulse': plan.status === 'running' }">{{ PLAN_TITLES[plan.status] }}</span>
+                <span v-if="plan.is_automatic" class="text-stone-500 dark:text-stone-400"> · otomatis</span>
                 <span v-if="outcome.summary" class="text-stone-500 dark:text-stone-400"> · {{ outcome.summary }}</span>
                 <span v-else-if="isPending" class="text-stone-500 dark:text-stone-400"> · belum ada yang diubah</span>
             </p>

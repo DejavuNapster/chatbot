@@ -29,7 +29,7 @@ class TurnController extends Controller
     {
         $text = $request->string('text')->toString();
         $conversationId = $request->input('conversation_id')
-            ?? $this->recorder->openConversation($request->user(), $text);
+            ?? $this->recorder->openConversation($request->user(), $text, $request->boolean('is_automatic'));
 
         Upload::query()->whereKey($request->chosenUploads()->modelKeys())->update(['conversation_id' => $conversationId]);
 

@@ -6,7 +6,7 @@ import { post, RequestFailed } from '../lib/http';
 /** Bagian halaman yang berubah setelah satu giliran selesai. */
 export const TURN_PROPS = ['conversations', 'conversation', 'messages', 'activeTurn'];
 
-const idle = () => ({ phase: 'idle', id: null, question: '', attachments: [], model: '', activity: '', answer: '', replaces: 0, resumes: false });
+const idle = () => ({ phase: 'idle', id: null, conversationId: null, question: '', attachments: [], model: '', activity: '', answer: '', replaces: 0, resumes: false });
 
 /**
  * Menjalankan satu giliran obrolan dari sisi browser.
@@ -20,6 +20,7 @@ export function useTurn() {
     function handle(event) {
         if (event.type === 'started') {
             turn.id = event.turn_id;
+            turn.conversationId = event.conversation_id;
 
             // Alamat langsung diganti supaya percakapan baru tetap terbuka kalau halaman dimuat ulang.
             const url = `/c/${event.conversation_id}`;

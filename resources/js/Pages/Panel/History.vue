@@ -11,7 +11,7 @@ defineProps({ actions: { type: Object, required: true } });
 
 const isCommand = ({ kind }) => kind === 'command';
 const titleOf = (action) => (isCommand(action) ? describeCommand(action.details).title : PLAN_TITLES[action.details.status]);
-const noteOf = (action) => (isCommand(action) ? describeCommand(action.details).detail : outcomeOf(action.details).summary);
+const noteOf = (action) => (isCommand(action) ? describeCommand(action.details).detail : [action.details.is_automatic && 'otomatis', outcomeOf(action.details).summary].filter(Boolean).join(' · '));
 const summaryOf = ({ items }) => groupItems(items).map(({ title, entries }) => `${title}: ${entries.length}`).join(', ');
 </script>
 

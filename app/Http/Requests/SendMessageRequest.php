@@ -22,6 +22,8 @@ class SendMessageRequest extends FormRequest
             'conversation_id' => ['nullable', 'string', 'exists:agent_conversations,id'],
             'model_id' => ['required', 'integer'],
             'effort' => ['nullable', Rule::enum(Effort::class)],
+            // Hanya berlaku untuk percakapan baru. Sesudahnya mode izinnya tersimpan di percakapannya.
+            'is_automatic' => ['boolean'],
             'text' => ['required', 'string'],
             'upload_ids' => ['array', 'max:'.config('chat.uploads.max_per_message')],
             'upload_ids.*' => ['uuid', 'distinct'],

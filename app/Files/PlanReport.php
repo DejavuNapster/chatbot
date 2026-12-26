@@ -30,8 +30,8 @@ class PlanReport
 
         return implode("\n", [
             match (true) {
-                $plan->status === PlanStatus::Undone => 'Pengguna menjalankan rencana ini, lalu mengurungkannya',
-                $plan->items->every(fn (FilePlanItem $item): bool => $item->status === PlanItemStatus::Done) => 'Pengguna menyetujui rencana ini, dan sudah dijalankan',
+                $plan->status === PlanStatus::Undone => ($plan->is_automatic ? 'Rencana ini dijalankan otomatis' : 'Pengguna menjalankan rencana ini').', lalu '.($plan->is_automatic ? 'pengguna ' : '').'mengurungkannya',
+                $plan->items->every(fn (FilePlanItem $item): bool => $item->status === PlanItemStatus::Done) => $plan->is_automatic ? 'Rencana ini langsung dijalankan tanpa ditanyakan, karena pengguna memilih mode Otomatis' : 'Pengguna menyetujui rencana ini, dan sudah dijalankan',
                 default => 'Rencana ini hanya dijalankan sebagian, jadi jangan bilang semuanya sudah dikerjakan',
             }.': '.self::counts($plan).'.',
             ...$problems->take(self::MAX_PROBLEMS),

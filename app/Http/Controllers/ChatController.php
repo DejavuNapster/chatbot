@@ -6,12 +6,14 @@ use App\Chat\ConversationPresenter;
 use App\Chat\ConversationRemover;
 use App\Chat\TurnRegistry;
 use App\Files\PlanRunner;
+use App\Models\Folder;
 use App\Models\ProviderModel;
 use App\Models\Skill;
 use App\Pc\CommandRunner;
 use App\Uploads\UploadStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Ai\Models\Conversation;
@@ -50,6 +52,15 @@ class ChatController extends Controller
         return back();
     }
 
+    /** Hanya pengguna yang bisa mengubah mode izin, dan berlaku mulai usulan berikutnya. */
+    public function mode(Request $request, Conversation $conversation): HttpResponse
+    {
+        $conversation->timestamps = false;
+        $conversation->update($request->validate(['is_automatic' => ['required', 'boolean']]));
+
+        return response()->noContent();
+    }
+
     public function destroy(Conversation $conversation, ConversationRemover $remover): RedirectResponse
     {
         return $remover->remove($conversation)
@@ -61,7 +72,7 @@ class ChatController extends Controller
     {
         return Inertia::render('Chat', [
             'conversations' => fn () => Conversation::query()->orderByDesc('updated_at')->get(['id', 'title']),
-            'conversation' => fn () => $conversation?->only(['id', 'title']),
+            'conversation' => fn () => $conversation === null ? null : [...$conversation->only(['id', 'title']), 'is_automatic' => (bool) $conversation->is_automatic],
             'messages' => fn () => $conversation === null ? [] : $this->presenter->messages($conversation),
             'activeTurn' => fn () => $conversation === null ? null : $this->turns->active($conversation->id),
             'models' => fn () => ProviderModel::usable()->with('provider')->orderBy('provider_id')->orderBy('model')->get()
@@ -79,6 +90,7 @@ class ChatController extends Controller
                 ]),
             'undescribedProviders' => fn () => ProviderModel::usable()->whereNull('details_at')->distinct()->pluck('provider_id'),
             'selectedEffort' => fn () => $this->presenter->selectedEffort($conversation),
+            'canChangeFiles' => fn () => Folder::query()->where('can_write', true)->exists(),
             'selectedModelId' => fn () => $this->presenter->selectedModelId($conversation),
             'skills' => fn () => Skill::query()->orderByRaw('lower(name)')->get(['id', 'name', 'when_to_use', 'local_only']),
             'uploadLimits' => fn () => [

@@ -15,11 +15,12 @@ import DropMenu from '../Components/DropMenu.vue';
 import MessageComposer from '../Components/MessageComposer.vue';
 import MessageItem from '../Components/MessageItem.vue';
 import ModelPicker from '../Components/ModelPicker.vue';
+import PermissionMode from '../Components/PermissionMode.vue';
 import SummaryMarker from '../Components/SummaryMarker.vue';
 import { useModelChoice } from '../composables/useModelChoice';
 import { TURN_PROPS, useTurn } from '../composables/useTurn';
 import { isRunning } from '../lib/command';
-import { post } from '../lib/http';
+import { post, put } from '../lib/http';
 import { greeting } from '../lib/panel';
 
 const props = defineProps({
@@ -32,6 +33,7 @@ const props = defineProps({
     selectedEffort: { type: String, default: null },
     /** Penyedia yang keterangan modelnya belum pernah diambil. */
     undescribedProviders: { type: Array, required: true },
+    canChangeFiles: { type: Boolean, required: true },
     skills: { type: Array, required: true },
     uploadLimits: { type: Object, required: true },
 });
@@ -55,6 +57,25 @@ onMounted(async () => {
         router.reload({ only: ['models'] });
     }
 });
+
+const isAutomatic = ref(props.conversation?.is_automatic ?? false);
+
+async function changeMode(value) {
+    const conversationId = props.conversation?.id ?? turn.conversationId;
+
+    problem.value = '';
+
+    try {
+        // Percakapan baru membawa modenya bersama pesan pertama.
+        if (conversationId) {
+            await put(`/c/${conversationId}/mode`, { is_automatic: value });
+        }
+
+        isAutomatic.value = value;
+    } catch (error) {
+        problem.value = error.message;
+    }
+}
 
 const isLive = computed(() => turn.phase !== 'idle');
 
@@ -117,7 +138,7 @@ function send({ text, uploads }) {
 
     return run(
         '/turns',
-        { ...choice.value, text, conversation_id: props.conversation?.id ?? null, upload_ids: uploads.map(({ id }) => id) },
+        { ...choice.value, text, conversation_id: props.conversation?.id ?? null, is_automatic: isAutomatic.value, upload_ids: uploads.map(({ id }) => id) },
         { question: text, attachments: uploads, model: model.value.name },
     );
 }
@@ -278,6 +299,9 @@ watch(
                         :submit="send"
                         @stop="stopActive"
                     >
+                        <template #start>
+                            <PermissionMode v-if="canChangeFiles" :model-value="isAutomatic" :opens="isEmpty ? 'down' : 'up'" @update:model-value="changeMode" />
+                        </template>
                         <ContextMeter v-if="model" :conversation-id="isEmpty ? null : conversation?.id" :model="model" :busy="isBusy" :opens="isEmpty ? 'down' : 'up'" @compact="compact" />
                         <ModelPicker v-if="models.length" :families="families" :selected="family" :effort="effort" :opens="isEmpty ? 'down' : 'up'" @choose="chooseFamily" @choose-effort="chooseEffort" />
                     </MessageComposer>

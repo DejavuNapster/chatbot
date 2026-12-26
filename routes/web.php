@@ -39,6 +39,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::patch('/c/{conversation}', [ChatController::class, 'update'])->name('chat.update');
     Route::delete('/c/{conversation}', [ChatController::class, 'destroy'])->name('chat.destroy');
 
+    Route::put('/c/{conversation}/mode', [ChatController::class, 'mode'])->name('chat.mode');
     Route::get('/c/{conversation}/context', [ContextController::class, 'show'])->name('chat.context');
     Route::post('/c/{conversation}/compact', [ContextController::class, 'compact'])->name('chat.compact');
 

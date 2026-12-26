@@ -15,15 +15,16 @@ class PlanStore implements ProposalStore
     /**
      * @param  list<array<string, mixed>>  $items
      */
-    public function propose(TurnFiles $turn, ToolCall $call, array $items): FilePlan
+    public function propose(TurnFiles $turn, ToolCall $call, array $items, bool $isAutomatic = false): FilePlan
     {
-        return DB::transaction(function () use ($turn, $call, $items): FilePlan {
+        return DB::transaction(function () use ($turn, $call, $items, $isAutomatic): FilePlan {
             $plan = FilePlan::query()->create([
                 'conversation_id' => $turn->conversationId,
                 'tool_call_id' => $call->id,
                 'tool' => $call->name,
                 'arguments' => $call->arguments,
                 'is_local' => $turn->isLocal,
+                'is_automatic' => $isAutomatic,
                 'status' => PlanStatus::Pending,
             ]);
             $plan->items()->createMany($items);
