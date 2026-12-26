@@ -103,6 +103,11 @@ const commandPoll = usePoll(1000, { only: ['messages'] }, { autoStart: false });
 
 watch(isCommandActive, (isActive) => (isActive ? commandPoll.start() : commandPoll.stop()), { immediate: true });
 
+/** Pikiran dari giliran yang sedang tampil, atau null kalau modelnya belum berpikir. */
+const liveThinking = computed(() =>
+    turn.thought || turn.thoughtSeconds !== null ? { text: turn.thought, seconds: turn.thoughtSeconds, isActive: turn.phase === 'thinking' && !turn.activity } : null,
+);
+
 const shown = computed(() => {
     const saved = turn.replaces ? props.messages.slice(0, -turn.replaces) : props.messages;
 
@@ -110,7 +115,9 @@ const shown = computed(() => {
         // Lanjutannya tersimpan di jawaban yang sama, jadi langsung ditulis di sana.
         const paused = saved.at(-1);
 
-        return [...saved.slice(0, -1), { ...paused, text: [paused.text, turn.answer].filter(Boolean).join('\n\n') }];
+        const thinking = liveThinking.value ? { ...liveThinking.value, text: (paused.thinking?.text ?? '') + turn.thought } : paused.thinking;
+
+        return [...saved.slice(0, -1), { ...paused, thinking, text: [paused.text, turn.answer].filter(Boolean).join('\n\n') }];
     }
 
     // Tanpa pertanyaan berarti percakapannya hanya diringkas.
@@ -123,12 +130,33 @@ const shown = computed(() => {
         : saved;
 });
 
+const LIVE = 'jawaban';
+
+/** Jawaban yang isi pikirannya sedang dibuka. */
+const openThoughts = ref(new Set());
+
+function toggleThought(id, isOpen) {
+    openThoughts.value[isOpen ? 'add' : 'delete'](id);
+}
+
+// Yang dibuka saat model bekerja tetap terbuka setelah jawabannya tersimpan dengan nomornya sendiri.
+watch(isLive, () => {
+    if (openThoughts.value.delete(LIVE) && !isLive.value) {
+        toggleThought(props.messages.at(-1)?.id, true);
+    }
+});
+
 // Kotak tulisnya tetap elemen yang sama saat pindah dari tengah ke bawah, supaya tulisan yang gagal terkirim bisa dikembalikan.
 const isEmpty = computed(() => shown.value.length === 0);
 
 const status = computed(() => {
     if (detachedTurn.value) {
         return 'Masih bekerja…';
+    }
+
+    // Selama isi pikirannya mengalir, keterangannya ada di atas isi itu.
+    if (liveThinking.value?.isActive) {
+        return '';
     }
 
     return { waiting: 'Menunggu model…', thinking: turn.activity || 'Sedang berpikir…', stopping: 'Menghentikan…' }[turn.phase] ?? '';
@@ -235,7 +263,7 @@ function onScroll() {
 }
 
 watch(
-    () => [shown.value, turn.answer],
+    () => [shown.value, turn.answer, turn.thought],
     async () => {
         await nextTick();
 
@@ -304,6 +332,8 @@ watch(
                                 :edit-warning="editing?.id === message.id ? editWarning(messages, message.id) : ''"
                                 :edit-problem="editing?.id === message.id ? editing.problem : ''"
                                 :delete-warning="message.role === 'user' ? deleteWarning(messages, message.id) : ''"
+                                :shows-thought="openThoughts.has(message.id)"
+                                @update:shows-thought="toggleThought(message.id, $event)"
                                 @update:draft="editing.text = $event"
                                 @edit="editing = { id: message.id, text: message.text, problem: '' }"
                                 @edit-cancelled="editing = null"
@@ -318,7 +348,12 @@ watch(
                             <SummaryMarker v-for="summary in message.summaries" :key="summary.id" :summary="summary" />
                         </template>
 
-                        <MessageItem v-if="turn.answer && !turn.resumes" :message="{ role: 'assistant', text: turn.answer, model: turn.model, status: 'answering' }" />
+                        <MessageItem
+                            v-if="(turn.answer || liveThinking) && !turn.resumes"
+                            :message="{ role: 'assistant', text: turn.answer, model: turn.model, status: 'answering', thinking: liveThinking }"
+                            :shows-thought="openThoughts.has(LIVE)"
+                            @update:shows-thought="toggleThought(LIVE, $event)"
+                        />
                         <p v-if="status" class="flex animate-pulse items-center gap-2 text-sm text-stone-600 dark:text-stone-400" role="status"><AppMark class="size-5" />{{ status }}</p>
                     </div>
                 </div>

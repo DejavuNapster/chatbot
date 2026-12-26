@@ -6,7 +6,7 @@ import { post, RequestFailed } from '../lib/http';
 /** Bagian halaman yang berubah setelah satu giliran selesai. */
 export const TURN_PROPS = ['conversations', 'conversation', 'messages', 'activeTurn'];
 
-const idle = () => ({ phase: 'idle', id: null, conversationId: null, question: '', attachments: [], model: '', activity: '', answer: '', replaces: 0, resumes: false });
+const idle = () => ({ phase: 'idle', id: null, conversationId: null, question: '', attachments: [], model: '', activity: '', thought: '', thoughtSeconds: null, answer: '', replaces: 0, resumes: false });
 
 /**
  * Menjalankan satu giliran obrolan dari sisi browser.
@@ -31,6 +31,9 @@ export function useTurn() {
         } else if (event.type === 'thinking' && turn.phase !== 'stopping') {
             turn.phase = 'thinking';
             turn.activity = event.activity ?? '';
+            turn.thought += event.delta ?? '';
+        } else if (event.type === 'thought') {
+            turn.thoughtSeconds = event.seconds;
         } else if (event.type === 'compacting' && turn.phase !== 'stopping') {
             turn.phase = 'thinking';
             turn.activity = event.steps > 1 ? `Meringkas percakapan, bagian ${event.step} dari ${event.steps}…` : 'Meringkas percakapan…';
