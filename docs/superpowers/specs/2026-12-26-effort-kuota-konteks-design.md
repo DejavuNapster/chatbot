@@ -1,7 +1,7 @@
 # Tahap 10: Effort, Kuota, Konteks, Ringkas Otomatis, dan Mode Izin
 
 Tanggal: 26 Desember 2026
-Status: rancangan disetujui, prototipe belum dibuat
+Status: rancangan disetujui, prototipe selesai diuji dan menunggu persetujuan tampilannya
 
 ## 1. Tujuan
 
@@ -48,15 +48,16 @@ Model yang sekarang tersimpan belum punya keterangan ini. Saat obrolan dibuka da
 
 ### Lingkaran di kotak tulis
 
-- Tampil setelah percakapan punya isi, di sebelah pilihan model. Isinya bagian konteks yang akan terpakai oleh pesan berikutnya.
+- Tampil setelah percakapan punya isi, di sebelah pilihan model. Untuk langganan juga tampil di obrolan baru, supaya kuotanya bisa dilihat. Isinya bagian konteks yang akan terpakai oleh pesan berikutnya.
 - Warnanya berubah saat mendekati batas ringkas otomatis. Angkanya juga dibaca pembaca layar.
 - Kalau diklik, tampil: token terpakai dan ukuran konteks model, sisa kuota dan waktu pulihnya, dan tombol **Ringkas sekarang**.
 
 ### Menghitung konteks
 
 - Yang dihitung adalah petunjuk, daftar alat, riwayat yang akan dikirim, dan pesan barunya.
-- Jumlah hurufnya diubah menjadi token dengan perbandingan dari jawaban terakhir model yang sama. Kalau belum ada, dipakai 3 huruf per token.
-- Perbandingan itu hanya dicatat dari langkah pertama, karena langkah berikutnya memuat hasil alat yang tidak ikut di riwayat.
+- Perkiraannya dimulai dari jumlah token yang terakhir dilaporkan model yang sama, lalu ditambah menurut huruf yang bertambah. Muatan tetap dari Claude Code dan Antigravity jadi tidak ikut dikalikan.
+- Laju token per hurufnya dihitung dari laporan-laporan yang panjangnya berbeda jauh. Sebelum ada, dipakai 0,55 untuk Claude dan sepertiga untuk yang lain.
+- Laporan itu hanya dicatat dari langkah pertama, karena langkah berikutnya memuat hasil alat yang tidak ikut di riwayat.
 - Gambar dihitung 1.500 token. Angkanya selalu disebut perkiraan.
 
 ### Ukuran konteks model
@@ -90,7 +91,7 @@ Kalau ukurannya tidak diketahui, lingkaran hanya menampilkan jumlah token.
 - Pesan-pesan terakhir tetap utuh: paling banyak enam pesan, dan paling banyak 30% ukuran konteks. Pemotongannya selalu di awal pesan pengguna.
 - Bagian sebelumnya diringkas oleh model yang sedang dipilih, tanpa alat. Untuk Claude dan LM Studio dipakai effort terendah.
 - Bagian yang terlalu panjang diringkas bertahap. Setiap tahap menerima ringkasan sebelumnya dan potongan berikutnya.
-- Yang wajib dipertahankan: tujuan pengguna, keputusan, fakta dan angka, nama file, hal yang sudah dan belum selesai, dan cara kerja yang diminta. Isi percakapan diperlakukan sebagai bahan, bukan perintah.
+- Yang wajib dipertahankan: setiap nama, tempat, tanggal, nomor, dan jalur file yang disebut pengguna, tujuan pengguna, keputusan, fakta dan angka, nama file, hal yang sudah dan belum selesai, dan cara kerja yang diminta. Isi percakapan diperlakukan sebagai bahan, bukan perintah.
 - Dokumen dan gambar lama tidak ikut dikirim lagi. Ringkasannya memuat nama file dan isi pentingnya.
 - **Stop** juga menghentikan peringkasan. Pesan yang belum sempat dijawab tetap tersimpan.
 
