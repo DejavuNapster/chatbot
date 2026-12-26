@@ -2,6 +2,8 @@
 
 namespace Tests;
 
+use App\Ai\LmStudio;
+use App\Models\Provider;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -20,7 +22,21 @@ abstract class TestCase extends BaseTestCase
         // Tes tidak boleh menghubungi penyedia AI sungguhan.
         Http::preventStrayRequests();
 
+        // Kebanyakan tes tidak memerlukan keterangan khusus LM Studio. Yang memerlukannya memanggil useLmStudio().
+        $this->app->instance(LmStudio::class, new class extends LmStudio
+        {
+            public function models(Provider $provider): array
+            {
+                return [];
+            }
+        });
+
         // Hampir semua halaman memerlukan login. Tes untuk tamu keluar dulu dengan Auth::logout().
         $this->actingAs(User::owner());
+    }
+
+    protected function useLmStudio(): void
+    {
+        $this->app->forgetInstance(LmStudio::class);
     }
 }

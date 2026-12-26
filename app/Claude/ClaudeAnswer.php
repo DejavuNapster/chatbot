@@ -2,6 +2,7 @@
 
 namespace App\Claude;
 
+use App\Ai\Effort;
 use App\Programs\AnswerSteps;
 use App\Programs\ProgramAnswer;
 use App\Programs\ProgramTools;
@@ -39,6 +40,7 @@ class ClaudeAnswer implements ProgramAnswer
         private readonly ProgramTools $tools,
         private readonly int $maxSteps,
         private readonly ?int $quietSeconds,
+        private readonly ?Effort $effort = null,
     ) {
         $this->steps = new AnswerSteps($tools, $maxSteps);
     }
@@ -48,7 +50,7 @@ class ClaudeAnswer implements ProgramAnswer
      */
     public function getIterator(): Generator
     {
-        $process = $this->process = $this->program->open($this->instructions, $this->model, ! $this->tools->isEmpty(), $this->maxSteps + self::SPARE_STEPS);
+        $process = $this->process = $this->program->open($this->instructions, $this->model, ! $this->tools->isEmpty(), $this->maxSteps + self::SPARE_STEPS, effort: $this->effort);
 
         try {
             $process->initialize();

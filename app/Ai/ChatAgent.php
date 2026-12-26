@@ -27,15 +27,17 @@ use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Concerns\RemembersConversations as RemembersConversationsTrait;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasMiddleware;
+use Laravel\Ai\Contracts\HasProviderOptions;
 use Laravel\Ai\Contracts\HasTools;
 use Laravel\Ai\Contracts\RemembersConversations;
 use Laravel\Ai\Contracts\Tool;
+use Laravel\Ai\Enums\Lab;
 use Laravel\Ai\Messages\Message;
 use Laravel\Ai\Messages\UserMessage;
 use Laravel\Ai\Promptable;
 
 #[MaxSteps(self::MAX_STEPS)]
-class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversations
+class ChatAgent implements Agent, HasMiddleware, HasProviderOptions, HasTools, RemembersConversations
 {
     use Promptable;
     use RemembersConversationsTrait;
@@ -46,6 +48,7 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
         private readonly ProviderModel $model,
         private readonly TurnContext $context,
         private readonly bool $isResuming = false,
+        private readonly ?Effort $effort = null,
     ) {}
 
     public function instructions(): string
@@ -86,6 +89,11 @@ class ChatAgent implements Agent, HasMiddleware, HasTools, RemembersConversation
             ...$this->context->skills->visible()->isEmpty() ? [] : [app()->makeWith(UseSkill::class, ['turn' => $this->context->skills])],
             ...$this->context->skills->offersDraft() ? [app()->makeWith(DraftSkill::class, ['turn' => $this->context])] : [],
         ];
+    }
+
+    public function providerOptions(Lab|string $provider): array
+    {
+        return $this->effort?->requestOptions($this->model->provider->driver) ?? [];
     }
 
     public function messages(): iterable

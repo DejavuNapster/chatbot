@@ -67,11 +67,17 @@ class ChatController extends Controller
             'models' => fn () => ProviderModel::usable()->with('provider')->orderBy('provider_id')->orderBy('model')->get()
                 ->map(fn (ProviderModel $model): array => [
                     'id' => $model->id,
-                    'name' => $model->displayName(),
+                    'name' => $model->shortName(),
                     'provider' => $model->provider->name,
                     'supports_images' => $model->supports_images,
                     'is_local' => $model->provider->is_local,
+                    'is_extra' => $model->is_extra,
+                    // Untuk varian, effort-nya sudah pasti. Yang lain bisa dipilih.
+                    'variant' => $model->variant()['effort'] ?? null,
+                    'efforts' => $model->efforts ?? [],
                 ]),
+            'undescribedProviders' => fn () => ProviderModel::usable()->whereNull('details_at')->distinct()->pluck('provider_id'),
+            'selectedEffort' => fn () => $this->presenter->selectedEffort($conversation),
             'selectedModelId' => fn () => $this->presenter->selectedModelId($conversation),
             'skills' => fn () => Skill::query()->orderByRaw('lower(name)')->get(['id', 'name', 'when_to_use', 'local_only']),
             'uploadLimits' => fn () => [

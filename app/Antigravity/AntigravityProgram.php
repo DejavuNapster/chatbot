@@ -2,6 +2,7 @@
 
 namespace App\Antigravity;
 
+use App\Ai\Effort;
 use App\Models\Setting;
 use App\Pc\ChildEnvironment;
 use App\Programs\AccountProgram;
@@ -88,7 +89,8 @@ class AntigravityProgram implements AccountProgram
                 [$method, $result] = $process->answered($message) ?? [null, []];
 
                 if ($method === 'session/new') {
-                    return collect($result['models']['availableModels'] ?? [])->pluck('modelId')->filter()->unique()->values()->all();
+                    return collect($result['models']['availableModels'] ?? [])->pluck('modelId')->filter()->unique()
+                        ->map(fn (string $model): array => ['model' => $model])->values()->all();
                 }
             }
         } finally {
@@ -117,7 +119,8 @@ class AntigravityProgram implements AccountProgram
         return $bucket === null ? null : ['remaining' => (float) $bucket['remaining_fraction'], 'resets_at' => Carbon::parse($bucket['reset_time'])->getTimestamp()];
     }
 
-    public function answer(string $instructions, string $model, array $content, ProgramTools $tools = new ProgramTools([]), int $maxSteps = 1, ?int $quietSeconds = null): AntigravityAnswer
+    /** Effort-nya tertulis di nama modelnya, jadi tidak dipakai di sini. */
+    public function answer(string $instructions, string $model, array $content, ProgramTools $tools = new ProgramTools([]), int $maxSteps = 1, ?int $quietSeconds = null, ?Effort $effort = null): AntigravityAnswer
     {
         return new AntigravityAnswer($this, $instructions, $model, $content, $tools, $maxSteps, $quietSeconds);
     }

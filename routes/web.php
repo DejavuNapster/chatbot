@@ -82,6 +82,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::delete('/providers/{provider}', [ProviderController::class, 'destroy'])->name('providers.destroy');
         Route::post('/providers/{provider}/test', [ProviderController::class, 'test'])->name('providers.test');
         Route::post('/providers/{provider}/fetch-models', [ProviderController::class, 'fetchModels'])->name('providers.fetch-models');
+        Route::post('/providers/{provider}/describe', [ProviderController::class, 'describe'])->name('providers.describe');
         Route::post('/providers/{provider}/models', [ProviderModelController::class, 'store'])->name('models.store');
         Route::patch('/models/{model}', [ProviderModelController::class, 'update'])->name('models.update');
         Route::delete('/models/{model}', [ProviderModelController::class, 'destroy'])->name('models.destroy');

@@ -2,6 +2,7 @@
 
 namespace App\Claude;
 
+use App\Ai\Effort;
 use App\Pc\ChildEnvironment;
 use App\Programs\AccountProgram;
 use App\Programs\ProgramTools;
@@ -70,9 +71,16 @@ class ClaudeProgram implements AccountProgram
 
             foreach ($process->messages(self::QUICK_SECONDS) as $message) {
                 if ($opening = ClaudeProcess::opening($message)) {
+                    // "Default" menunjuk model yang juga disebut dengan namanya sendiri, jadi ditaruh paling akhir.
                     return collect($opening['models'] ?? [])
-                        ->map(fn (array $model): ?string => $model['resolvedModel'] ?? $model['value'] ?? null)
-                        ->filter()->unique()->values()->all();
+                        ->sortBy(fn (array $model): bool => ($model['value'] ?? null) === 'default')
+                        ->map(fn (array $model): array => [
+                            'model' => $model['resolvedModel'] ?? $model['value'] ?? '',
+                            'label' => ($model['value'] ?? null) === 'default' ? null : $model['displayName'] ?? null,
+                            'efforts' => Effort::known($model['supportedEffortLevels'] ?? []),
+                            'is_extra' => $model['overflow'] ?? false,
+                        ])
+                        ->where('model', '!=', '')->unique('model')->values()->all();
                 }
             }
         } finally {
@@ -88,9 +96,9 @@ class ClaudeProgram implements AccountProgram
         return null;
     }
 
-    public function answer(string $instructions, string $model, array $content, ProgramTools $tools = new ProgramTools([]), int $maxSteps = 1, ?int $quietSeconds = null): ClaudeAnswer
+    public function answer(string $instructions, string $model, array $content, ProgramTools $tools = new ProgramTools([]), int $maxSteps = 1, ?int $quietSeconds = null, ?Effort $effort = null): ClaudeAnswer
     {
-        return new ClaudeAnswer($this, $instructions, $model, $content, $tools, $maxSteps, $quietSeconds);
+        return new ClaudeAnswer($this, $instructions, $model, $content, $tools, $maxSteps, $quietSeconds, $effort);
     }
 
     /**
@@ -99,7 +107,7 @@ class ClaudeProgram implements AccountProgram
      * @param  bool  $hasTools  benar kalau alat dari aplikasi ini ikut ditawarkan
      * @param  bool  $needsNewestModels  benar kalau daftar modelnya yang dibutuhkan, bukan jawabannya
      */
-    public function open(string $instructions, ?string $model = null, bool $hasTools = false, int $maxTurns = 1, bool $needsNewestModels = false): ClaudeProcess
+    public function open(string $instructions, ?string $model = null, bool $hasTools = false, int $maxTurns = 1, bool $needsNewestModels = false, ?Effort $effort = null): ClaudeProcess
     {
         $command = $this->command() ?? throw ClaudeFailed::notInstalled();
         // Ditulis ke file, karena baris perintah Windows pendek dan terlihat di daftar proses.
@@ -118,6 +126,7 @@ class ClaudeProgram implements AccountProgram
                 '--max-turns', (string) $maxTurns,
                 '--system-prompt-file', $file,
                 ...$model === null ? [] : ['--model', $model],
+                ...$effort === null ? [] : ['--effort', $effort->value],
             ]);
         } catch (Throwable $exception) {
             File::delete($file);

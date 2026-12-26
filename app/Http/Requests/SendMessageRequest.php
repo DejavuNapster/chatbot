@@ -2,11 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Ai\Effort;
 use App\Models\ProviderModel;
 use App\Models\Upload;
 use App\Skills\SkillCall;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class SendMessageRequest extends FormRequest
@@ -19,6 +21,7 @@ class SendMessageRequest extends FormRequest
         return [
             'conversation_id' => ['nullable', 'string', 'exists:agent_conversations,id'],
             'model_id' => ['required', 'integer'],
+            'effort' => ['nullable', Rule::enum(Effort::class)],
             'text' => ['required', 'string'],
             'upload_ids' => ['array', 'max:'.config('chat.uploads.max_per_message')],
             'upload_ids.*' => ['uuid', 'distinct'],
@@ -38,6 +41,8 @@ class SendMessageRequest extends FormRequest
 
                 if ($this->chosenModel() === null) {
                     $validator->errors()->add('model_id', 'Model ini tidak tersedia. Pilih model lain.');
+                } elseif ($this->chosenEffort() !== null && ! $this->chosenModel()->accepts($this->chosenEffort())) {
+                    $validator->errors()->add('effort', 'Model ini tidak mendukung tingkat effort itu. Pilih tingkat lain.');
                 } elseif ($this->chosenUploads()->count() !== count($this->input('upload_ids', []))) {
                     $validator->errors()->add('upload_ids', 'Ada lampiran yang sudah tidak tersedia. Unggah ulang filenya.');
                 } elseif (! $this->chosenModel()->supports_images && $this->chosenUploads()->contains(fn (Upload $upload) => $upload->isImage())) {
@@ -58,6 +63,7 @@ class SendMessageRequest extends FormRequest
             'conversation_id.exists' => 'Percakapan ini sudah tidak ada.',
             'model_id.required' => 'Pilih model terlebih dahulu.',
             'text.required' => 'Tulis pesan terlebih dahulu.',
+            'effort' => 'Tingkat effort ini tidak dikenal.',
             'upload_ids.max' => 'Maksimal :max file per pesan.',
         ];
     }
@@ -65,6 +71,11 @@ class SendMessageRequest extends FormRequest
     public function chosenModel(): ?ProviderModel
     {
         return once(fn () => ProviderModel::usable()->with('provider')->find($this->integer('model_id')));
+    }
+
+    public function chosenEffort(): ?Effort
+    {
+        return $this->enum('effort', Effort::class);
     }
 
     /**

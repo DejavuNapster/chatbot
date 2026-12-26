@@ -11,6 +11,7 @@ use App\Models\Provider;
 use App\Models\ProviderModel;
 use Closure;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
@@ -100,6 +101,18 @@ class ProviderController extends Controller
 
             return back()->with('notice', "{$added} model baru ditambahkan.".($marked > 0 ? " {$marked} model lama ditandai bisa membaca gambar." : ''));
         });
+    }
+
+    /** Lengkapi keterangan model yang sudah tersimpan. Dijalankan halaman obrolan di belakang layar, jadi kegagalannya hanya dicatat. */
+    public function describe(Provider $provider): HttpResponse
+    {
+        try {
+            $this->catalog->describe($provider);
+        } catch (Throwable $exception) {
+            $this->errors->log($exception, $provider);
+        }
+
+        return response()->noContent();
     }
 
     /**

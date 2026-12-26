@@ -2,6 +2,7 @@
 
 namespace Tests\Concerns;
 
+use App\Ai\Effort;
 use App\Ai\ProviderDriver;
 use App\Chat\PendingTurn;
 use App\Chat\TurnRecorder;
@@ -81,7 +82,7 @@ trait RunsTurns
     /**
      * @param  list<Upload>  $uploads
      */
-    protected function pendingTurn(string $text = 'Halo', ?ProviderModel $model = null, ?string $conversationId = null, array $uploads = [], ?ConversationMessage $resumes = null): PendingTurn
+    protected function pendingTurn(string $text = 'Halo', ?ProviderModel $model = null, ?string $conversationId = null, array $uploads = [], ?ConversationMessage $resumes = null, ?Effort $effort = null): PendingTurn
     {
         $user = User::query()->first() ?? User::factory()->create();
 
@@ -92,6 +93,7 @@ trait RunsTurns
             collect($uploads),
             $model ?? ProviderModel::factory()->create(),
             $resumes,
+            $effort,
         );
     }
 

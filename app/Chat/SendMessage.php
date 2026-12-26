@@ -56,7 +56,7 @@ class SendMessage
         try {
             yield ['type' => 'started', 'turn_id' => $turnId, 'conversation_id' => $turn->conversationId];
 
-            $agent = (new ChatAgent($turn->model, $context, isResuming: $turn->resumes !== null))->continue($turn->conversationId, as: $turn->user);
+            $agent = (new ChatAgent($turn->model, $context, $turn->resumes !== null, $turn->effort))->continue($turn->conversationId, as: $turn->user);
             $program = $this->programs->for($provider->driver);
             $answered = $program === null ? null : ProgramTurn::start($program, $turn, $agent);
             $stream = $answered?->answer ?? $agent->stream(

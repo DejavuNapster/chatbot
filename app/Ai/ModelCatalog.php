@@ -6,6 +6,7 @@ use App\Models\Provider;
 use App\Models\ProviderModel;
 use App\Programs\AccountPrograms;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -14,12 +15,12 @@ class ModelCatalog
     /** Model yang jelas bukan model obrolan. Tetap disimpan, tetapi tidak langsung diaktifkan. */
     private const NOT_CHAT = '/embed|whisper|tts|transcribe|dall-e|image|imagen|veo|sora|audio|realtime|moderation|rerank/i';
 
-    public function __construct(private readonly AccountPrograms $programs) {}
+    public function __construct(private readonly AccountPrograms $programs, private readonly LmStudio $lmStudio) {}
 
     /**
      * Ambil daftar model langsung dari penyedia. Kemampuan yang tidak disebutkan penyedia bernilai null.
      *
-     * @return list<array{model: string, supports_images: ?bool, supports_tools: ?bool}>
+     * @return list<array{model: string, supports_images: ?bool, supports_tools: ?bool, label?: ?string, efforts?: list<Effort>, context_window?: ?int, is_extra?: bool}>
      */
     public function fetch(Provider $provider): array
     {
@@ -43,7 +44,7 @@ class ModelCatalog
      * Simpan model yang belum ada. Pada model lama, dukungan gambar hanya bisa bertambah,
      * dan dukungan alat hanya diisi kalau belum diketahui.
      *
-     * @param  list<array{model: string, supports_images: ?bool, supports_tools: ?bool}>  $available
+     * @param  list<array<string, mixed>>  $available  hasil dari fetch()
      * @return array{added: int, marked: int} jumlah model baru, dan jumlah model lama yang ditandai bisa membaca gambar
      */
     public function store(Provider $provider, array $available): array
@@ -72,9 +73,35 @@ class ModelCatalog
                 ->update(['supports_tools' => $supported]);
         }
 
+        $this->describe($provider, $available);
         $this->ensureDefault();
 
         return ['added' => $added, 'marked' => $marked];
+    }
+
+    /**
+     * Lengkapi keterangan model yang sudah tersimpan: nama ringkas, effort, dan ukuran konteks.
+     *
+     * @param  Collection<int, array<string, mixed>>|null  $available  kosong kalau perlu diambil dulu
+     */
+    public function describe(Provider $provider, ?Collection $available = null): void
+    {
+        $available = ($available ?? collect($this->fetch($provider)))->keyBy('model');
+
+        // Disimpan sekaligus dengan alasan yang sama seperti di store().
+        ProviderModel::query()->upsert($provider->models()->get()->map(function (ProviderModel $model) use ($available): array {
+            $details = $available->get($model->model, []);
+
+            return [
+                'provider_id' => $model->provider_id,
+                'model' => $model->model,
+                'label' => $model->label ?: ($details['label'] ?? null),
+                'efforts' => json_encode($details['efforts'] ?? []),
+                'context_window' => $details['context_window'] ?? $model->context_window,
+                'is_extra' => $details['is_extra'] ?? false,
+                'details_at' => now(),
+            ];
+        })->all(), ['provider_id', 'model'], ['label', 'efforts', 'context_window', 'is_extra', 'details_at']);
     }
 
     public function add(Provider $provider, string $model): ProviderModel
@@ -109,7 +136,7 @@ class ModelCatalog
     }
 
     /**
-     * @return list<array{model: string, supports_images: ?bool, supports_tools: ?bool}>
+     * @return list<array<string, mixed>>
      */
     private function openAi(Provider $provider): array
     {
@@ -119,6 +146,8 @@ class ModelCatalog
             $request->withToken($provider->api_key);
         }
 
+        $local = $this->lmStudio->models($provider);
+
         return $request->get('models')->collect('data')
             ->filter(fn (array $model): bool => filled($model['id'] ?? null))
             ->unique('id')
@@ -126,6 +155,9 @@ class ModelCatalog
                 'model' => (string) $model['id'],
                 'supports_images' => $this->reported($model['architecture']['input_modalities'] ?? null, 'image'),
                 'supports_tools' => $this->reported($model['supported_parameters'] ?? null, 'tools'),
+                'efforts' => $this->reported($model['supported_parameters'] ?? null, 'reasoning_effort') ? [Effort::Low, Effort::Medium, Effort::High] : [],
+                'context_window' => is_int($model['context_length'] ?? null) ? $model['context_length'] : null,
+                ...$local[$model['id']] ?? [],
             ])
             ->values()->all();
     }
@@ -139,20 +171,26 @@ class ModelCatalog
     }
 
     /**
-     * @return list<array{model: string, supports_images: null, supports_tools: null}>
+     * @return list<array<string, mixed>>
      */
     private function anthropic(Provider $provider): array
     {
         return $this->request($provider)
             ->withHeaders(['x-api-key' => $provider->api_key, 'anthropic-version' => '2023-06-01'])
             ->get('models', ['limit' => 1000])
-            ->collect('data')->pluck('id')->filter()
-            ->map(fn (string $model): array => ['model' => $model, 'supports_images' => null, 'supports_tools' => null])
+            ->collect('data')->filter(fn (array $model): bool => filled($model['id'] ?? null))
+            ->map(fn (array $model): array => [
+                'model' => $model['id'],
+                'supports_images' => null,
+                'supports_tools' => null,
+                'efforts' => Effort::known(array_keys(array_filter($model['capabilities']['effort'] ?? [], fn (mixed $level): bool => ($level['supported'] ?? false) === true))),
+                'context_window' => $model['max_input_tokens'] ?? null,
+            ])
             ->values()->all();
     }
 
     /**
-     * @return list<array{model: string, supports_images: null, supports_tools: null}>
+     * @return list<array<string, mixed>>
      */
     private function gemini(Provider $provider): array
     {
@@ -161,18 +199,18 @@ class ModelCatalog
             ->get('models', ['pageSize' => 1000])
             ->collect('models')
             ->filter(fn (array $model): bool => in_array('generateContent', $model['supportedGenerationMethods'] ?? [], true))
-            ->map(fn (array $model): array => ['model' => Str::after($model['name'], 'models/'), 'supports_images' => null, 'supports_tools' => null])
+            ->map(fn (array $model): array => ['model' => Str::after($model['name'], 'models/'), 'supports_images' => null, 'supports_tools' => null, 'context_window' => $model['inputTokenLimit'] ?? null])
             ->values()->all();
     }
 
     /**
      * Semua model di langganan Claude dan Gemini bisa membaca gambar dan memakai alat.
      *
-     * @return list<array{model: string, supports_images: true, supports_tools: true}>
+     * @return list<array<string, mixed>>
      */
     private function subscription(Provider $provider): array
     {
-        return array_map(fn (string $model): array => ['model' => $model, 'supports_images' => true, 'supports_tools' => true], $this->programs->for($provider->driver)->models());
+        return array_map(fn (array $model): array => [...$model, 'supports_images' => true, 'supports_tools' => true], $this->programs->for($provider->driver)->models());
     }
 
     private function request(Provider $provider): PendingRequest

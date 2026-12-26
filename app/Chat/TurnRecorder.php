@@ -232,6 +232,6 @@ class TurnRecorder
     private function meta(PendingTurn $turn, TurnContext $context): array
     {
         // SDK mencatat nama yang dilaporkan server, yang bisa berbeda dari model yang dipilih pengguna.
-        return ['model' => $turn->model->model, ...$context->meta()];
+        return ['model' => $turn->model->model, 'effort' => $turn->effort?->value, ...$context->meta()];
     }
 }

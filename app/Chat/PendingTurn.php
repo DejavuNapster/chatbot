@@ -2,6 +2,7 @@
 
 namespace App\Chat;
 
+use App\Ai\Effort;
 use App\Models\ProviderModel;
 use App\Models\Upload;
 use App\Models\User;
@@ -13,6 +14,7 @@ final readonly class PendingTurn
 {
     /**
      * @param  Collection<int, Upload>  $uploads
+     * @param  ?Effort  $effort  kosong kalau modelnya tidak menyediakan pilihan ini
      * @param  ?ConversationMessage  $resumes  jawaban yang dijeda dan sekarang dilanjutkan. Teks dan lampirannya kosong
      */
     public function __construct(
@@ -22,6 +24,7 @@ final readonly class PendingTurn
         public Collection $uploads,
         public ProviderModel $model,
         public ?ConversationMessage $resumes = null,
+        public ?Effort $effort = null,
     ) {}
 
     /**

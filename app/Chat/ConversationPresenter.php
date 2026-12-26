@@ -30,13 +30,14 @@ class ConversationPresenter
         $drafts = SkillDraft::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
         $sources = $this->sources($messages);
         $last = $messages->last();
+        $names = ProviderModel::query()->with('provider')->get()->keyBy(fn (ProviderModel $model): string => "{$model->provider->sdkName()} {$model->model}");
 
         return $messages
             ->map(fn (ConversationMessage $message): array => [
                 'id' => $message->id,
                 'role' => $message->role,
                 'text' => (string) $message->content,
-                'model' => $message->meta['model'] ?? null,
+                'model' => $names->get(($message->meta['provider'] ?? '').' '.($message->meta['model'] ?? ''))?->shortName() ?? $message->meta['model'] ?? null,
                 'status' => match (true) {
                     $message->status === MessageStatus::Failed => 'failed',
                     ($message->meta['stopped'] ?? false) => 'stopped',
@@ -87,8 +88,20 @@ class ConversationPresenter
      */
     public function selectedModelId(?Conversation $conversation): ?int
     {
-        $meta = $conversation?->messages()->where('role', 'assistant')->orderByDesc('id')->first()?->meta;
+        return (ProviderModel::thatAnswered($this->lastMeta($conversation)) ?? ProviderModel::default())?->id;
+    }
 
-        return (ProviderModel::thatAnswered($meta) ?? ProviderModel::default())?->id;
+    /** Effort jawaban terakhir di percakapan ini, atau kosong kalau tidak tercatat. */
+    public function selectedEffort(?Conversation $conversation): ?string
+    {
+        return $this->lastMeta($conversation)['effort'] ?? null;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function lastMeta(?Conversation $conversation): ?array
+    {
+        return $conversation?->messages()->where('role', 'assistant')->orderByDesc('id')->first()?->meta;
     }
 }
