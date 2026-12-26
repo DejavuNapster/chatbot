@@ -1,13 +1,19 @@
 <script setup>
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue';
+import { EFFORTS } from '../lib/models';
 import { matches } from '../lib/search';
+import AppIcon from './AppIcon.vue';
 
 const props = defineProps({
-    models: { type: Array, required: true },
+    /** Lihat toFamilies di lib/models.js. */
+    families: { type: Array, required: true },
+    selected: { type: Object, default: null },
+    effort: { type: String, default: null },
     /** Arah bukanya: "up" kalau tombolnya di bagian bawah layar. */
     opens: { type: String, default: 'down' },
 });
-const selected = defineModel({ type: Number, default: null });
+
+const emit = defineEmits(['choose', 'choose-effort']);
 
 const id = useId();
 const root = useTemplateRef('root');
@@ -15,34 +21,37 @@ const toggle = useTemplateRef('toggle');
 const field = useTemplateRef('field');
 
 const isOpen = ref(false);
+const showsExtra = ref(false);
 const search = ref('');
-const activeId = ref(null);
+const activeKey = ref(null);
 
-const current = computed(() => props.models.find((model) => model.id === selected.value)?.name ?? 'Pilih model');
+const current = computed(() => props.selected?.name ?? 'Pilih model');
+const found = computed(() => props.families.filter(({ name, provider }) => matches(search.value, name, provider)));
+const extraCount = computed(() => found.value.filter(({ isExtra }) => isExtra).length);
 const groups = computed(() =>
     Object.entries(
         Object.groupBy(
-            props.models.filter(({ name, provider }) => matches(search.value, name, provider)),
+            // Yang dicari selalu tampil, supaya model lama tetap mudah ditemukan.
+            found.value.filter(({ isExtra }) => !isExtra || showsExtra.value || search.value !== ''),
             ({ provider }) => provider,
         ),
     ),
 );
-const options = computed(() => groups.value.flatMap(([, models]) => models));
+const options = computed(() => groups.value.flatMap(([, families]) => families));
 
-function optionId(modelId) {
-    return `${id}-model-${modelId}`;
-}
+const optionId = (key) => `${id}-${props.families.findIndex((family) => family.key === key)}`;
 
-async function activate(modelId, block = 'nearest') {
-    activeId.value = modelId ?? null;
+async function activate(key, block = 'nearest') {
+    activeKey.value = key ?? null;
     await nextTick();
-    document.getElementById(optionId(activeId.value))?.scrollIntoView({ block });
+    document.getElementById(optionId(activeKey.value))?.scrollIntoView({ block });
 }
 
 async function open() {
     search.value = '';
+    showsExtra.value = props.selected?.isExtra ?? false;
     isOpen.value = true;
-    await activate(selected.value ?? options.value[0]?.id, 'center');
+    await activate(props.selected?.key ?? options.value[0]?.key, 'center');
     field.value.focus();
 }
 
@@ -58,33 +67,36 @@ function closeWhenLeaving({ relatedTarget }) {
 }
 
 function move(step) {
-    const position = options.value.findIndex((model) => model.id === activeId.value) + step;
+    const position = options.value.findIndex(({ key }) => key === activeKey.value) + step;
 
-    activate(options.value[Math.min(Math.max(position, 0), options.value.length - 1)]?.id);
+    activate(options.value[Math.min(Math.max(position, 0), options.value.length - 1)]?.key);
 }
 
-function choose(modelId) {
-    if (options.value.some((model) => model.id === modelId)) {
-        selected.value = modelId;
+function choose(key) {
+    const family = options.value.find((option) => option.key === key);
+
+    if (family) {
+        emit('choose', family);
         close();
     }
 }
 </script>
 
 <template>
-    <div ref="root" class="relative min-w-0 max-w-64" @focusout="closeWhenLeaving">
+    <div ref="root" class="relative min-w-0" @focusout="closeWhenLeaving">
         <button
             ref="toggle"
             type="button"
             class="flex w-full items-center gap-1 rounded-lg px-2.5 py-1.5 text-left text-sm text-stone-600 transition-colors hover:bg-stone-200/70 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100"
             aria-haspopup="dialog"
             :aria-expanded="isOpen"
-            :aria-label="`Model: ${current}`"
+            :aria-label="`Model: ${current}${effort ? `, effort ${EFFORTS[effort]}` : ''}`"
             @mousedown.prevent
             @click="isOpen ? close() : open()"
         >
-            <span class="min-w-0 flex-1 truncate">{{ current }}</span>
-            <svg class="size-4 shrink-0 text-stone-500" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span class="max-w-52 min-w-0 truncate">{{ current }}</span>
+            <span v-if="effort" class="shrink-0 text-stone-500 max-sm:hidden">{{ EFFORTS[effort] }}</span>
+            <AppIcon name="chevron" class="size-4! text-stone-500" />
         </button>
 
         <div
@@ -109,34 +121,65 @@ function choose(modelId) {
                     autocomplete="off"
                     spellcheck="false"
                     :aria-controls="`${id}-daftar`"
-                    :aria-activedescendant="activeId === null ? undefined : optionId(activeId)"
-                    @input="activate(options[0]?.id)"
+                    :aria-activedescendant="activeKey === null ? undefined : optionId(activeKey)"
+                    @input="activate(options[0]?.key)"
                     @keydown.down.prevent="move(1)"
                     @keydown.up.prevent="move(-1)"
-                    @keydown.enter.prevent="choose(activeId)"
+                    @keydown.enter.prevent="choose(activeKey)"
                 />
             </div>
 
-            <div :id="`${id}-daftar`" class="max-h-72 overflow-y-auto px-2 pb-2" role="listbox" aria-label="Model" @mousedown.prevent>
-                <div v-for="[provider, group] in groups" :key="provider" role="group" :aria-label="provider">
-                    <p class="sticky top-0 bg-white px-3 py-1.5 text-xs font-medium text-stone-500 dark:bg-stone-900 dark:text-stone-400" aria-hidden="true">{{ provider }}</p>
-                    <div
-                        v-for="model in group"
-                        :id="optionId(model.id)"
-                        :key="model.id"
-                        class="flex cursor-pointer scroll-mt-8 items-center gap-2 rounded-lg px-3 py-1.5 text-sm"
-                        :class="{ 'bg-stone-100 dark:bg-stone-800': model.id === activeId, 'font-medium': model.id === selected }"
-                        role="option"
-                        :aria-selected="model.id === selected"
-                        @mousemove="activeId = model.id"
-                        @click="choose(model.id)"
-                    >
-                        <span class="min-w-0 flex-1 break-words">{{ model.name }}</span>
-                        <span v-if="model.id === selected" class="text-teal-700 dark:text-teal-500" aria-hidden="true">✓</span>
+            <!-- Kalau dibuka ke bawah dari tengah layar, tempatnya hanya setengah layar. -->
+            <div class="overflow-y-auto px-2 pb-2" :class="opens === 'up' ? 'max-h-72' : 'max-h-[clamp(8rem,calc(50dvh-13.5rem),18rem)]'" @mousedown.prevent>
+                <div :id="`${id}-daftar`" role="listbox" aria-label="Model">
+                    <div v-for="[provider, group] in groups" :key="provider" role="group" :aria-label="provider">
+                        <p class="sticky top-0 bg-white px-3 py-1.5 text-xs font-medium text-stone-500 dark:bg-stone-900 dark:text-stone-400" aria-hidden="true">{{ provider }}</p>
+                        <div
+                            v-for="family in group"
+                            :id="optionId(family.key)"
+                            :key="family.key"
+                            class="flex cursor-pointer scroll-mt-8 items-center gap-2 rounded-lg px-3 py-1.5 text-sm"
+                            :class="{ 'bg-stone-100 dark:bg-stone-800': family.key === activeKey, 'font-medium': family.key === selected?.key }"
+                            role="option"
+                            :aria-selected="family.key === selected?.key"
+                            @mousemove="activeKey = family.key"
+                            @click="choose(family.key)"
+                        >
+                            <span class="min-w-0 flex-1 break-words">{{ family.name }}</span>
+                            <span v-if="family.key === selected?.key" class="text-teal-700 dark:text-teal-500" aria-hidden="true">✓</span>
+                        </div>
                     </div>
                 </div>
+                <button
+                    v-if="extraCount && search === ''"
+                    type="button"
+                    class="mt-1 flex w-full items-center gap-1 rounded-lg px-3 py-1.5 text-left text-sm text-stone-600 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-stone-400 dark:hover:bg-stone-800"
+                    :aria-expanded="showsExtra"
+                    @click="showsExtra = !showsExtra"
+                >
+                    <span class="flex-1">{{ showsExtra ? 'Sembunyikan model lama' : `Model lainnya (${extraCount})` }}</span>
+                    <AppIcon name="chevron" class="size-4!" :class="{ 'rotate-180': showsExtra }" />
+                </button>
                 <p v-if="options.length === 0" class="px-3 py-2 text-sm text-stone-500" role="status">Tidak ada model yang cocok.</p>
             </div>
+
+            <fieldset v-if="selected?.levels.length" class="border-t border-stone-200 px-3 py-2.5 dark:border-stone-700" @mousedown.prevent>
+                <legend class="sr-only">Effort</legend>
+                <p class="flex items-baseline justify-between gap-2 px-2 text-xs text-stone-500 dark:text-stone-400">
+                    <span class="font-medium">Effort {{ selected.name }}</span>
+                    <span v-if="effort === 'max'" class="text-amber-700 dark:text-amber-400">Kuota lebih cepat habis</span>
+                </p>
+                <div class="mt-1.5 flex rounded-lg bg-stone-100 p-0.5 dark:bg-stone-800">
+                    <label
+                        v-for="level in selected.levels"
+                        :key="level.effort"
+                        class="flex-1 cursor-pointer rounded-md px-1 py-1 text-center text-sm text-stone-600 transition-colors hover:text-stone-900 has-checked:bg-white has-checked:font-medium has-checked:text-stone-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-teal-600 dark:text-stone-400 dark:hover:text-stone-100 dark:has-checked:bg-stone-600 dark:has-checked:text-white"
+                    >
+                        <input type="radio" class="sr-only" :name="`${id}-effort`" :value="level.effort" :checked="level.effort === effort" @change="emit('choose-effort', level.effort)" />
+                        {{ EFFORTS[level.effort] }}
+                    </label>
+                </div>
+            </fieldset>
         </div>
     </div>
 </template>

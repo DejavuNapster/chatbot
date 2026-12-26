@@ -1,6 +1,11 @@
+<script>
+/** Penyedia yang sudah diminta melengkapi keterangan modelnya sejak aplikasi dibuka. */
+const describedProviders = new Set();
+</script>
+
 <script setup>
 import { Head, Link, router, usePage, usePoll } from '@inertiajs/vue3';
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import AppFrame from '../Components/AppFrame.vue';
 import AppIcon from '../Components/AppIcon.vue';
 import AppMark from '../Components/AppMark.vue';
@@ -9,6 +14,7 @@ import DropMenu from '../Components/DropMenu.vue';
 import MessageComposer from '../Components/MessageComposer.vue';
 import MessageItem from '../Components/MessageItem.vue';
 import ModelPicker from '../Components/ModelPicker.vue';
+import { useModelChoice } from '../composables/useModelChoice';
 import { TURN_PROPS, useTurn } from '../composables/useTurn';
 import { isRunning } from '../lib/command';
 import { post } from '../lib/http';
@@ -21,6 +27,9 @@ const props = defineProps({
     activeTurn: { type: Object, default: null },
     models: { type: Array, required: true },
     selectedModelId: { type: Number, default: null },
+    selectedEffort: { type: String, default: null },
+    /** Penyedia yang keterangan modelnya belum pernah diambil. */
+    undescribedProviders: { type: Array, required: true },
     skills: { type: Array, required: true },
     uploadLimits: { type: Object, required: true },
 });
@@ -30,9 +39,20 @@ const { turn, run, stop, refresh } = useTurn();
 
 const hello = `${greeting(new Date().getHours())}, ${page.props.user.name}`;
 
-const modelId = ref(props.selectedModelId);
-const model = computed(() => props.models.find(({ id }) => id === modelId.value) ?? null);
+const { families, family, effort, model, payload: choice, chooseFamily, chooseEffort } = useModelChoice(props);
 const problem = ref('');
+
+onMounted(async () => {
+    const waiting = props.undescribedProviders.filter((id) => !describedProviders.has(id));
+
+    // Ditandai dulu, supaya penyedia yang mati tidak ditanya lagi di setiap halaman.
+    waiting.forEach((id) => describedProviders.add(id));
+    await Promise.allSettled(waiting.map((id) => post(`/settings/providers/${id}/describe`)));
+
+    if (waiting.length) {
+        router.reload({ only: ['models'] });
+    }
+});
 
 const isLive = computed(() => turn.phase !== 'idle');
 
@@ -94,7 +114,7 @@ function send({ text, uploads }) {
 
     return run(
         '/turns',
-        { text, model_id: modelId.value, conversation_id: props.conversation?.id ?? null, upload_ids: uploads.map(({ id }) => id) },
+        { ...choice.value, text, conversation_id: props.conversation?.id ?? null, upload_ids: uploads.map(({ id }) => id) },
         { question: text, attachments: uploads, model: model.value.name },
     );
 }
@@ -105,7 +125,7 @@ async function retry() {
     problem.value =
         (await run(
             `/c/${props.conversation.id}/retry`,
-            { model_id: modelId.value },
+            choice.value,
             { question: question.text, attachments: question.attachments, model: model.value?.name ?? '', replaces: 2 },
         )) ?? '';
 }
@@ -250,7 +270,7 @@ watch(
                         :submit="send"
                         @stop="stopActive"
                     >
-                        <ModelPicker v-if="models.length" v-model="modelId" :models="models" :opens="isEmpty ? 'down' : 'up'" />
+                        <ModelPicker v-if="models.length" :families="families" :selected="family" :effort="effort" :opens="isEmpty ? 'down' : 'up'" @choose="chooseFamily" @choose-effort="chooseEffort" />
                     </MessageComposer>
                 </div>
             </main>
