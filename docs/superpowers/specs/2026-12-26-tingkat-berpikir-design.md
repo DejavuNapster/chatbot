@@ -1,7 +1,7 @@
 # Tahap 12: Tingkat Berpikir dan Isi Pikiran
 
 Tanggal: 26 Desember 2026
-Status: rancangan disetujui, prototipe belum dibuat
+Status: rancangan disetujui, prototipe selesai diuji dan menunggu persetujuan tampilannya
 
 ## 1. Tujuan
 
@@ -41,6 +41,8 @@ Batasnya dikirim sebagai `thinking_budget_tokens`. Hasil uji pada satu soal hitu
 | 1.024 | 982 dan 982 | 25 dan 26 detik |
 | Tidak dikirim | 1.107 | 29 detik |
 
+Lewat aplikasi, dengan soal yang lebih berat, **Rendah** berhenti di 495 token (11 detik) dan **Sedang** di 2.014 token (46 detik).
+
 `reasoning_effort` dengan nilai `low`, `medium`, atau `high` tidak membatasi apa pun pada model ini. `thinking_budget_tokens` tidak ditemukan di dokumentasi LM Studio. Kalau versi mendatang mengabaikannya, model berpikir tanpa batas seperti sebelumnya.
 
 ## 3. Model lokal yang belum dimuat
@@ -65,7 +67,7 @@ Aturannya:
 - Kalau modelnya berpikir tetapi tidak mengirim isinya, lamanya tetap ditulis dan barisnya tidak bisa dibuka.
 - Lamanya adalah jumlah waktu berpikir di semua langkah, tanpa waktu memuat model dan menjalankan alat.
 - Pikiran dari beberapa langkah dipisahkan satu baris kosong.
-- Jawaban yang dihentikan atau gagal tetap menyimpan pikirannya.
+- Jawaban yang dihentikan atau gagal tetap menyimpan pikirannya, juga kalau belum ada teksnya.
 - **Salin** hanya menyalin jawabannya.
 - Isi pikiran tidak dikirim lagi sebagai riwayat ke model lain, tidak ikut diringkas, dan tidak ikut dicari.
 
