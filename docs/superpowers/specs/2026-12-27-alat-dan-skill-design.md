@@ -64,7 +64,7 @@ Diuji di Windows dengan server contoh resmi MCP (`@modelcontextprotocol/server-e
 | Kolom | Keterangan |
 |---|---|
 | `tool_server_id`, `name` | Nama asli di servernya |
-| `alias` | Nama untuk model, misalnya `github__create_issue`. Hanya huruf kecil, angka, dan garis bawah, dengan dua garis bawah di antara server dan alatnya, maksimal 50, tidak pernah berubah |
+| `alias` | Nama untuk model, misalnya `github__create_issue`. Hanya huruf, angka, dan garis bawah, dengan dua garis bawah di antara server dan alatnya, maksimal 50, tidak pernah berubah |
 | `title`, `description`, `input_schema`, `annotations` | Dari server |
 | `is_active` | Ditawarkan ke model |
 | `runs_directly` | Tidak menunggu persetujuan |
