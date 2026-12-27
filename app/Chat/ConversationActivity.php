@@ -10,6 +10,7 @@ use App\Models\FilePlan;
 use App\Models\ToolUse;
 use App\Pc\CommandRunner;
 use App\Pc\CommandStatus;
+use Laravel\Ai\Models\Conversation;
 
 /**
  * Memeriksa apakah sebuah percakapan masih bekerja. Selama itu, isinya tidak boleh dihapus.
@@ -24,6 +25,11 @@ class ConversationActivity
         private readonly CommandRunner $commandRunner,
         private readonly ToolUseRunner $toolUseRunner,
     ) {}
+
+    public function isAnyBusy(): bool
+    {
+        return Conversation::query()->pluck('id')->contains($this->isBusy(...));
+    }
 
     public function isBusy(string $conversationId): bool
     {
