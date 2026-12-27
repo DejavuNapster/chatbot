@@ -18,10 +18,7 @@ class FolderController extends Controller
     public function index(): Response
     {
         return Inertia::render('Panel/Computer', [
-            'folders' => Folder::query()->orderBy('name')->get()->map(fn (Folder $folder): array => [
-                ...$folder->only(['id', 'name', 'path', 'can_write', 'local_only']),
-                'exists' => is_dir($folder->path),
-            ]),
+            'folders' => Folder::summaries(),
             'pcAccess' => Setting::pcAccess(),
             'commandAccess' => Setting::commandAccess(),
         ]);

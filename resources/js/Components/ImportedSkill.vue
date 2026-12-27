@@ -11,6 +11,7 @@ const props = defineProps({
     skills: { type: Array, required: true },
 });
 
+/** Isinya nama skill yang disimpan, atau kosong kalau dilewati. */
 const emit = defineEmits(['done']);
 
 const { notes, ...content } = props.skill;
@@ -20,7 +21,7 @@ const existing = computed(() => sameSkill(form.name, props.skills));
 const fileProblem = computed(() => Object.entries(form.errors).find(([field]) => field.startsWith('files'))?.[1]);
 
 function save() {
-    const options = { preserveScroll: true, onSuccess: () => emit('done') };
+    const options = { preserveScroll: true, onSuccess: () => emit('done', form.name) };
 
     if (existing.value) {
         form.patch(`/skills/${existing.value.id}`, options);
@@ -33,7 +34,7 @@ function save() {
 <template>
     <li class="space-y-3 rounded-xl border border-stone-200 p-4 dark:border-stone-800">
         <p v-if="existing" class="text-sm text-amber-800 dark:text-amber-400">Skill “{{ existing.name }}” sudah ada. Menyimpan akan mengganti isi dan berkasnya.</p>
-        <SkillForm :form="form" :submit-label="existing ? 'Ganti skill yang ada' : 'Simpan'" can-cancel cancel-label="Lewati" @submit="save" @cancel="emit('done')" />
+        <SkillForm :form="form" :submit-label="existing ? 'Ganti skill yang ada' : 'Simpan'" can-cancel cancel-label="Lewati" @submit="save" @cancel="emit('done', '')" />
         <ul v-if="notes.length" class="space-y-1 text-sm break-words text-stone-600 dark:text-stone-400">
             <li v-for="note in notes" :key="note"><RevealedText :text="note" /></li>
         </ul>

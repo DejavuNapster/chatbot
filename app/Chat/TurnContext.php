@@ -10,6 +10,7 @@ use App\Models\ToolUse;
 use App\Models\Upload;
 use App\Pc\CommandStatus;
 use App\Pc\TurnCommands;
+use App\Permissions\TurnPermissions;
 use App\Skills\TurnSkills;
 use Laravel\Ai\Models\ConversationMessage;
 
@@ -25,6 +26,7 @@ final readonly class TurnContext
         public TurnCommands $commands,
         public TurnSkills $skills,
         public TurnTools $tools,
+        public TurnPermissions $permissions,
         public Thinking $thinking,
     ) {}
 
@@ -39,6 +41,7 @@ final readonly class TurnContext
             TurnCommands::for($turn, $files),
             TurnSkills::for($turn, $files),
             TurnTools::for($turn, $files),
+            TurnPermissions::for($turn, $files),
             new Thinking($turn->resumes?->meta['thinking'] ?? null),
         );
     }

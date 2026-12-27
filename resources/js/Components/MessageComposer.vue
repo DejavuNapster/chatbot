@@ -1,8 +1,11 @@
 <script setup>
 import { computed, ref, useTemplateRef } from 'vue';
 import { post, RequestFailed } from '../lib/http';
+import { isSkillFile } from '../lib/install';
 import { calledSkill } from '../lib/skill';
 import AppIcon from './AppIcon.vue';
+import DropMenu from './DropMenu.vue';
+import InstallArea from './InstallArea.vue';
 import SkillMenu from './SkillMenu.vue';
 
 const props = defineProps({
@@ -13,15 +16,18 @@ const props = defineProps({
     stopping: { type: Boolean, default: false },
     /** Mengembalikan pesan kesalahan kalau pesan tidak sempat terkirim. */
     submit: { type: Function, required: true },
+    /** Arah bukanya menu: "up" atau "down". */
+    opens: { type: String, default: 'up' },
 });
 
-defineEmits(['stop']);
+defineEmits(['stop', 'manage']);
 
 const text = ref('');
 const files = ref([]);
 const problem = ref('');
 const picker = useTemplateRef('picker');
 const menu = useTemplateRef('menu');
+const installer = useTemplateRef('installer');
 const field = useTemplateRef('field');
 let nextKey = 0;
 
@@ -36,7 +42,8 @@ const withheldSkill = computed(() => {
     return skill?.local_only ? skill : null;
 });
 
-const canSend = computed(
+/** Pesannya siap dikirim, walaupun mungkin berisi JSON server. */
+const isReady = computed(
     () =>
         props.model &&
         !props.busy &&
@@ -46,10 +53,20 @@ const canSend = computed(
         files.value.every(({ upload }) => upload !== null),
 );
 
+const canSend = computed(() => isReady.value && !installer.value?.isBlocking);
+
 function pick(event) {
-    const chosen = Array.from(event.target.files);
+    const { true: skills = [], false: chosen = [] } = Object.groupBy(event.target.files, ({ name }) => isSkillFile(name));
     event.target.value = '';
     problem.value = '';
+
+    if (skills.length) {
+        installer.value.open('skill', { file: skills[0] });
+    }
+
+    if (skills.length > 1) {
+        problem.value = 'Pasang skill satu per satu. Yang dibuka baru berkas pertama.';
+    }
 
     if (files.value.length + chosen.length > props.limits.maxPerMessage) {
         problem.value = `Maksimal ${props.limits.maxPerMessage} file per pesan.`;
@@ -90,7 +107,13 @@ function remove(key) {
 }
 
 async function send() {
-    if (!canSend.value) {
+    if (canSend.value) {
+        await deliver();
+    }
+}
+
+async function deliver() {
+    if (!isReady.value) {
         return;
     }
 
@@ -129,6 +152,7 @@ function onKeydown(event) {
         <p v-if="withheldSkill" class="text-sm text-amber-700 dark:text-amber-400" role="alert">Skill “{{ withheldSkill.name }}” hanya untuk model lokal. Pilih model lokal untuk memakainya.</p>
         <p v-if="problem" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ problem }}</p>
 
+        <InstallArea ref="installer" v-model="text" :skills="skills" @send="deliver" />
         <SkillMenu ref="menu" v-model="text" :skills="skills" />
 
         <!-- Menjadi patokan rincian konteks di layar kecil. -->
@@ -160,8 +184,16 @@ function onKeydown(event) {
             />
 
             <div class="flex items-center gap-1 p-2.5 pt-1">
-                <input ref="picker" type="file" class="hidden" multiple :accept="limits.extensions.map((extension) => `.${extension}`).join(',')" @change="pick" />
-                <button type="button" class="icon-button size-9! rounded-full!" :disabled="busy" aria-label="Tambah file" title="Tambah file" @click="picker.click()"><AppIcon name="plus" /></button>
+                <input ref="picker" type="file" class="hidden" multiple :accept="[...limits.extensions, 'skill', 'zip'].map((extension) => `.${extension}`).join(',')" @change="pick" />
+                <DropMenu label="Tambah file, skill, dan alat" :opens="opens" :disabled="busy" button-class="icon-button size-9! rounded-full!">
+                    <template #button><AppIcon name="plus" /></template>
+                    <button type="button" class="menu-item" role="menuitem" @click="picker.click()"><AppIcon name="file" />Tambah file</button>
+                    <button type="button" class="menu-item" role="menuitem" @click="installer.open('skill')"><AppIcon name="skill" />Pasang skill</button>
+                    <button type="button" class="menu-item" role="menuitem" @click="installer.open('tools')"><AppIcon name="tool" />Pasang alat</button>
+                    <hr class="my-1.5 border-stone-200 dark:border-stone-700" />
+                    <button type="button" class="menu-item" role="menuitem" @click="$emit('manage', 'installed')"><AppIcon name="edit" />Kelola skill dan alat</button>
+                    <button type="button" class="menu-item" role="menuitem" @click="$emit('manage', 'computer')"><AppIcon name="folder" />Izin PC</button>
+                </DropMenu>
                 <slot name="start" />
                 <span class="flex-1" />
                 <slot />

@@ -62,6 +62,43 @@ class ToolServer extends Model
         return $this->hasMany(ServerTool::class)->orderBy('id');
     }
 
+    /**
+     * Semua server untuk halaman yang mengelolanya.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function summaries(): array
+    {
+        return self::query()->with('tools')->orderBy('id')->get()->map->summary()->all();
+    }
+
+    /**
+     * Nilai yang tersimpan tidak pernah dikirim ke browser. Isian contoh dari impor bukan rahasia.
+     *
+     * @return array<string, mixed>
+     */
+    public function summary(): array
+    {
+        $rows = fn (?array $values): array => array_map(
+            fn (string $name, string $value): array => ['name' => $name, 'value' => self::hasPlaceholder($value) ? $value : null],
+            array_keys($values ?? []), array_values($values ?? []),
+        );
+
+        return [
+            ...$this->only(['id', 'name', 'command', 'args', 'folder', 'url', 'is_active', 'local_only', 'problem']),
+            'transport' => $this->transport->value,
+            'command_line' => $this->commandLine(),
+            'env' => $rows($this->env),
+            'headers' => $rows($this->headers),
+            'placeholders' => $this->placeholders(),
+            'is_connected' => $this->connected_at !== null,
+            'tools' => $this->tools->map(fn (ServerTool $tool): array => [
+                ...$tool->only(['id', 'name', 'title', 'description', 'is_active', 'runs_directly']),
+                'hints' => $tool->hints(),
+            ])->all(),
+        ];
+    }
+
     /** Perintah lengkapnya, untuk dibaca pengguna. */
     public function commandLine(): string
     {

@@ -49,6 +49,9 @@ export function runningAction(messages) {
     );
 }
 
+/** Perintah lengkapnya, untuk dibaca pengguna. Penulisannya sama dengan ToolServer::commandLine di server. */
+export const commandLine = (command, args) => [command, ...args].map((part) => (part === '' || /[\s"]/u.test(part) ? `"${part.replaceAll('"', '\\"')}"` : part)).join(' ');
+
 const fillRows = (rows) => (rows ?? []).map(({ name, value }) => ({ name, value: value ?? '' }));
 
 /** Isi formulir server. Nilai yang tersimpan tidak pernah diterima dari server, jadi kolomnya kosong. */
@@ -82,6 +85,9 @@ export function toServerInput(form) {
 
 /** Isian contoh dari JSON impor, misalnya ${GITHUB_TOKEN}, yang harus diganti pengguna. */
 export const isTemplate = (value) => /\$\{[^}]+\}/.test(value ?? '');
+
+/** Nilai yang ditulis petunjuk sebagai contoh dan harus diganti, misalnya <token> atau YOUR_API_KEY. */
+export const isSample = (value) => isTemplate(value) || /<[^<>]+>|^your[-_ ]/i.test(value ?? '');
 
 const comparable = (name) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 

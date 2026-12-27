@@ -6,6 +6,7 @@ use App\Models\Command;
 use App\Models\ConversationSummary;
 use App\Models\FilePlan;
 use App\Models\MemoryChange;
+use App\Models\PermissionRequest;
 use App\Models\ProviderModel;
 use App\Models\SkillDraft;
 use App\Models\ToolUse;
@@ -30,6 +31,7 @@ class ConversationPresenter
         $plans = FilePlan::query()->where('conversation_id', $conversation->id)->with('items')->orderBy('id')->get()->groupBy('message_id');
         $commands = Command::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
         $toolUses = ToolUse::query()->where('conversation_id', $conversation->id)->with('tool')->orderBy('id')->get()->groupBy('message_id');
+        $permissions = PermissionRequest::query()->where('conversation_id', $conversation->id)->with('folder')->orderBy('id')->get()->groupBy('message_id');
         $drafts = SkillDraft::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
         $sources = $this->sources($messages);
         $last = $messages->last();
@@ -66,6 +68,8 @@ class ConversationPresenter
                     ])->all(),
                 'tool_uses' => $toolUses->get($message->id, collect())
                     ->map(fn (ToolUse $use): array => $use->summary())->all(),
+                'permissions' => $permissions->get($message->id, collect())
+                    ->map(fn (PermissionRequest $request): array => $request->summary())->all(),
                 'skill_drafts' => $drafts->get($message->id, collect())
                     ->map(fn (SkillDraft $draft): array => $draft->summary())->all(),
                 'thinking' => $message->meta['thinking'] ?? $this->earlierThinking($message),

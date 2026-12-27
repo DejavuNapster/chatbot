@@ -3,7 +3,11 @@
 namespace Tests\Feature;
 
 use App\Ai\ChatAgent;
+use App\Models\Folder;
 use App\Models\ProviderModel;
+use App\Models\Setting;
+use App\Models\Skill;
+use App\Models\ToolServer;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\RunsTurns;
 use Tests\TestCase;
@@ -35,5 +39,26 @@ class ConversationPageTest extends TestCase
         $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
             ->where('selectedModelId', $bawaan->id)
             ->where('messages.1.model', 'lama'));
+    }
+
+    public function test_isi_jendela_pengelola_hanya_dikirim_kalau_diminta(): void
+    {
+        Skill::factory()->create(['name' => 'Ringkas']);
+        ToolServer::factory()->create(['name' => 'github', 'env' => ['TOKEN' => 'rahasia-123']]);
+        Folder::factory()->create(['name' => 'Unduhan']);
+
+        $this->get('/')
+            ->assertDontSee('rahasia-123')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->missing('installed')
+                ->missing('computer')
+                ->reloadOnly('installed', fn (AssertableInertia $page) => $page
+                    ->where('installed.skills.0.name', 'Ringkas')
+                    ->where('installed.servers.0.name', 'github')
+                    ->where('installed.servers.0.env', [['name' => 'TOKEN', 'value' => null]]))
+                ->reloadOnly('computer', fn (AssertableInertia $page) => $page
+                    ->where('computer.folders.0.name', 'Unduhan')
+                    ->where('computer.pcAccess', Setting::pcAccess()->value)
+                    ->where('computer.commandAccess', Setting::commandAccess()->value)));
     }
 }

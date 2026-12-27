@@ -9,7 +9,9 @@ use App\Chat\TurnRegistry;
 use App\Files\PlanRunner;
 use App\Models\Folder;
 use App\Models\ProviderModel;
+use App\Models\Setting;
 use App\Models\Skill;
+use App\Models\ToolServer;
 use App\Pc\CommandRunner;
 use App\Uploads\UploadStore;
 use Illuminate\Http\RedirectResponse;
@@ -94,6 +96,9 @@ class ChatController extends Controller
             'canChangeFiles' => fn () => Folder::query()->where('can_write', true)->exists(),
             'selectedModelId' => fn () => $this->presenter->selectedModelId($conversation),
             'skills' => fn () => Skill::query()->orderByRaw('lower(name)')->get(['id', 'name', 'when_to_use', 'local_only']),
+            // Hanya diminta selama jendela pengelolanya terbuka di atas obrolan.
+            'installed' => Inertia::optional(fn (): array => ['skills' => Skill::summaries(), 'servers' => ToolServer::summaries()]),
+            'computer' => Inertia::optional(fn (): array => ['folders' => Folder::summaries(), 'pcAccess' => Setting::pcAccess(), 'commandAccess' => Setting::commandAccess()]),
             'uploadLimits' => fn () => [
                 'extensions' => UploadStore::EXTENSIONS,
                 'maxKilobytes' => config('chat.uploads.max_kilobytes'),

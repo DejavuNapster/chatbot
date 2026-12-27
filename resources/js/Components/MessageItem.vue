@@ -9,6 +9,7 @@ import CopyButton from './CopyButton.vue';
 import FilePlan from './FilePlan.vue';
 import MemoryChanges from './MemoryChanges.vue';
 import MessageEditor from './MessageEditor.vue';
+import PermissionCard from './PermissionCard.vue';
 import SkillDraft from './SkillDraft.vue';
 import ThoughtBlock from './ThoughtBlock.vue';
 import ToolUseCard from './ToolUseCard.vue';
@@ -92,6 +93,7 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
         </p>
         <MemoryChanges v-if="message.memory_changes?.length" :changes="message.memory_changes" />
         <SkillDraft v-for="draft in message.skill_drafts" :key="draft.id" :draft="draft" />
+        <PermissionCard v-for="request in message.permissions" :key="request.id" :request="request" :busy="busy" @decided="$emit('decided')" />
         <FilePlan v-for="plan in message.plans" :key="plan.id" :plan="plan" :busy="busy" @decided="$emit('decided')" @undone="$emit('plan-undone')" />
         <CommandCard v-for="command in message.commands" :key="command.id" :command="command" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
         <ToolUseCard v-for="use in message.tool_uses" :key="use.id" :use="use" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />

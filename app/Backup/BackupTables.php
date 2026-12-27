@@ -24,7 +24,7 @@ class BackupTables
         'providers', 'provider_models',
         'agent_conversations', 'agent_conversation_messages', 'conversation_summaries', 'uploads',
         'commands', 'file_plans', 'file_plan_items',
-        'tool_servers', 'server_tools', 'tool_uses',
+        'tool_servers', 'server_tools', 'tool_uses', 'permission_requests',
         'skills', 'skill_files', 'skill_drafts',
         'memories', 'memory_changes',
     ];

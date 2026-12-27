@@ -83,6 +83,15 @@ class ToolServerTest extends TestCase
         $this->assertNull($dead->connected_at);
     }
 
+    public function test_akhir_baris_windows_tidak_ikut_ke_penjelasan(): void
+    {
+        $server = $this->toolServer(attributes: ['args' => ['-n', '-r', 'fwrite(STDERR, "satu\r\ndua"); exit(1);']]);
+
+        app(ToolCatalog::class)->refresh($server);
+
+        $this->assertStringEndsWith("satu\ndua", $server->refresh()->problem);
+    }
+
     public function test_server_yang_diam_dihentikan_setelah_batas_waktu(): void
     {
         config(['chat.tools.seconds' => 1]);

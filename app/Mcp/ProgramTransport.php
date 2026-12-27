@@ -93,7 +93,7 @@ class ProgramTransport extends StdioTransport
         } while ($isRunning);
 
         $exitCode = $process->getExitCode();
-        $message = trim(mb_scrub($process->getErrorOutput()));
+        $message = trim(str_replace("\r\n", "\n", mb_scrub($process->getErrorOutput())));
         $this->disconnect();
 
         throw new ProgramEnded($message, $exitCode);

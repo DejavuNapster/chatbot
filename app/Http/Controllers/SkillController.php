@@ -18,12 +18,7 @@ class SkillController extends Controller
     public function index(): Response
     {
         return Inertia::render('Skills', [
-            'skills' => Skill::query()->with(['conversation:id,title', 'files:id,skill_id,path'])->orderByRaw('lower(name)')->get()
-                ->map(fn (Skill $skill): array => [
-                    ...$skill->only(['id', 'name', 'when_to_use', 'steps', 'local_only']),
-                    'files' => $skill->files->map->only(['id', 'path'])->all(),
-                    'conversation' => $skill->conversation?->only(['id', 'title']),
-                ]),
+            'skills' => Skill::summaries(),
             'limit' => config('chat.skills.max_count'),
         ]);
     }

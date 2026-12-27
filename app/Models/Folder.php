@@ -32,6 +32,19 @@ class Folder extends Model
     }
 
     /**
+     * Semua folder untuk halaman yang mengelolanya.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function summaries(): array
+    {
+        return self::query()->orderBy('name')->get()->map(fn (self $folder): array => [
+            ...$folder->only(['id', 'name', 'path', 'can_write', 'local_only']),
+            'exists' => is_dir($folder->path),
+        ])->all();
+    }
+
+    /**
      * Folder yang boleh diketahui model. Model online tidak pernah melihat folder "Hanya model lokal".
      *
      * @param  Builder<Folder>  $query

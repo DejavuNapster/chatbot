@@ -21,6 +21,7 @@ class ToolActivity
             'ajukan_perubahan' => 'Menyusun rencana perubahan…',
             'tulis_file', 'ubah_file' => $name === '' ? 'Menyiapkan perubahan file…' : "Menyiapkan perubahan {$name}…",
             'jalankan_perintah' => 'Menyiapkan perintah PowerShell…',
+            'minta_izin' => 'Menyiapkan permintaan izin…',
             'kondisi_pc' => 'Memeriksa kondisi PC…',
             'cari_percakapan' => 'Mencari percakapan lama…',
             'pakai_skill' => is_string($arguments['nama'] ?? null) ? "Membuka skill {$arguments['nama']}…" : 'Membuka skill…',

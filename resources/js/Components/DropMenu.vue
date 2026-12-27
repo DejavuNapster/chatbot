@@ -5,6 +5,7 @@ defineProps({
     label: { type: String, required: true },
     /** Arah bukanya: "up" untuk tombol di bagian bawah layar. */
     opens: { type: String, default: 'down' },
+    disabled: { type: Boolean, default: false },
     buttonClass: { type: [String, Array], default: '' },
 });
 
@@ -42,7 +43,7 @@ function closeWhenLeaving({ relatedTarget }) {
 
 <template>
     <div ref="root" class="relative" @focusout="closeWhenLeaving">
-        <button ref="toggle" type="button" :class="buttonClass" aria-haspopup="menu" :aria-expanded="isOpen" :aria-controls="id" :aria-label="label" @click="isOpen ? close() : open()">
+        <button ref="toggle" type="button" :class="buttonClass" aria-haspopup="menu" :aria-expanded="isOpen" :aria-controls="id" :aria-label="label" :disabled="disabled" @click="isOpen ? close() : open()">
             <slot name="button" />
         </button>
         <div

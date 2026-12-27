@@ -64,6 +64,21 @@ class Skill extends Model
     }
 
     /**
+     * Semua skill untuk halaman yang mengelolanya.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function summaries(): array
+    {
+        return self::query()->with(['conversation:id,title', 'files:id,skill_id,path'])->orderByRaw('lower(name)')->get()
+            ->map(fn (self $skill): array => [
+                ...$skill->only(['id', 'name', 'when_to_use', 'steps', 'local_only']),
+                'files' => $skill->files->map->only(['id', 'path'])->all(),
+                'conversation' => $skill->conversation?->only(['id', 'title']),
+            ])->all();
+    }
+
+    /**
      * @return array{name: string, when_to_use: string, steps: string, local_only: bool}
      */
     public function content(): array

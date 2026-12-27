@@ -7,6 +7,7 @@ use App\Files\PlanStatus;
 use App\Models\Provider;
 use App\Models\User;
 use App\Pc\CommandStatus;
+use App\Permissions\PermissionStatus;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Encryption\Encrypter;
@@ -151,6 +152,9 @@ class BackupOpener
         $database->table('file_plans')->where('status', PlanStatus::Running)->update(['status' => PlanStatus::Applied]);
         $database->table('file_plans')->where('status', PlanStatus::Pending)->update(['status' => PlanStatus::Cancelled]);
         $database->table('file_plan_items')->update(['undo' => null]);
+        $database->table('permission_requests')->where('status', PermissionStatus::Pending)->update(['status' => PermissionStatus::Cancelled]);
+        // Folder milik PC asalnya. Nomor yang sama di PC ini bisa menunjuk folder lain.
+        $database->table('permission_requests')->update(['folder_id' => null]);
     }
 
     /**

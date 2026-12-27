@@ -4,7 +4,7 @@ import { readEvents } from '../lib/events';
 import { post, RequestFailed } from '../lib/http';
 
 /** Bagian halaman yang berubah setelah satu giliran selesai. */
-export const TURN_PROPS = ['conversations', 'conversation', 'messages', 'activeTurn'];
+export const TURN_PROPS = ['conversations', 'conversation', 'messages', 'activeTurn', 'canChangeFiles'];
 
 const idle = () => ({ phase: 'idle', id: null, conversationId: null, question: '', attachments: [], model: '', activity: '', thought: '', thoughtSeconds: null, answer: '', replaces: 0, resumes: false });
 

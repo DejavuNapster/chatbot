@@ -6,10 +6,11 @@ use App\Http\Requests\ToolServerRequest;
 use App\Mcp\ServerImport;
 use App\Mcp\ServerRules;
 use App\Mcp\ToolCatalog;
-use App\Models\ServerTool;
 use App\Models\ToolServer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -20,7 +21,7 @@ class ToolServerController extends Controller
     public function index(): Response
     {
         return Inertia::render('Tools', [
-            'servers' => ToolServer::query()->with('tools')->orderBy('id')->get()->map($this->summary(...)),
+            'servers' => ToolServer::summaries(),
             'limit' => config('chat.tools.max_active'),
         ]);
     }
@@ -35,16 +36,7 @@ class ToolServerController extends Controller
     /** Semua server yang sah disimpan tanpa dijalankan. Yang tidak sah disebutkan alasannya. */
     public function import(Request $request): RedirectResponse
     {
-        $json = $request->validate(
-            ['json' => ['required', 'string', 'max:200000']],
-            ['json.required' => 'Tempel isi JSON-nya dulu.', 'json.max' => 'JSON ini terlalu panjang.'],
-        )['json'];
-        $servers = ServerImport::parse($json) ?? throw ValidationException::withMessages(['json' => 'JSON ini tidak bisa dibaca. Periksa koma dan tanda kurungnya.']);
-
-        if ($servers === []) {
-            throw ValidationException::withMessages(['json' => 'Tidak ada server di JSON ini.']);
-        }
-
+        $servers = $this->serversIn($request);
         $saved = 0;
         $problems = [];
 
@@ -65,6 +57,34 @@ class ToolServerController extends Controller
             ...$saved > 0 ? ['notice' => "{$saved} server ditambahkan. Periksa perintahnya, lalu jalankan satu per satu."] : [],
             ...$problems === [] ? [] : ['problem' => implode(' ', $problems)],
         ]);
+    }
+
+    /** Isi JSON untuk kartu pasang di obrolan. Tidak ada yang disimpan. */
+    public function preview(Request $request): JsonResponse
+    {
+        $servers = $this->serversIn($request);
+
+        return response()->json(['servers' => array_map(
+            fn (int|string $name, array|string $details): array => is_string($details)
+                ? ['name' => (string) $name, 'problem' => $details]
+                : [...Arr::except($details, 'is_active'), 'problem' => null],
+            array_keys($servers), $servers,
+        )]);
+    }
+
+    /** Simpan dan langsung jalankan server yang disetujui di obrolan. Kalau gagal, tidak ada yang tersisa. */
+    public function install(ToolServerRequest $request, ToolCatalog $catalog): JsonResponse
+    {
+        $this->finishEvenIfClosed();
+        $server = ToolServer::query()->create([...$request->details(), 'is_active' => true]);
+
+        if (! $catalog->refresh($server)) {
+            $server->delete();
+
+            throw ValidationException::withMessages(['server' => $server->problem ?? 'Server ini berubah selagi dijalankan. Coba lagi.']);
+        }
+
+        return response()->json(['name' => $server->name, 'tools' => $server->tools()->count()], 201);
     }
 
     public function update(ToolServerRequest $request, ToolServer $server): RedirectResponse
@@ -99,28 +119,16 @@ class ToolServerController extends Controller
     }
 
     /**
-     * @return array<string, mixed>
+     * @return non-empty-array<string, array<string, mixed>|string>
      */
-    private function summary(ToolServer $server): array
+    private function serversIn(Request $request): array
     {
-        // Nilai yang tersimpan tidak pernah dikirim ke browser. Isian contoh dari impor bukan rahasia.
-        $rows = fn (?array $values): array => array_map(
-            fn (string $name, string $value): array => ['name' => $name, 'value' => ToolServer::hasPlaceholder($value) ? $value : null],
-            array_keys($values ?? []), array_values($values ?? []),
-        );
+        $json = $request->validate(
+            ['json' => ['required', 'string', 'max:200000']],
+            ['json.required' => 'Tempel isi JSON-nya dulu.', 'json.max' => 'JSON ini terlalu panjang.'],
+        )['json'];
+        $servers = ServerImport::parse($json) ?? throw ValidationException::withMessages(['json' => 'JSON ini tidak bisa dibaca. Periksa koma dan tanda kurungnya.']);
 
-        return [
-            ...$server->only(['id', 'name', 'command', 'args', 'folder', 'url', 'is_active', 'local_only', 'problem']),
-            'transport' => $server->transport->value,
-            'command_line' => $server->commandLine(),
-            'env' => $rows($server->env),
-            'headers' => $rows($server->headers),
-            'placeholders' => $server->placeholders(),
-            'is_connected' => $server->connected_at !== null,
-            'tools' => $server->tools->map(fn (ServerTool $tool): array => [
-                ...$tool->only(['id', 'name', 'title', 'description', 'is_active', 'runs_directly']),
-                'hints' => $tool->hints(),
-            ])->all(),
-        ];
+        return $servers ?: throw ValidationException::withMessages(['json' => 'Tidak ada server di JSON ini.']);
     }
 }

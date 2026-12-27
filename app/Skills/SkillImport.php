@@ -59,7 +59,7 @@ class SkillImport
 
         try {
             $entries = self::entries($zip);
-            $folders = array_map(self::folder(...), array_filter($entries, fn (string $entry): bool => mb_strtolower(basename($entry)) === self::MAIN_FILE));
+            $folders = array_map(self::folder(...), array_filter($entries, self::isMain(...)));
             $limit = (int) config('chat.skills.max_import');
 
             if ($folders === []) {
@@ -93,8 +93,7 @@ class SkillImport
             $path = str_replace('\\', '/', (string) ($details['name'] ?? ''));
             $bytes += (int) ($details['size'] ?? 0);
 
-            // Folder, berkas tersembunyi, dan jalur ke luar zip.
-            if ($path === '' || str_ends_with($path, '/') || preg_match('~(^|/)(\.|__MACOSX/)|^/|:~', $path) === 1 || preg_match('//u', $path) !== 1) {
+            if (! self::isReadable($path)) {
                 continue;
             }
 
@@ -118,35 +117,64 @@ class SkillImport
      */
     private static function fromFolder(ZipArchive $zip, array $entries, int $main, string $folder, array $folders): array
     {
+        $contents = [];
+
+        foreach (self::belongingTo($folder, $entries, $folders) as $index => $entry) {
+            if ($index !== $main) {
+                $contents[$entry] = self::read($zip, $index);
+            }
+        }
+
+        return self::assemble(self::read($zip, $main), $folder, $contents);
+    }
+
+    /**
+     * Berkas milik skill di folder ini. Skill bisa berada di dalam folder skill lain, dan berkasnya milik yang paling dekat.
+     *
+     * @param  array<int, string>  $entries
+     * @param  array<int, string>  $folders  folder semua skill
+     * @return array<int, string>
+     */
+    public static function belongingTo(string $folder, array $entries, array $folders): array
+    {
+        return array_filter($entries, fn (string $entry): bool => $folder === collect($folders)
+            ->filter(fn (string $other): bool => str_starts_with($entry, $other))->sortByDesc(fn (string $other): int => strlen($other))->first());
+    }
+
+    /**
+     * Susun skill dari isi mentah berkasnya.
+     *
+     * @param  string  $main  isi SKILL.md
+     * @param  array<string, ?string>  $contents  isi berkas pendukung menurut jalur lengkapnya. Kosong kalau tidak diambil karena terlalu panjang
+     * @return ImportedSkill
+     *
+     * @throws UnreadableSkill
+     */
+    public static function assemble(string $main, string $folder, array $contents): array
+    {
         $limits = config('chat.skills');
         $files = [];
         $skipped = [];
 
-        foreach ($entries as $index => $entry) {
-            // Skill bisa berada di dalam folder skill lain. Berkasnya milik folder yang paling dekat.
-            $owner = collect($folders)->filter(fn (string $other): bool => str_starts_with($entry, $other))->sortByDesc(fn (string $other): int => strlen($other))->first();
+        foreach ($contents as $entry => $raw) {
+            $path = substr((string) $entry, strlen($folder));
+            $content = $raw === null ? null : self::text($raw);
+            $problem = match (true) {
+                $raw === null => 'terlalu panjang',
+                $content === null => 'bukan teks',
+                mb_strlen($content) > $limits['max_file_length'] => 'terlalu panjang',
+                count($files) >= $limits['max_files'] => "lebih dari {$limits['max_files']} berkas",
+                default => null,
+            };
 
-            if ($index === $main || $owner !== $folder) {
-                continue;
+            if ($problem === null) {
+                $files[] = ['path' => $path, 'content' => $content];
+            } else {
+                $skipped[] = "{$path} ({$problem})";
             }
-
-            $path = substr($entry, strlen($folder));
-            $content = self::text(self::read($zip, $index));
-
-            if ($content === null || mb_strlen($content) > $limits['max_file_length'] || count($files) >= $limits['max_files']) {
-                $skipped[] = $path.' ('.match (true) {
-                    $content === null => 'bukan teks',
-                    mb_strlen($content) > $limits['max_file_length'] => 'terlalu panjang',
-                    default => "lebih dari {$limits['max_files']} berkas",
-                }.')';
-
-                continue;
-            }
-
-            $files[] = ['path' => $path, 'content' => $content];
         }
 
-        $text = self::text(self::read($zip, $main)) ?? throw new UnreadableSkill("{$entries[$main]} bukan teks.");
+        $text = self::text($main) ?? throw new UnreadableSkill("{$folder}SKILL.md bukan teks.");
         $skill = self::skill($text, basename($folder));
 
         return [
@@ -156,13 +184,25 @@ class SkillImport
         ];
     }
 
+    /** Salah untuk folder, berkas tersembunyi, dan jalur ke luar foldernya. */
+    public static function isReadable(string $path): bool
+    {
+        return $path !== '' && ! str_ends_with($path, '/') && preg_match('~(^|/)(\.|__MACOSX/)|^/|:~', $path) !== 1 && preg_match('//u', $path) === 1;
+    }
+
+    public static function isMain(string $path): bool
+    {
+        return mb_strtolower(basename($path)) === self::MAIN_FILE;
+    }
+
     /** Ukuran di daftar isi zip bisa dipalsukan, jadi yang dibaca tetap dibatasi. */
     private static function read(ZipArchive $zip, int $index): string
     {
         return (string) $zip->getFromIndex($index, (int) config('chat.skills.max_unpacked_bytes'));
     }
 
-    private static function folder(string $entry): string
+    /** Diakhiri garis miring, atau kosong. */
+    public static function folder(string $entry): string
     {
         return substr($entry, 0, strlen($entry) - strlen(basename($entry)));
     }

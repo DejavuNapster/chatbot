@@ -1,8 +1,12 @@
 /** Kesalahan yang pesannya boleh ditampilkan langsung kepada pengguna. */
 export class RequestFailed extends Error {
-    constructor(message, helpUrl = null) {
+    /**
+     * @param {Record<string, string>} errors  pesan pertama untuk setiap isian yang salah
+     */
+    constructor(message, helpUrl = null, errors = {}) {
         super(message);
         this.helpUrl = helpUrl;
+        this.errors = errors;
     }
 }
 
@@ -62,7 +66,7 @@ async function send(url, options) {
     const problem = await response.json().catch(() => null);
 
     if (response.status === 422 && problem?.message) {
-        throw new RequestFailed(problem.message, problem.help_url ?? null);
+        throw new RequestFailed(problem.message, problem.help_url ?? null, Object.fromEntries(Object.entries(problem.errors ?? {}).map(([field, [first]]) => [field, first])));
     }
 
     throw new RequestFailed('Terjadi kesalahan di aplikasi. Rinciannya ada di log.');
