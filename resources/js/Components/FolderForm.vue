@@ -5,6 +5,8 @@ import FolderPicker from './FolderPicker.vue';
 
 const props = defineProps({
     folder: { type: Object, default: null },
+    /** Tujuan folder baru. Folder yang diminta model didaftarkan lewat permintaannya. */
+    url: { type: String, default: '/settings/folders' },
 });
 
 const emit = defineEmits(['saved', 'cancel']);
@@ -38,7 +40,7 @@ function save() {
     if (props.folder) {
         form.patch(`/settings/folders/${props.folder.id}`, options);
     } else {
-        form.post('/settings/folders', options);
+        form.post(props.url, options);
     }
 }
 </script>

@@ -5,6 +5,8 @@ const props = defineProps({
     /** Formulir Inertia dengan isi dari toServerForm. */
     form: { type: Object, required: true },
     server: { type: Object, default: null },
+    submitLabel: { type: String, default: 'Simpan' },
+    note: { type: String, default: 'Menyimpan tidak menjalankan apa pun.' },
 });
 
 defineEmits(['submit', 'cancel']);
@@ -56,9 +58,9 @@ const stored = { env: storedNames(props.server?.env), headers: storedNames(props
 
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
             <label class="flex flex-1 basis-48 items-center gap-2 text-sm"><input v-model="form.local_only" type="checkbox" />Hanya model lokal</label>
-            <button class="button button-primary" :disabled="form.processing">Simpan</button>
+            <button class="button button-primary" :disabled="form.processing">{{ submitLabel }}</button>
             <button type="button" class="button" @click="$emit('cancel')">Batal</button>
         </div>
-        <p class="text-sm text-stone-500 dark:text-stone-400">Menyimpan tidak menjalankan apa pun.</p>
+        <p class="text-sm text-stone-500 dark:text-stone-400">{{ note }}</p>
     </form>
 </template>

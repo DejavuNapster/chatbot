@@ -12,6 +12,7 @@ import AppMark from '../Components/AppMark.vue';
 import ContextMeter from '../Components/ContextMeter.vue';
 import ConversationSidebar from '../Components/ConversationSidebar.vue';
 import DropMenu from '../Components/DropMenu.vue';
+import ManageDialog from '../Components/ManageDialog.vue';
 import MessageComposer from '../Components/MessageComposer.vue';
 import MessageItem from '../Components/MessageItem.vue';
 import ModelPicker from '../Components/ModelPicker.vue';
@@ -37,6 +38,9 @@ const props = defineProps({
     canChangeFiles: { type: Boolean, required: true },
     skills: { type: Array, required: true },
     uploadLimits: { type: Object, required: true },
+    /** Skill dan alat yang terpasang, dan izin PC. Hanya ada selama jendelanya terbuka. */
+    installed: { type: Object, default: null },
+    computer: { type: Object, default: null },
 });
 
 const page = usePage();
@@ -236,6 +240,9 @@ async function stopActive() {
     }
 }
 
+/** Jendela pengelola yang terbuka di atas obrolan: '', 'installed', atau 'computer'. */
+const managing = ref('');
+
 const title = ref('');
 const isRenaming = ref(false);
 
@@ -368,7 +375,9 @@ watch(
                         :busy="isBusy"
                         :stopping="turn.phase === 'stopping' || running?.status === 'stopping'"
                         :submit="send"
+                        :opens="isEmpty ? 'down' : 'up'"
                         @stop="stopActive"
+                        @manage="managing = $event"
                     >
                         <template #start>
                             <PermissionMode v-if="canChangeFiles" :model-value="isAutomatic" :opens="isEmpty ? 'down' : 'up'" @update:model-value="changeMode" />
@@ -377,6 +386,8 @@ watch(
                         <ModelPicker v-if="models.length" :families="families" :selected="family" :effort="effort" :opens="isEmpty ? 'down' : 'up'" @choose="chooseFamily" @choose-effort="chooseEffort" />
                     </MessageComposer>
                 </div>
+
+                <ManageDialog v-if="managing" :section="managing" :data="managing === 'computer' ? computer : installed" @close="managing = ''" />
             </main>
         </template>
     </AppFrame>
