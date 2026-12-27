@@ -22,6 +22,9 @@ abstract class TestCase extends BaseTestCase
         // Tes tidak boleh menghubungi penyedia AI sungguhan.
         Http::preventStrayRequests();
 
+        // Tes tidak bergantung pada browser yang terpasang di PC ini. Yang memerlukannya memakai FakesBrowser.
+        config(['chat.browser.command' => '']);
+
         // Kebanyakan tes tidak memerlukan keterangan khusus LM Studio. Yang memerlukannya memanggil useLmStudio().
         $this->app->instance(LmStudio::class, new class extends LmStudio
         {

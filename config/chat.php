@@ -111,6 +111,17 @@ return [
         'output_in_history' => 2_000,
     ],
 
+    // Browser yang dipakai model. Kalau command kosong, Chrome dicari dulu, lalu Edge. Panjang dihitung dalam huruf.
+    'browser' => [
+        'command' => null,
+        'folder' => $data ? $data.DIRECTORY_SEPARATOR.'browser' : null,
+        'arguments' => [],
+        // Model lokal biasanya hanya memuat sekitar 32.000 token, dan setiap langkah menambah satu bagian halaman.
+        'characters_per_part' => 6_000,
+        'max_steps' => 25,
+        'max_text' => 5_000,
+    ],
+
     // Claude Code, untuk memakai langganan Claude. Kalau kosong, programnya dicari dan foldernya ditentukan sendiri.
     'claude' => [
         'command' => null,
