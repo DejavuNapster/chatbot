@@ -111,8 +111,9 @@ if (-not $compiler) {
     throw 'Inno Setup 7 belum terpasang. Jalankan: winget install JRSoftware.InnoSetup.7 --scope user'
 }
 
-if ((Get-Content "$root\config\app.php" -Raw) -notmatch "'version' => '(\d+\.\d+\.\d+)'") {
-    throw 'Nomor versi di config\app.php tidak ditemukan.'
+# Dari commit yang sama dengan isinya, supaya nama pemasang dan versi di dalamnya tidak bisa berbeda.
+if ((git -C $root show HEAD:config/app.php | Out-String) -notmatch "'version' => '(\d+\.\d+\.\d+)'") {
+    throw 'Nomor versi di config\app.php pada commit terakhir tidak ditemukan.'
 }
 
 $version = $Matches[1]
