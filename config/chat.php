@@ -1,6 +1,12 @@
 <?php
 
+$data = env('CHATBOT_DATA');
+
 return [
+
+    // Folder data aplikasi hasil pemasangan, dari Chatbot.exe. Kosong kalau dijalankan dari proyeknya.
+    // Alamatnya bisa memakai nama pendek 8.3, sedangkan pengguna dan model menulis nama panjangnya.
+    'data_folder' => $data ? (realpath($data) ?: $data) : null,
 
     // Nama host yang boleh membuka aplikasi. Selain ini ditolak.
     'hosts' => ['chatbot.test', 'localhost', '127.0.0.1'],
@@ -95,14 +101,14 @@ return [
     // Claude Code, untuk memakai langganan Claude. Kalau kosong, programnya dicari dan foldernya ditentukan sendiri.
     'claude' => [
         'command' => null,
-        'folder' => null,
+        'folder' => $data ? $data.DIRECTORY_SEPARATOR.'claude' : null,
         'login_seconds' => 300,
     ],
 
     // Antigravity CLI, untuk memakai langganan Gemini. Kalau kosong, programnya dicari dan foldernya ditentukan sendiri.
     'antigravity' => [
         'command' => null,
-        'folder' => null,
+        'folder' => $data ? $data.DIRECTORY_SEPARATOR.'antigravity' : null,
         'data_folder' => null,
         'login_seconds' => 300,
     ],
