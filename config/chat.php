@@ -27,10 +27,10 @@ return [
         'unsent_lifetime_hours' => 24,
     ],
 
-    // Versi baru untuk aplikasi hasil pemasangan, dari repo publik yang hanya berisi file rilis.
+    // Versi baru untuk aplikasi hasil pemasangan, dari rilis di repo publiknya.
     'updates' => [
-        'latest' => 'https://api.github.com/repos/DejavuNapster/chatbot-rilis/releases/latest',
-        'downloads' => 'https://github.com/DejavuNapster/chatbot-rilis/releases/download/',
+        'latest' => 'https://api.github.com/repos/DejavuNapster/chatbot/releases/latest',
+        'downloads' => 'https://github.com/DejavuNapster/chatbot/releases/download/',
         'max_bytes' => 500 * 1024 * 1024,
     ],
 
