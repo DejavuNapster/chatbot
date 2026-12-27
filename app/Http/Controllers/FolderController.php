@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Browser\BrowserSettings;
 use App\Files\FolderPicker;
 use App\Http\Requests\FolderRequest;
 use App\Models\Folder;
@@ -21,6 +22,7 @@ class FolderController extends Controller
             'folders' => Folder::summaries(),
             'pcAccess' => Setting::pcAccess(),
             'commandAccess' => Setting::commandAccess(),
+            'browser' => BrowserSettings::summary(),
         ]);
     }
 

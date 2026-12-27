@@ -149,6 +149,7 @@ class SendMessage
             $answered?->answer->usage()->saveTo($turn->model);
             $answered?->answer->stop();
             $context->tools->close();
+            $context->browser->close();
             $this->turns->finish($turn->conversationId, $turnId);
         }
     }

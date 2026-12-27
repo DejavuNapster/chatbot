@@ -17,6 +17,8 @@ class Setting extends Model
 
     private const COMMAND_ACCESS = 'command_access';
 
+    private const BROWSER_ACCESS = 'browser_access';
+
     private const CHECKED_ANTIGRAVITY = 'checked_antigravity';
 
     private const ACCOUNT_CREATED = 'account_created';
@@ -48,6 +50,17 @@ class Setting extends Model
     public static function setCommandAccess(PcAccess $access): void
     {
         self::query()->updateOrCreate(['key' => self::COMMAND_ACCESS], ['value' => $access->value]);
+    }
+
+    /** Model mana yang boleh memakai browser. Menyala sejak awal, karena setiap situs tetap ditanyakan. */
+    public static function browserAccess(): PcAccess
+    {
+        return self::access(self::BROWSER_ACCESS) ?? PcAccess::All;
+    }
+
+    public static function setBrowserAccess(PcAccess $access): void
+    {
+        self::query()->updateOrCreate(['key' => self::BROWSER_ACCESS], ['value' => $access->value]);
     }
 
     /** Versi Antigravity yang terakhir terbukti hanya memakai alat dan petunjuk aplikasi ini. */

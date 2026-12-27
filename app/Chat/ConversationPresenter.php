@@ -2,6 +2,7 @@
 
 namespace App\Chat;
 
+use App\Models\BrowserAction;
 use App\Models\Command;
 use App\Models\ConversationSummary;
 use App\Models\FilePlan;
@@ -31,6 +32,7 @@ class ConversationPresenter
         $plans = FilePlan::query()->where('conversation_id', $conversation->id)->with('items')->orderBy('id')->get()->groupBy('message_id');
         $commands = Command::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
         $toolUses = ToolUse::query()->where('conversation_id', $conversation->id)->with('tool')->orderBy('id')->get()->groupBy('message_id');
+        $browserActions = BrowserAction::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
         $permissions = PermissionRequest::query()->where('conversation_id', $conversation->id)->with('folder')->orderBy('id')->get()->groupBy('message_id');
         $drafts = SkillDraft::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
         $sources = $this->sources($messages);
@@ -68,6 +70,8 @@ class ConversationPresenter
                     ])->all(),
                 'tool_uses' => $toolUses->get($message->id, collect())
                     ->map(fn (ToolUse $use): array => $use->summary())->all(),
+                'browser_actions' => $browserActions->get($message->id, collect())
+                    ->map(fn (BrowserAction $action): array => $action->summary())->all(),
                 'permissions' => $permissions->get($message->id, collect())
                     ->map(fn (PermissionRequest $request): array => $request->summary())->all(),
                 'skill_drafts' => $drafts->get($message->id, collect())
