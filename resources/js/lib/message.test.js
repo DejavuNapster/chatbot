@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deleteWarning, editWarning } from './message';
 
-const applied = { status: 'applied', items: [{ status: 'done' }] };
+const applied = { status: 'applied', items: [{ status: 'done', can_undo: true }] };
 const undone = { status: 'undone', items: [{ status: 'undone' }] };
 
 const messages = (...answers) =>

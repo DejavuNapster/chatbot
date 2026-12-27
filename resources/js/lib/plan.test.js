@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { formatSize, groupItems, outcomeOf } from './plan';
 
 let nextId = 1;
-const item = (values) => ({ id: nextId++, action: 'move', source: null, target: null, size: 10, file_count: null, diff: null, is_new: false, status: 'pending', note: null, ...values });
+const item = (values) => ({ id: nextId++, action: 'move', source: null, target: null, size: 10, file_count: null, diff: null, is_new: false, status: 'pending', note: null, can_undo: true, ...values });
 
 test.each([
     [0, '0 B'],
@@ -51,6 +51,7 @@ test('meringkas hasil rencana yang sudah dijalankan', () => {
     expect(summary).toBe('2 selesai, 1 dilewati, 1 gagal, 1 tidak bisa dijalankan');
     expect(problems.map(({ text }) => text)).toEqual(['c: tidak dipilih', 'd: sedang dipakai program lain', 'e: sudah ada']);
     expect(canUndo).toBe(true);
+    expect(outcomeOf({ status: 'applied', items: items.map((done) => ({ ...done, can_undo: false })) }).canUndo).toBe(false);
     expect(outcomeOf({ status: 'applied', items: items.slice(2) }).canUndo).toBe(false);
 });
 
