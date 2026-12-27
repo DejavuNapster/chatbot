@@ -10,6 +10,7 @@ Aplikasi ini dibuat untuk satu pengguna dan hanya bisa dibuka dari PC tempatnya 
 - **Ingatan jangka panjang.** Fakta tentang Anda tersimpan dan ikut dipakai semua model. Setiap ingatan bisa dikhususkan untuk model lokal.
 - **File dan gambar.** JPG, PNG, WebP, PDF, DOCX, XLSX, TXT, MD, dan CSV, paling besar 25 MB per file dan 10 file per pesan.
 - **Bekerja dengan PC.** Membaca kondisi PC, membaca dan merapikan file di folder yang Anda daftarkan, serta menjalankan perintah PowerShell.
+- **Memakai browser.** Membuka situs, membaca, mengeklik, dan mengisi formulir di jendela browser terpisah. Setiap situs baru dan tindakan penting menunggu persetujuan Anda.
 - **Alat (MCP).** Sambungkan server MCP dengan mengisi formulir atau mengimpor JSON.
 - **Skill.** Tulis sendiri, simpan dari obrolan, atau impor dari `SKILL.md` dan ZIP.
 - **Cadangan.** Simpan semua data ke satu file yang dikunci dengan kata sandi, lalu pulihkan di PC yang sama atau PC lain.
@@ -25,6 +26,7 @@ Aplikasi ini dibuat untuk satu pengguna dan hanya bisa dibuka dari PC tempatnya 
 | Windows 10 versi 1903 atau lebih baru, atau Windows 11 | 64-bit |
 | Ruang disk | Sekitar 125 MB, belum termasuk percakapan dan lampiran |
 | Microsoft Edge | Untuk jendela aplikasinya. Tanpa Edge, aplikasi terbuka di browser biasa |
+| Google Chrome | Disarankan untuk fitur **Memakai browser**. Tanpa Chrome, fitur itu memakai Edge |
 | Minimal satu sumber model | Lihat [Sumber model](#sumber-model) |
 
 PHP dan nginx sudah ada di dalam pemasangnya. Herd, Composer, dan Node.js tidak diperlukan.

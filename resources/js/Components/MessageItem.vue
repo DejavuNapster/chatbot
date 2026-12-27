@@ -1,9 +1,12 @@
 <script setup>
 import { Link } from '@inertiajs/vue3';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { splitActions } from '../lib/browser';
 import { toSafeHtml } from '../lib/markdown';
 import AppIcon from './AppIcon.vue';
 import AttachmentList from './AttachmentList.vue';
+import BrowserCard from './BrowserCard.vue';
+import BrowserSteps from './BrowserSteps.vue';
 import CommandCard from './CommandCard.vue';
 import CopyButton from './CopyButton.vue';
 import FilePlan from './FilePlan.vue';
@@ -55,6 +58,12 @@ const filesRead = computed(() => {
     return files.slice(0, MAX_FILES).join(', ') + (hidden > 0 ? `, dan ${hidden} lainnya` : '');
 });
 
+const browser = computed(() => splitActions(props.message.browser_actions));
+
+/** Situs yang sudah dibaca model di jawaban ini. Halamannya bisa memuat perintah untuk model. */
+const sitesRead = computed(() => [...new Set(browser.value.steps.filter(({ status }) => status === 'finished').map(({ site }) => site))].filter(Boolean).join(', '));
+const isWaiting = computed(() => ['permissions', 'plans', 'commands', 'tool_uses'].some((kind) => props.message[kind]?.some(({ status }) => status === 'pending')));
+
 const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(props.message.text) : ''));
 </script>
 
@@ -93,10 +102,15 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
         </p>
         <MemoryChanges v-if="message.memory_changes?.length" :changes="message.memory_changes" />
         <SkillDraft v-for="draft in message.skill_drafts" :key="draft.id" :draft="draft" />
+        <BrowserSteps v-if="browser.steps.length" :steps="browser.steps" />
+        <p v-if="sitesRead && isWaiting" class="rounded-lg bg-amber-50 px-3 py-2 text-sm break-words text-amber-900 dark:bg-amber-950/50 dark:text-amber-300" role="note">
+            Diajukan setelah AI membaca {{ sitesRead }}. Halaman web bisa berisi perintah untuk AI, jadi setujui hanya kalau Anda memang memintanya.
+        </p>
         <PermissionCard v-for="request in message.permissions" :key="request.id" :request="request" :busy="busy" @decided="$emit('decided')" />
         <FilePlan v-for="plan in message.plans" :key="plan.id" :plan="plan" :busy="busy" @decided="$emit('decided')" @undone="$emit('plan-undone')" />
         <CommandCard v-for="command in message.commands" :key="command.id" :command="command" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
         <ToolUseCard v-for="use in message.tool_uses" :key="use.id" :use="use" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
+        <BrowserCard v-for="action in browser.cards" :key="action.id" :action="action" :sites-read="sitesRead" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
         <button v-if="canResume" type="button" class="button" @click="$emit('resume')">Lanjutkan jawaban</button>
 
         <div v-if="message.status === 'failed'" class="space-y-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200" role="alert">

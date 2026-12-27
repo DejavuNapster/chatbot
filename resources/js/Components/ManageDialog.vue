@@ -2,6 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import { onMounted, ref, useId, useTemplateRef, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
+import BrowserAccess from './BrowserAccess.vue';
 import ComputerAccess from './ComputerAccess.vue';
 import SkillRow from './SkillRow.vue';
 import ToolServerCard from './ToolServerCard.vue';
@@ -42,7 +43,10 @@ onMounted(() => dialog.value.showModal());
             </header>
             <div class="flex-1 space-y-6 overflow-y-auto p-5">
                 <p v-if="!shown" class="animate-pulse text-sm text-stone-600 dark:text-stone-400" role="status">Memuat…</p>
-                <ComputerAccess v-else-if="section === 'computer'" :folders="shown.folders" :pc-access="shown.pcAccess" :command-access="shown.commandAccess" />
+                <template v-else-if="section === 'computer'">
+                    <ComputerAccess :folders="shown.folders" :pc-access="shown.pcAccess" :command-access="shown.commandAccess" />
+                    <BrowserAccess :browser="shown.browser" />
+                </template>
                 <template v-else>
                     <section class="space-y-3" aria-label="Skill">
                         <h3 class="font-semibold">Skill</h3>
