@@ -38,7 +38,7 @@ class RunCommand extends ProposalTool
     {
         return [
             'perintah' => $schema->string()->description('Perintah lengkap yang siap dijalankan')->required(),
-            'tujuan' => $schema->string()->description('Apa yang dilakukan perintah ini dan akibatnya, satu kalimat dalam bahasa pengguna')->required(),
+            'tujuan' => $schema->string()->description('Apa yang dilakukan perintah ini dan akibatnya, satu kalimat dalam bahasa Indonesia')->required(),
             'folder' => $schema->string()->description('Tempat menjalankannya: nama folder yang bisa kamu akses, atau alamat Windows. Kosongkan kalau tidak penting'),
         ];
     }
