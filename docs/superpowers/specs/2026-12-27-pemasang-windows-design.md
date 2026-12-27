@@ -1,7 +1,7 @@
 # Tahap 14: Pemasang Windows
 
 Tanggal: 27 Desember 2026
-Status: rancangan disetujui, prototipe belum dibuat
+Status: rancangan disetujui, prototipe selesai diuji di salinan terpisah
 
 ## 1. Tujuan
 
@@ -35,6 +35,9 @@ Satu file `Chatbot-Setup-<versi>.exe` yang memasang aplikasi ini di laptop atau 
 | Folder dengan huruf beraksen atau bukan Latin | Ekstensi PHP gagal dimuat. Bekerja kalau memakai nama pendek 8.3 |
 | Menutup jendela Edge | Prosesnya berakhir, paling lama 6,6 detik kemudian |
 | Membuka jendela kedua | Diteruskan ke proses pertama, dan proses kedua langsung berakhir |
+| nginx dan nama pendek 8.3 | nginx menolaknya untuk file biasa. Jadi nginx memakai alamat panjang, dan PHP memakai nama pendek |
+| Profil Edge baru | Edge masuk sendiri dengan akun Microsoft di Windows, lalu mulai menyinkronkan data penjelajahan. Harus dimatikan |
+| Halaman pertama di pemasangan baru | Beberapa proses PHP berebut membuat file tampilan yang sama, sehingga halamannya bisa gagal |
 | Ekstensi `intl` | Dibutuhkan, karena ukuran file ditulis dengan `Number::fileSize()` |
 
 ## 4. Isi folder
@@ -68,6 +71,7 @@ Satu file `Chatbot-Setup-<versi>.exe` yang memasang aplikasi ini di laptop atau 
   4. Kalau ada migrasi baru, menyalin database ke `cadangan`, lalu menjalankannya. Kalau migrasinya gagal, salinannya dikembalikan.
 - Nama cookie loginnya berbeda dari `jalankan.bat`, karena browser memakai cookie yang sama untuk semua port di `localhost`.
 - `config/app.php` memuat nomor versi, dimulai dari `1.0.0`.
+- `public/favicon.ico`, yang selama ini kosong, diisi lambang aplikasi. Jendela, pintasan, dan pemasangnya memakai lambang itu.
 
 Kalau `.env` hilang sedangkan databasenya masih ada, `app:prepare` berhenti dan menjelaskannya. Membuat `APP_KEY` baru di keadaan itu akan membuat semua API key tidak bisa dibuka lagi.
 
@@ -79,15 +83,18 @@ Kalau `.env` hilang sedangkan databasenya masih ada, `app:prepare` berhenti dan 
 2. Menampilkan jendela kecil "Menyiapkan Chatbot…".
 3. Mencari port kosong, menulis pengaturan nginx dan PHP, lalu menjalankan `app:prepare`.
 4. Menyalakan PHP dan nginx tanpa jendela hitam. Keduanya hanya mendengarkan `127.0.0.1`.
-5. Menunggu halamannya menjawab, lalu membuka jendela Edge.
+5. Membuka halaman login dan satu halaman galat bergantian, supaya file tampilannya sudah jadi.
+6. Membuka jendela Edge di `http://127.0.0.1:<port>`.
+
+Edge dijalankan dengan `--disable-sync` dan tanpa fitur `msImplicitSignin`, jadi profilnya tidak memakai akun Microsoft pengguna. Tawaran menerjemahkan halaman juga dimatikan.
 
 Kalau alamat foldernya memuat huruf di luar ASCII, peluncur memakai nama pendek 8.3. Kalau nama pendeknya tidak ada, peluncur menjelaskan bahwa programnya harus dipasang di folder lain.
 
 ### Mematikan
 
-- Setelah jendelanya ditutup, peluncur menunggu pekerjaan yang masih berjalan, paling lama 10 menit, lalu mematikan server. Jawaban, perintah, atau perubahan file yang sedang berjalan jadi tidak terputus.
+- Setelah jendelanya ditutup, peluncur menunggu pekerjaan yang masih berjalan, paling lama 10 menit, lalu mematikan server. Kalau lebih dari 3 detik, jendela kecil muncul dengan tombol **Hentikan sekarang**. Jawaban, perintah, atau perubahan file yang sedang berjalan jadi tidak terputus.
 - Semua proses yang dinyalakan peluncur ikut berakhir kalau peluncurnya berakhir, termasuk kalau peluncurnya mati mendadak.
-- Kalau Edge tidak ada, halamannya dibuka di browser biasa, dan jendela kecil dengan tombol **Hentikan** tetap terbuka.
+- Kalau Edge tidak ada, halamannya dibuka di browser biasa, dan jendela kecil dengan tombol **Hentikan sekarang** tetap terbuka.
 
 ### Kalau gagal
 
@@ -110,9 +117,9 @@ Pintasan **Atur ulang sandi Chatbot** di Start Menu menjalankan `account:reset` 
 `installer\buat-pemasang.ps1` membuat pemasang dari commit yang sedang dipakai, bukan dari isi folder kerja:
 
 1. Mengunduh PHP, nginx, dan sertifikat akar. SHA-256-nya dikunci di skrip. Visual C++ Redistributable diperiksa lewat tanda tangan Microsoft.
-2. Menyalin hanya folder yang dibutuhkan lewat `git archive`: `app`, `bootstrap`, `config`, `database`, `public`, `resources/views`, `routes`, `artisan`, dan berkas composer.
+2. Menyalin hanya folder yang dibutuhkan lewat `git archive`: `app`, `bootstrap`, `config`, `database`, `public`, `resources` tanpa `js` dan `css`, `routes`, `artisan`, dan berkas composer.
 3. Memasang paket tanpa paket pengembangan, dan membuat tampilannya di folder sementara.
-4. Memeriksa bahwa tidak ada `.env`, database, atau `APP_KEY` milik PC ini di dalamnya. Kalau ada, pembuatannya dibatalkan.
+4. Memeriksa bahwa tidak ada `.env`, database, isi rahasia dari `.env`, atau nama folder pengguna PC ini di dalamnya. Kalau ada, pembuatannya dibatalkan.
 5. Membuat `Chatbot.exe`, lalu pemasangnya, dan menampilkan SHA-256-nya.
 
 Hasil dan unduhannya ada di `installer\hasil`, yang tidak masuk ke git. `installer` adalah folder baru di proyek ini.
@@ -121,6 +128,8 @@ Hasil dan unduhannya ada di `installer\hasil`, yang tidak masuk ke git. `install
 
 - Pemasangnya tidak bertanda tangan. Windows bisa menampilkan "penerbit tidak dikenal", dan Smart App Control bisa memblokirnya.
 - nginx menyebut versi Windows-nya sebagai beta. Aplikasi ini sudah memakainya sejak tahap 1, untuk satu pengguna.
+- `msImplicitSignin` tidak didokumentasikan Microsoft. Kalau versi Edge nanti mengabaikannya, `--disable-sync` tetap mencegah sinkronisasi.
+- Program yang dibuka lewat perintah ikut tertutup saat Chatbot ditutup, sama seperti dengan `jalankan.bat`.
 - PHP dan nginx hanya diperbarui lewat pemasang versi baru.
 
 ## 10. Pengujian
@@ -132,4 +141,4 @@ Hasil dan unduhannya ada di `installer\hasil`, yang tidak masuk ke git. `install
 - Port 8770 dipakai program lain, peluncur dibuka dua kali, dan peluncur dimatikan paksa.
 - Isi pemasang diperiksa dari rahasia PC ini.
 
-Yang tidak bisa dibuktikan di PC ini: pemasangan di Windows yang benar-benar baru, tanpa Visual C++ dan tanpa Edge.
+Yang tidak bisa dibuktikan di PC ini: pemasangan di Windows yang benar-benar baru, termasuk pemasangan Visual C++ dan membuka browser biasa di PC tanpa Edge.
