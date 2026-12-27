@@ -20,8 +20,10 @@ use App\Http\Controllers\PanelHistoryController;
 use App\Http\Controllers\PcAccessController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ProviderModelController;
+use App\Http\Controllers\ServerToolController;
 use App\Http\Controllers\SkillController;
 use App\Http\Controllers\SkillDraftController;
+use App\Http\Controllers\ToolServerController;
 use App\Http\Controllers\ToolUseController;
 use App\Http\Controllers\TurnController;
 use App\Http\Controllers\UploadController;
@@ -79,6 +81,14 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/commands/{command}/stop', [CommandController::class, 'stop'])->name('commands.stop');
     Route::post('/commands/{command}/decline', [CommandController::class, 'decline'])->name('commands.decline');
     Route::post('/commands/{command}/share', [CommandController::class, 'share'])->name('commands.share');
+
+    Route::get('/tools', [ToolServerController::class, 'index'])->name('tools');
+    Route::post('/tools', [ToolServerController::class, 'store'])->name('tools.store');
+    Route::post('/tools/import', [ToolServerController::class, 'import'])->name('tools.import');
+    Route::patch('/tools/{server}', [ToolServerController::class, 'update'])->name('tools.update');
+    Route::delete('/tools/{server}', [ToolServerController::class, 'destroy'])->name('tools.destroy');
+    Route::post('/tools/{server}/connect', [ToolServerController::class, 'connect'])->name('tools.connect');
+    Route::patch('/server-tools/{tool}', [ServerToolController::class, 'update'])->name('server-tools.update');
 
     Route::post('/tool-uses/{use}/run', [ToolUseController::class, 'run'])->name('tool-uses.run');
     Route::post('/tool-uses/{use}/stop', [ToolUseController::class, 'stop'])->name('tool-uses.stop');

@@ -11,12 +11,13 @@ import MemoryChanges from './MemoryChanges.vue';
 import MessageEditor from './MessageEditor.vue';
 import SkillDraft from './SkillDraft.vue';
 import ThoughtBlock from './ThoughtBlock.vue';
+import ToolUseCard from './ToolUseCard.vue';
 
 const props = defineProps({
     message: { type: Object, required: true },
     canRetry: { type: Boolean, default: false },
     canResume: { type: Boolean, default: false },
-    /** Benar kalau ada jawaban atau perintah yang sedang berjalan, sehingga usulan lain belum boleh diputuskan. */
+    /** Benar kalau ada jawaban, perintah, atau alat yang sedang berjalan, sehingga usulan lain belum boleh diputuskan. */
     busy: { type: Boolean, default: false },
     /** Benar kalau pesan ini boleh diedit dan dihapus. */
     canChange: { type: Boolean, default: false },
@@ -30,7 +31,7 @@ const draft = defineModel('draft', { type: String, default: null });
 
 const showsThought = defineModel('showsThought', { type: Boolean, default: false });
 
-defineEmits(['retry', 'resume', 'command-started', 'decided', 'plan-undone', 'edit', 'edit-cancelled', 'edit-sent', 'delete']);
+defineEmits(['retry', 'resume', 'action-started', 'decided', 'plan-undone', 'edit', 'edit-cancelled', 'edit-sent', 'delete']);
 
 // Tombolnya selalu terlihat di layar sentuh, karena di sana tidak ada kursor yang bisa diarahkan.
 const ACTIONS = '-mt-1 flex transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100';
@@ -92,7 +93,8 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
         <MemoryChanges v-if="message.memory_changes?.length" :changes="message.memory_changes" />
         <SkillDraft v-for="draft in message.skill_drafts" :key="draft.id" :draft="draft" />
         <FilePlan v-for="plan in message.plans" :key="plan.id" :plan="plan" :busy="busy" @decided="$emit('decided')" @undone="$emit('plan-undone')" />
-        <CommandCard v-for="command in message.commands" :key="command.id" :command="command" :busy="busy" @started="$emit('command-started')" @decided="$emit('decided')" />
+        <CommandCard v-for="command in message.commands" :key="command.id" :command="command" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
+        <ToolUseCard v-for="use in message.tool_uses" :key="use.id" :use="use" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
         <button v-if="canResume" type="button" class="button" @click="$emit('resume')">Lanjutkan jawaban</button>
 
         <div v-if="message.status === 'failed'" class="space-y-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200" role="alert">

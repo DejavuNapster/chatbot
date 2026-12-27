@@ -20,6 +20,7 @@ const GROUPS = [
     [
         { href: '/memories', label: 'Ingatan', icon: 'memory' },
         { href: '/skills', label: 'Skill', icon: 'skill' },
+        { href: '/tools', label: 'Alat', icon: 'tool' },
     ],
     [
         { href: '/settings', label: 'Model', icon: 'model' },
