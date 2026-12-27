@@ -128,6 +128,19 @@ class InstalledAppTest extends TestCase
         $this->assertFileDoesNotExist($this->folder.'\\.env');
     }
 
+    public function test_sisa_pembaruan_dibersihkan_saat_aplikasi_dibuka(): void
+    {
+        $names = ['Chatbot-Setup-0.9.0.exe', 'Chatbot-Setup-'.config('app.version').'.exe', 'Chatbot-Setup-99.0.0.exe', 'pasang.txt', 'unduhan.part'];
+        File::ensureDirectoryExists($this->folder.'\\pembaruan');
+        array_map(fn (string $name) => File::put($this->folder.'\\pembaruan\\'.$name, 'x'), $names);
+
+        $result = $this->artisanInFolder('app:prepare');
+
+        $this->assertTrue($result->successful(), $result->output().$result->errorOutput());
+        // Yang lebih baru belum terpasang, jadi tidak perlu diunduh lagi.
+        $this->assertSame(['Chatbot-Setup-99.0.0.exe'], array_map(basename(...), File::glob($this->folder.'\\pembaruan\\*')));
+    }
+
     public function test_folder_data_terlindungi_dan_tidak_diteruskan_ke_program_lain(): void
     {
         config(['chat.data_folder' => 'E:\\Data Chatbot']);

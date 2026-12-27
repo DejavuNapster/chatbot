@@ -25,6 +25,8 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    // Hasilnya dibagikan ke umum lewat pemasang, jadi lisensi paket yang ikut di dalamnya harus disertakan.
+    build: { license: true },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],

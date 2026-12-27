@@ -16,6 +16,8 @@ DefaultDirName={autopf}\Chatbot
 DisableProgramGroupPage=yes
 ; Nama ini dibuat Chatbot.exe selama berjalan.
 AppMutex=ChatbotTerpasang
+; Chatbot.exe memeriksa nama ini supaya tidak terbuka di tengah pemasangan.
+SetupMutex=ChatbotPemasang
 SetupIconFile={#Content}\app\public\favicon.ico
 UninstallDisplayIcon={app}\Chatbot.exe
 WizardStyle=modern
@@ -28,7 +30,7 @@ OutputBaseFilename=Chatbot-Setup-{#Version}
 Name: "id"; MessagesFile: "Indonesian.isl"
 
 [Messages]
-SetupAppRunningError=Chatbot sedang berjalan.%n%nTutup dulu jendela Chatbot, tunggu sebentar, lalu klik OK. Klik Batal untuk keluar.
+SetupAppRunningError=%1 sedang berjalan.%n%nTutup dulu jendelanya, tunggu sebentar, lalu klik OK. Klik Batal untuk keluar.
 UninstallAppRunningError=Chatbot sedang berjalan.%n%nTutup dulu jendela Chatbot, tunggu sebentar, lalu klik OK. Klik Batal untuk keluar.
 
 [Tasks]
@@ -51,7 +53,9 @@ Name: "{autoprograms}\Atur ulang sandi Chatbot"; Filename: "{app}\Chatbot.exe"; 
 Name: "{autodesktop}\Chatbot"; Filename: "{app}\Chatbot.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Chatbot.exe"; Description: "Buka Chatbot"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Chatbot.exe"; Parameters: "--dari-pemasang"; Description: "Buka Chatbot"; Flags: nowait postinstall skipifsilent
+; Pembaruan dari dalam aplikasi berjalan tanpa halaman terakhir, jadi Chatbot dibuka lagi dari sini.
+Filename: "{app}\Chatbot.exe"; Parameters: "--dari-pemasang"; Flags: nowait skipifnotsilent; Check: IsFromApp
 
 [UninstallDelete]
 Type: files; Name: "{app}\app\bootstrap\cache\*.php"
@@ -70,6 +74,12 @@ var
 function IsUpdate: Boolean;
 begin
   Result := FileExists(ExpandConstant('{app}\Chatbot.exe'));
+end;
+
+{ Dikirim Chatbot.exe saat memperbarui dirinya. }
+function IsFromApp: Boolean;
+begin
+  Result := ExpandConstant('{param:BUKA|0}') = '1';
 end;
 
 function HasRuntime: Boolean;

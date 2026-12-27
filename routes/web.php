@@ -29,6 +29,7 @@ use App\Http\Controllers\SkillImportController;
 use App\Http\Controllers\ToolServerController;
 use App\Http\Controllers\ToolUseController;
 use App\Http\Controllers\TurnController;
+use App\Http\Controllers\UpdateController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
 
@@ -145,6 +146,10 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::delete('/backup/previous', [BackupController::class, 'destroy'])->name('backup.forget');
         Route::get('/backup/{id}/file', [BackupController::class, 'download'])->whereUuid('id')->name('backup.download');
         Route::post('/backup/{id}/restore', [BackupController::class, 'restore'])->whereUuid('id')->name('backup.restore');
+        Route::get('/updates', [UpdateController::class, 'index'])->name('updates');
+        Route::post('/updates', [UpdateController::class, 'store'])->name('updates.store');
+        Route::post('/updates/check', [UpdateController::class, 'check'])->name('updates.check');
+        Route::get('/updates/progress', [UpdateController::class, 'progress'])->name('updates.progress');
         Route::get('/account', [OwnerController::class, 'edit'])->name('account');
         Route::patch('/account/name', [OwnerController::class, 'updateName'])->name('account.name');
         Route::put('/account/password', [OwnerController::class, 'updatePassword'])->name('account.password');

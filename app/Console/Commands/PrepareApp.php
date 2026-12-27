@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Installation\DataFolder;
 use App\Installation\PreparationFailed;
+use App\Updates\SetupFolder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -12,7 +13,7 @@ use Illuminate\Console\Command;
 #[Description('Siapkan folder data aplikasi hasil pemasangan. Dijalankan Chatbot.exe sebelum server menyala.')]
 class PrepareApp extends Command
 {
-    public function handle(DataFolder $data): int
+    public function handle(DataFolder $data, SetupFolder $setups): int
     {
         $folder = config('chat.data_folder');
 
@@ -29,6 +30,8 @@ class PrepareApp extends Command
 
             return self::FAILURE;
         }
+
+        $setups->cleanUp();
 
         return self::SUCCESS;
     }
