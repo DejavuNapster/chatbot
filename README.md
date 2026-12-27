@@ -55,12 +55,10 @@ Server MCP bisa membutuhkan program tambahan. Server yang dijalankan dengan `npx
 
 ## Memasang dengan file `.exe`
 
-1. Jalankan `Chatbot-Setup-<versi>.exe`. Hak administrator tidak diperlukan, kecuali kalau Windows perlu memasang Visual C++ Redistributable.
+1. Unduh `Chatbot-Setup-<versi>.exe` dari [halaman rilis](https://github.com/DejavuNapster/chatbot/releases/latest), lalu jalankan. Hak administrator tidak diperlukan, kecuali kalau Windows perlu memasang Visual C++ Redistributable.
 2. Kalau Windows menampilkan "penerbit tidak dikenal", klik **More info**, lalu **Run anyway**. Pemasangnya belum bertanda tangan digital.
 3. Buka **Chatbot** dari menu Start, lalu buat nama dan kata sandi.
 4. Tambahkan model di halaman **Model**.
-
-File `.exe` tidak disimpan di repo ini. Cara membuatnya ada di [Membuat pemasang](#membuat-pemasang).
 
 Setiap pemasangan mulai kosong. Datanya ada di `%LOCALAPPDATA%\Chatbot\data` dan tidak berubah saat versi baru dipasang.
 
@@ -128,3 +126,5 @@ powershell -ExecutionPolicy Bypass -File installer\buat-pemasang.ps1
 ```
 
 Pemasang dibuat dari commit terakhir, jadi simpan perubahan Anda sebagai commit dulu. Nomor versinya ada di `config\app.php`, dan hasilnya di `installer\hasil`.
+
+Setiap versi dirilis dengan tag `v<versi>`, misalnya `v1.0.0`, dan file `.exe`-nya dilampirkan di rilis itu.
