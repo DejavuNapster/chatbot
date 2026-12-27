@@ -4,8 +4,10 @@ namespace App\Chat;
 
 use App\Files\PlanRunner;
 use App\Files\PlanStatus;
+use App\Mcp\ToolUseRunner;
 use App\Models\Command;
 use App\Models\FilePlan;
+use App\Models\ToolUse;
 use App\Pc\CommandRunner;
 use App\Pc\CommandStatus;
 
@@ -20,6 +22,7 @@ class ConversationActivity
         private readonly TurnRegistry $turns,
         private readonly PlanRunner $planRunner,
         private readonly CommandRunner $commandRunner,
+        private readonly ToolUseRunner $toolUseRunner,
     ) {}
 
     public function isBusy(string $conversationId): bool
@@ -27,9 +30,11 @@ class ConversationActivity
         // Yang tertinggal karena aplikasi mati tidak boleh menghalangi selamanya.
         $this->planRunner->recover($conversationId);
         $this->commandRunner->recover($conversationId);
+        $this->toolUseRunner->recover($conversationId);
 
         return $this->turns->active($conversationId) !== null
             || FilePlan::query()->where('conversation_id', $conversationId)->where('status', PlanStatus::Running)->exists()
-            || Command::query()->where('conversation_id', $conversationId)->whereIn('status', [CommandStatus::Running, CommandStatus::Stopping])->exists();
+            || Command::query()->where('conversation_id', $conversationId)->whereIn('status', [CommandStatus::Running, CommandStatus::Stopping])->exists()
+            || ToolUse::query()->where('conversation_id', $conversationId)->where('status', CommandStatus::Running)->exists();
     }
 }

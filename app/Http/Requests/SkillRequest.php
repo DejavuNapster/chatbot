@@ -24,6 +24,7 @@ class SkillRequest extends FormRequest
             // Tanda "Hanya model lokal" bisa diganti tanpa mengirim isinya.
             ...$this->isMethod('patch') ? array_map(fn (array $rule): array => ['sometimes', ...$rule], $rules) : $rules,
             'local_only' => ['sometimes', 'boolean'],
+            ...SkillRules::files(),
         ];
     }
 

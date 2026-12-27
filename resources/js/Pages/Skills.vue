@@ -3,6 +3,7 @@ import { useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import PanelLayout from '../Components/PanelLayout.vue';
 import SkillForm from '../Components/SkillForm.vue';
+import SkillImport from '../Components/SkillImport.vue';
 import SkillRow from '../Components/SkillRow.vue';
 import { matches } from '../lib/search';
 
@@ -12,7 +13,8 @@ const props = defineProps({
 });
 
 const form = useForm({ name: '', when_to_use: '', steps: '', local_only: false });
-const isAdding = ref(false);
+/** Yang sedang ditambahkan: '', 'manual', atau 'import'. */
+const adding = ref('');
 const search = ref('');
 
 const shown = computed(() => props.skills.filter(({ name, when_to_use }) => matches(search.value, name, when_to_use)));
@@ -22,7 +24,7 @@ function add() {
         preserveScroll: true,
         onSuccess: () => {
             form.reset();
-            isAdding.value = false;
+            adding.value = '';
         },
     });
 }
@@ -39,8 +41,12 @@ function add() {
         </div>
 
         <div class="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
-            <SkillForm v-if="isAdding" :form="form" can-cancel @submit="add" @cancel="isAdding = false" />
-            <button v-else type="button" class="button button-primary" @click="isAdding = true">Tulis skill baru</button>
+            <SkillForm v-if="adding === 'manual'" :form="form" can-cancel @submit="add" @cancel="adding = ''" />
+            <SkillImport v-else-if="adding === 'import'" :skills="skills" @close="adding = ''" />
+            <div v-else class="flex flex-wrap gap-2">
+                <button type="button" class="button button-primary" @click="adding = 'manual'">Tulis skill baru</button>
+                <button type="button" class="button" @click="adding = 'import'">Impor skill</button>
+            </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">

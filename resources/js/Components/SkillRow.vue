@@ -42,6 +42,12 @@ function destroy() {
             <details class="text-sm">
                 <summary class="cursor-pointer text-stone-500 dark:text-stone-400">Lihat langkahnya</summary>
                 <p class="mt-2"><RevealedText :text="skill.steps" /></p>
+                <p v-if="skill.files.length" class="mt-2 break-words text-stone-500 dark:text-stone-400">
+                    Berkas pendukung:
+                    <template v-for="(file, index) in skill.files" :key="file.id"
+                        ><template v-if="index">, </template><a :href="`/skills/${skill.id}/files/${file.id}`" target="_blank" rel="noopener" class="underline"><RevealedText :text="file.path" /></a
+                    ></template>
+                </p>
             </details>
 
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">

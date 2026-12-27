@@ -3,11 +3,13 @@
 namespace App\Chat;
 
 use App\Files\PlanReport;
+use App\Mcp\ToolUseReport;
 use App\Models\Command;
 use App\Models\ConversationSummary;
 use App\Models\FilePlan;
 use App\Models\Skill;
 use App\Models\SkillDraft;
+use App\Models\ToolUse;
 use App\Pc\CommandReport;
 use App\Skills\SkillCall;
 use Illuminate\Support\Collection;
@@ -25,7 +27,7 @@ use Laravel\Ai\Responses\Data\ToolResult;
  * Menyusun riwayat percakapan untuk model. Hasil alat yang membaca tidak ikut, supaya kutipan dan isi file
  * dari model lokal tidak terkirim saat pengguna berganti ke model online.
  *
- * Rencana file, perintah, dan skill ikut sebagai panggilan alat yang sebenarnya. Tanpa itu, model meniru jawaban lamanya
+ * Rencana file, perintah, alat dari server, dan skill ikut sebagai panggilan alat yang sebenarnya. Tanpa itu, model meniru jawaban lamanya
  * dan mengaku sudah memindahkan file tanpa mengajukan apa pun.
  */
 class ConversationHistory
@@ -72,6 +74,7 @@ class ConversationHistory
         $proposals = collect([
             ...in_array('ajukan_perubahan', $tools, true) ? FilePlan::query()->whereIn('message_id', $rows->pluck('id'))->with('items')->orderBy('id')->get() : [],
             ...in_array('jalankan_perintah', $tools, true) ? Command::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
+            ...ToolUse::query()->whereIn('message_id', $rows->pluck('id'))->whereIn('alias', $tools)->orderBy('id')->get(),
             ...in_array('ajukan_skill', $tools, true) ? SkillDraft::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
         ])->sortBy('created_at')->groupBy('message_id');
 
@@ -121,7 +124,7 @@ class ConversationHistory
             }
         }
 
-        return Skill::visibleTo($isLocal)->findMany(array_keys($lastUses))->groupBy(fn (Skill $skill): string => $lastUses[$skill->id]);
+        return Skill::visibleTo($isLocal)->with('files:id,skill_id,path')->findMany(array_keys($lastUses))->groupBy(fn (Skill $skill): string => $lastUses[$skill->id]);
     }
 
     /**
@@ -136,7 +139,7 @@ class ConversationHistory
     }
 
     /**
-     * @param  Collection<int, Skill|SkillDraft|FilePlan|Command>  $calls
+     * @param  Collection<int, Skill|SkillDraft|FilePlan|Command|ToolUse>  $calls
      * @return list<Message>
      */
     private function answer(ConversationMessage $row, bool $isLocal, Collection $calls): array
@@ -162,12 +165,13 @@ class ConversationHistory
     }
 
     /** Nomornya dibuat sendiri, karena bentuk nomor dari satu provider bisa ditolak provider lain. */
-    private function result(Skill|SkillDraft|FilePlan|Command $call): ToolResult
+    private function result(Skill|SkillDraft|FilePlan|Command|ToolUse $call): ToolResult
     {
         return match (true) {
             $call instanceof Skill => new ToolResult("skill-{$call->id}", 'pakai_skill', ['nama' => $call->name], $call->instructions()),
             $call instanceof SkillDraft => new ToolResult("draf-{$call->id}", 'ajukan_skill', ['nama' => $call->name, 'kapan_dipakai' => $call->when_to_use, 'langkah' => $call->steps], $call->report()),
             $call instanceof Command => new ToolResult("perintah-{$call->id}", 'jalankan_perintah', $this->shortened($call->arguments), CommandReport::for($call, (int) config('chat.commands.output_in_history'))),
+            $call instanceof ToolUse => new ToolResult("alat-{$call->id}", $call->alias, $this->shortened($call->arguments), ToolUseReport::for($call, (int) config('chat.tools.output_in_history'))),
             default => new ToolResult("rencana-{$call->id}", $call->tool, $this->shortened($call->arguments), PlanReport::for($call)),
         };
     }

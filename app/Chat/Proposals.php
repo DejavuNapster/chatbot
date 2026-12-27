@@ -3,6 +3,7 @@
 namespace App\Chat;
 
 use App\Files\PlanStore;
+use App\Mcp\ToolUseStore;
 use App\Pc\CommandStore;
 use Laravel\Ai\Enums\MessageStatus;
 use Laravel\Ai\Models\ConversationMessage;
@@ -15,9 +16,9 @@ class Proposals implements ProposalStore
     /** @var list<ProposalStore> */
     private readonly array $stores;
 
-    public function __construct(PlanStore $plans, CommandStore $commands)
+    public function __construct(PlanStore $plans, CommandStore $commands, ToolUseStore $toolUses)
     {
-        $this->stores = [$plans, $commands];
+        $this->stores = [$plans, $commands, $toolUses];
     }
 
     /** Kalau semuanya ditolak, tidak ada hasil yang perlu dilaporkan ke model. */

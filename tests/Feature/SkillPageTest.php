@@ -69,14 +69,14 @@ class SkillPageTest extends TestCase
     {
         return [
             'tanpa nama' => [['name' => ' '], 'name', 'Isi nama skill-nya.'],
-            'nama panjang' => [['name' => str_repeat('a', 51)], 'name', 'Nama skill maksimal 50 huruf.'],
+            'nama panjang' => [['name' => str_repeat('a', 65)], 'name', 'Nama skill maksimal 64 huruf.'],
             'nama diawali garis miring' => [['name' => '/rapikan'], 'name', 'Nama skill harus diawali huruf atau angka.'],
             'nama sudah dipakai' => [['name' => 'buat  LAPORAN'], 'name', 'Sudah ada skill dengan nama ini.'],
             'tanpa waktu' => [['when_to_use' => ''], 'when_to_use', 'Jelaskan kapan skill ini dipakai.'],
-            'waktu panjang' => [['when_to_use' => str_repeat('a', 201)], 'when_to_use', 'Kapan dipakai maksimal 200 huruf.'],
+            'waktu panjang' => [['when_to_use' => str_repeat('a', 1025)], 'when_to_use', 'Kapan dipakai maksimal 1024 huruf.'],
             'tanpa langkah' => [['steps' => "\n "], 'steps', 'Isi langkahnya.'],
-            'langkah panjang' => [['steps' => str_repeat('a', 4001)], 'steps', 'Langkah maksimal 4000 huruf.'],
-            'langkah terlalu banyak baris' => [['steps' => implode("\n", range(1, 101))], 'steps', 'Langkah maksimal 100 baris.'],
+            'langkah panjang' => [['steps' => str_repeat('a', 20001)], 'steps', 'Langkah maksimal 20000 huruf.'],
+            'langkah terlalu banyak baris' => [['steps' => implode("\n", range(1, 501))], 'steps', 'Langkah maksimal 500 baris.'],
         ];
     }
 

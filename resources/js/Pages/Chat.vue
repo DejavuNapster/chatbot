@@ -19,10 +19,10 @@ import PermissionMode from '../Components/PermissionMode.vue';
 import SummaryMarker from '../Components/SummaryMarker.vue';
 import { useModelChoice } from '../composables/useModelChoice';
 import { TURN_PROPS, useTurn } from '../composables/useTurn';
-import { isRunning } from '../lib/command';
 import { post, put } from '../lib/http';
 import { deleteWarning, editWarning, replacedBy } from '../lib/message';
 import { greeting } from '../lib/panel';
+import { runningAction } from '../lib/tools';
 
 const props = defineProps({
     conversations: { type: Array, required: true },
@@ -84,10 +84,10 @@ const isLive = computed(() => turn.phase !== 'idle');
 const detachedTurn = computed(() => (isLive.value ? null : props.activeTurn));
 
 // Dimulai dari halaman ini, tetapi halamannya belum menerima keadaan terbarunya.
-const isStartingCommand = ref(false);
-const runningCommand = computed(() => props.messages.flatMap(({ commands }) => commands ?? []).find(isRunning) ?? null);
-const isCommandActive = computed(() => isStartingCommand.value || runningCommand.value !== null);
-const isBusy = computed(() => isLive.value || detachedTurn.value !== null || isCommandActive.value);
+const isStartingAction = ref(false);
+const running = computed(() => runningAction(props.messages));
+const isActionActive = computed(() => isStartingAction.value || running.value !== null);
+const isBusy = computed(() => isLive.value || detachedTurn.value !== null || isActionActive.value);
 
 // Rencana tetap berjalan di server walaupun halaman yang menjalankannya sudah ditutup.
 const hasRunningPlan = computed(() => props.messages.some(({ plans }) => plans?.some(({ status }) => status === 'running')));
@@ -99,9 +99,9 @@ watch(
     { immediate: true },
 );
 
-const commandPoll = usePoll(1000, { only: ['messages'] }, { autoStart: false });
+const actionPoll = usePoll(1000, { only: ['messages'] }, { autoStart: false });
 
-watch(isCommandActive, (isActive) => (isActive ? commandPoll.start() : commandPoll.stop()), { immediate: true });
+watch(isActionActive, (isActive) => (isActive ? actionPoll.start() : actionPoll.stop()), { immediate: true });
 
 /** Pikiran dari giliran yang sedang tampil, atau null kalau modelnya belum berpikir. */
 const liveThinking = computed(() =>
@@ -217,7 +217,7 @@ async function resume() {
 }
 
 async function onDecided() {
-    isStartingCommand.value = false;
+    isStartingAction.value = false;
     await refresh();
 
     if (!isBusy.value && props.messages.at(-1)?.can_resume) {
@@ -229,8 +229,8 @@ async function stopActive() {
     if (detachedTurn.value) {
         await stop(detachedTurn.value.turn_id);
         await refresh();
-    } else if (runningCommand.value) {
-        await post(`/commands/${runningCommand.value.id}/stop`);
+    } else if (running.value) {
+        await post(`${running.value.url}/stop`);
     } else {
         await stop();
     }
@@ -341,7 +341,7 @@ watch(
                                 @delete="destroyMessage(message)"
                                 @retry="retry"
                                 @resume="resume"
-                                @command-started="isStartingCommand = true"
+                                @action-started="isStartingAction = true"
                                 @decided="onDecided"
                                 @plan-undone="refresh"
                             />
@@ -366,7 +366,7 @@ watch(
                         :skills="skills"
                         :limits="uploadLimits"
                         :busy="isBusy"
-                        :stopping="turn.phase === 'stopping' || runningCommand?.status === 'stopping'"
+                        :stopping="turn.phase === 'stopping' || running?.status === 'stopping'"
                         :submit="send"
                         @stop="stopActive"
                     >

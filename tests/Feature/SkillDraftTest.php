@@ -152,7 +152,7 @@ class SkillDraftTest extends TestCase
         return [
             'kosong' => [['nama' => '', 'langkah' => null], 'Belum diajukan. Isi nama skill-nya. Isi langkahnya.'],
             'bukan teks' => [['kapan_dipakai' => ['a' => 1]], 'Belum diajukan. Jelaskan kapan skill ini dipakai.'],
-            'terlalu panjang' => [['langkah' => str_repeat('a', 4001)], 'Belum diajukan. Langkah maksimal 4000 huruf.'],
+            'terlalu panjang' => [['langkah' => str_repeat('a', 20001)], 'Belum diajukan. Langkah maksimal 20000 huruf.'],
         ];
     }
 

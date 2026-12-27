@@ -3,6 +3,7 @@
 namespace App\Ai\Tools;
 
 use App\Files\InvalidPlan;
+use App\Mcp\InvalidToolUse;
 use App\Pc\InvalidCommand;
 use Laravel\Ai\Concerns\InteractsWithApprovals;
 use Laravel\Ai\Contracts\Approvable;
@@ -13,7 +14,8 @@ use Laravel\Ai\Tools\Request;
 /**
  * Alat yang mengubah sesuatu di PC. Alat ini hanya mengajukan usulan, lalu SDK menjeda jawabannya.
  * Usulannya dikerjakan setelah pengguna menekan Jalankan, dan alat ini tinggal melaporkan hasilnya.
- * Di mode Otomatis, sebagian rencana file langsung dikerjakan dan jawabannya tidak dijeda.
+ * Di mode Otomatis, sebagian rencana file langsung dikerjakan dan jawabannya tidak dijeda. Begitu juga alat dari server
+ * yang ditandai Langsung jalan.
  */
 abstract class ProposalTool implements Approvable, Tool
 {
@@ -27,7 +29,7 @@ abstract class ProposalTool implements Approvable, Tool
     /**
      * Periksa dan simpan usulannya, supaya tampil di bawah jawaban.
      *
-     * @throws InvalidPlan|InvalidCommand
+     * @throws InvalidPlan|InvalidCommand|InvalidToolUse
      */
     abstract protected function propose(ToolCall $call, Request $request): void;
 
@@ -62,7 +64,7 @@ abstract class ProposalTool implements Approvable, Tool
 
         try {
             $this->propose(new ToolCall($callId, $this->name(), $request->all()), $request);
-        } catch (InvalidPlan|InvalidCommand $exception) {
+        } catch (InvalidPlan|InvalidCommand|InvalidToolUse $exception) {
             // Tidak dijeda, supaya model langsung menerima penjelasannya dan memperbaiki usulannya.
             $this->problems[$callId] = $exception->getMessage();
 

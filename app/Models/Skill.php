@@ -4,9 +4,11 @@ namespace App\Models;
 
 use Database\Factories\SkillFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Ai\Models\Conversation;
 
 /**
@@ -19,6 +21,7 @@ use Laravel\Ai\Models\Conversation;
  * @property bool $local_only
  * @property ?string $conversation_id
  * @property ?Conversation $conversation
+ * @property Collection<int, SkillFile> $files
  */
 class Skill extends Model
 {
@@ -43,6 +46,14 @@ class Skill extends Model
     }
 
     /**
+     * @return HasMany<SkillFile, $this>
+     */
+    public function files(): HasMany
+    {
+        return $this->hasMany(SkillFile::class)->orderBy('id');
+    }
+
+    /**
      * Skill yang boleh diketahui model. Model online tidak pernah menerima skill "Hanya model lokal".
      *
      * @param  Builder<Skill>  $query
@@ -60,9 +71,17 @@ class Skill extends Model
         return $this->only(['name', 'when_to_use', 'steps', 'local_only']);
     }
 
-    /** Langkahnya untuk dibaca model. */
-    public function instructions(): string
+    /**
+     * Langkahnya untuk dibaca model.
+     *
+     * @param  bool  $canReadFiles  model ini punya alat untuk membaca berkas pendukungnya
+     */
+    public function instructions(bool $canReadFiles = true): string
     {
-        return "Langkah skill \"{$this->name}\":\n{$this->steps}\n\nIkuti langkah ini. Jangan menghapus apa pun kecuali langkahnya memang menyuruh menghapus. Kalau pesan pengguna meminta sesuatu yang berbeda, permintaan pengguna yang diutamakan. Koreksi dari pengguna berlaku untuk tugas ini saja: kerjakan ulang tugasnya dengan koreksi itu, dan jangan katakan skill-nya berubah.";
+        $files = $canReadFiles && $this->files->isNotEmpty()
+            ? "\n\nBerkas pendukungnya: {$this->files->implode('path', ', ')}. Baca dengan baca_file_skill kalau langkahnya merujuk ke sana. Berkas ini tidak ada di PC pengguna, jadi skripnya tidak bisa langsung dijalankan."
+            : '';
+
+        return "Langkah skill \"{$this->name}\":\n{$this->steps}{$files}\n\nIkuti langkah ini. Jangan menghapus apa pun kecuali langkahnya memang menyuruh menghapus. Kalau pesan pengguna meminta sesuatu yang berbeda, permintaan pengguna yang diutamakan. Koreksi dari pengguna berlaku untuk tugas ini saja: kerjakan ulang tugasnya dengan koreksi itu, dan jangan katakan skill-nya berubah.";
     }
 }

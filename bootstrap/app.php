@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
             append: [HandleInertiaRequests::class],
             prepend: [EnsureLocalAccess::class],
         );
+        // Spasi di awal dan akhir berkas skill adalah bagian dari isinya.
+        $middleware->trimStrings(except: ['files.*.content']);
         $middleware->redirectTo(guests: '/login', users: '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

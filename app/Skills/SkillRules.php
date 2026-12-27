@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
  */
 class SkillRules
 {
-    private const MAX_LINES = 100;
+    private const MAX_LINES = 500;
 
     /**
      * @param  array<string, mixed>  $input
@@ -49,6 +49,22 @@ class SkillRules
     }
 
     /**
+     * Berkas pendukung dari skill yang diimpor.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function files(): array
+    {
+        $limits = config('chat.skills');
+
+        return [
+            'files' => ['sometimes', 'array', "max:{$limits['max_files']}"],
+            'files.*.path' => ['required', 'string', 'max:250', 'distinct'],
+            'files.*.content' => ['present', 'nullable', 'string', "max:{$limits['max_file_length']}"],
+        ];
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function messages(): array
@@ -61,6 +77,8 @@ class SkillRules
             'when_to_use.max' => 'Kapan dipakai maksimal :max huruf.',
             'steps.required' => 'Isi langkahnya.',
             'steps.max' => 'Langkah maksimal :max huruf.',
+            'files.max' => 'Berkas pendukung maksimal :max.',
+            'files.*.content.max' => 'Setiap berkas pendukung maksimal :max huruf.',
         ];
     }
 
