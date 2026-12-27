@@ -16,14 +16,15 @@ class ElementNumbers
 
     public function __construct(private readonly Repository $cache) {}
 
-    public function apply(string $conversationId, WindowState $state): WindowView
+    public function apply(string $conversationId, WindowState $state, bool $canSee = false): WindowView
     {
         $key = self::key($conversationId);
         ['next' => $next, 'ids' => $ids] = $this->cache->get($key, ['next' => 1, 'ids' => []]);
 
         $view = WindowView::of($state, function (string $id) use (&$next, &$ids, $state): int {
-            return $ids["{$state->window->handle}/{$id}"] ??= $next++;
-        });
+            // Penanda dari gambar memuat tulisannya, jadi yang disimpan hanya sidiknya.
+            return $ids["{$state->window->handle}/".(str_starts_with($id, 'gambar/') ? hash('xxh128', $id) : $id)] ??= $next++;
+        }, $canSee);
 
         $this->cache->put($key, ['next' => $next, 'ids' => array_slice($ids, -self::MAX_KEPT, preserve_keys: true)], now()->addHours(self::HOURS));
 

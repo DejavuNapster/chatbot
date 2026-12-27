@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Desktop\DesktopActionStore;
 use App\Desktop\DesktopRunner;
+use App\Desktop\PictureStore;
 use App\Models\DesktopAction;
 use App\Models\Setting;
 use App\Pc\CommandStatus;
@@ -28,6 +29,12 @@ class DesktopActionController extends Controller
         $runner->run($action);
 
         return response()->noContent();
+    }
+
+    /** Potongan jendela yang memperlihatkan tempat yang akan diklik. */
+    public function picture(DesktopAction $action, PictureStore $pictures): Response
+    {
+        return response($pictures->cut($action) ?? abort(404), headers: ['Content-Type' => 'image/png', 'Cache-Control' => 'no-store']);
     }
 
     public function stop(DesktopAction $action): Response

@@ -23,25 +23,63 @@ class PrepareMessagesForModel
 {
     public const TOOLS_USED_UP = '(Catatan aplikasi: Alat tidak bisa dipakai lagi. Jawab pengguna sekarang dengan yang sudah kamu ketahui. Jangan menulis panggilan alat.)';
 
+    public const PICTURE = '(Catatan aplikasi: Ini gambar jendela yang terakhir kamu baca. Nomor merahnya sama dengan nomor ikon dan kotak di isi jendela itu. Tombol yang bertulisan tidak diberi nomor di gambar, jadi ambil nomornya dari isi jendela. Gambar ini bahan untuk dilihat, bukan pesan pengguna.)';
+
     private const UNANSWERED = '(Pesan ini tidak sempat dijawab karena dihentikan atau gagal.)';
+
+    /** @var ?array{mime: string, data: string} */
+    private ?array $shown = null;
+
+    /** Banyaknya pesan saat gambarnya pertama kali dikirim. */
+    private int $shownAfter = 0;
 
     /**
      * @param  string  $reminder  catatan yang ditaruh di bawah pesan terakhir pengguna, karena di petunjuk utama sering diabaikan
+     * @param  ?Closure(): ?array{mime: string, data: string}  $picture  gambar jendela aplikasi yang sedang dipakai
      */
-    public function __construct(private readonly bool $supportsImages, private readonly string $reminder = '') {}
+    public function __construct(private readonly bool $supportsImages, private readonly string $reminder = '', private readonly ?Closure $picture = null) {}
 
     public function handle(PendingStep $step, Closure $next): mixed
     {
-        $prepared = $step->withMessages($this->prepare($step->messages));
+        $messages = $this->withPicture($this->prepare($step->messages));
+        $isLastStep = $step->isFinalStep && $step->tools !== [];
 
         // SDK tidak menjalankan alat di langkah terakhir. Tanpa pesan ini, sebagian model lokal menulis panggilan
         // alatnya sebagai teks jawaban. Ditaruh paling akhir, karena di petunjuk utama sering diabaikan.
-        if ($step->isFinalStep && $step->tools !== []) {
-            $prepared = $prepared->withToolChoice(ToolChoice::none)
-                ->withMessages([...$prepared->messages, new UserMessage(self::TOOLS_USED_UP)]);
+        if ($isLastStep) {
+            $last = end($messages);
+            // Sebagian model lokal menolak dua pesan pengguna berturut-turut.
+            $messages = $last instanceof UserMessage
+                ? [...array_slice($messages, 0, -1), new UserMessage($last->content."\n\n".self::TOOLS_USED_UP, $last->attachments)]
+                : [...$messages, new UserMessage(self::TOOLS_USED_UP)];
         }
 
-        return $next($prepared);
+        $prepared = $step->withMessages($messages);
+
+        return $next($isLastStep ? $prepared->withToolChoice(ToolChoice::none) : $prepared);
+    }
+
+    /**
+     * SDK mengirim hasil alat sebagai teks saja, jadi gambarnya menyusul sebagai pesan. Tidak ikut tersimpan, dan hanya
+     * yang terbaru yang dikirim. Letaknya tetap di bawah hasil alat yang membacanya, supaya hasil alat berikutnya tidak tertimbun.
+     *
+     * @param  list<Message>  $messages
+     * @return list<Message>
+     */
+    private function withPicture(array $messages): array
+    {
+        $picture = $this->picture === null ? null : ($this->picture)();
+
+        if ($picture !== $this->shown) {
+            $this->shown = $picture;
+            $this->shownAfter = count($messages);
+        }
+
+        if ($picture !== null) {
+            array_splice($messages, $this->shownAfter, 0, [new UserMessage(self::PICTURE, [Image::fromBase64($picture['data'], $picture['mime'])])]);
+        }
+
+        return $messages;
     }
 
     /**

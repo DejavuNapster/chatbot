@@ -29,6 +29,7 @@ class ReadApp implements Tool
         return [
             'bagian' => $schema->integer()->description('Nomor bagian, mulai dari 1'),
             'cari' => $schema->string()->description('Kata yang dicari di seluruh jendela'),
+            'gambar' => $schema->boolean()->description('Baca juga dari tangkapan layar, hanya kalau yang dibutuhkan tidak ada di teksnya'),
         ];
     }
 
@@ -37,7 +38,7 @@ class ReadApp implements Tool
         $words = is_string($request['cari'] ?? null) ? trim($request['cari']) : '';
 
         try {
-            $window = $this->turn->read();
+            $window = $this->turn->read(filter_var($request['gambar'] ?? false, FILTER_VALIDATE_BOOL));
         } catch (DesktopProblem|InvalidDesktopAction $exception) {
             return $exception->getMessage();
         } catch (DesktopStopped) {

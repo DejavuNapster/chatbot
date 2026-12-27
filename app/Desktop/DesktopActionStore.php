@@ -12,11 +12,12 @@ class DesktopActionStore implements ProposalStore
 {
     private const NOT_RUN = [CommandStatus::Pending, CommandStatus::Declined, CommandStatus::Cancelled];
 
-    public function __construct(private readonly ElementNumbers $numbers) {}
+    public function __construct(private readonly ElementNumbers $numbers, private readonly PictureStore $pictures) {}
 
     public function decline(DesktopAction $action): void
     {
         DesktopAction::query()->whereKey($action->id)->where('status', CommandStatus::Pending)->update(['status' => CommandStatus::Declined]);
+        $this->pictures->forget($action->id);
     }
 
     public function stop(DesktopAction $action): void
@@ -26,7 +27,9 @@ class DesktopActionStore implements ProposalStore
 
     public function cancelPending(string $conversationId): void
     {
-        DesktopAction::query()->where('conversation_id', $conversationId)->where('status', CommandStatus::Pending)->update(['status' => CommandStatus::Cancelled]);
+        $pending = DesktopAction::query()->where('conversation_id', $conversationId)->where('status', CommandStatus::Pending);
+        $pending->pluck('id')->each(fn (int $id) => $this->pictures->forget($id));
+        $pending->update(['status' => CommandStatus::Cancelled]);
     }
 
     public function isUndecided(string $messageId): bool
@@ -56,7 +59,9 @@ class DesktopActionStore implements ProposalStore
 
     public function deleteForConversation(string $conversationId): void
     {
-        DesktopAction::query()->where('conversation_id', $conversationId)->delete();
+        $actions = DesktopAction::query()->where('conversation_id', $conversationId);
+        $actions->pluck('id')->each(fn (int $id) => $this->pictures->forget($id));
+        $actions->delete();
         DesktopApp::query()->where('conversation_id', $conversationId)->delete();
         $this->numbers->forget($conversationId);
     }

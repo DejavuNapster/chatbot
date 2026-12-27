@@ -11,6 +11,8 @@ describe('describeAppRequest', () => {
         expect(local.title).toBe('Izinkan AI memakai Kalkulator?');
         expect(local.effect).toContain('ditanyakan lagi');
         expect(online.effect).toContain('dikirim ke penyedia model online');
+        expect(online.effect).toContain('tangkapan layar jendelanya juga dikirim');
+        expect(local.effect).toContain('dibaca dari tangkapan layar');
         expect(describeAppRequest(action({ asks: 'app', kind: 'buka', status: 'running' }))).toMatchObject({ title: 'Membuka Kalkulator', state: 'sedang dikerjakan' });
         expect(describeAppRequest(action({ asks: 'app', kind: 'buka', status: 'declined' })).title).toBe('Izin memakai Kalkulator');
     });

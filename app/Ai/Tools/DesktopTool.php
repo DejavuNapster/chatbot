@@ -8,6 +8,7 @@ use App\Desktop\DesktopReport;
 use App\Desktop\DesktopRunner;
 use App\Desktop\DesktopStopped;
 use App\Desktop\InvalidDesktopAction;
+use App\Desktop\PictureStore;
 use App\Desktop\TurnDesktop;
 use App\Models\DesktopAction;
 use App\Pc\CommandStatus;
@@ -19,7 +20,7 @@ use Laravel\Ai\Tools\Request;
  */
 abstract class DesktopTool extends ProposalTool
 {
-    public function __construct(protected readonly TurnDesktop $turn, private readonly DesktopRunner $runner) {}
+    public function __construct(protected readonly TurnDesktop $turn, private readonly DesktopRunner $runner, private readonly PictureStore $pictures) {}
 
     /**
      * Periksa permintaannya dan tentukan apakah pengguna harus ditanya.
@@ -46,10 +47,16 @@ abstract class DesktopTool extends ProposalTool
             'started_at' => $isDirect ? now() : null,
         ])->save();
         $this->turn->add($action);
+
+        if ($action->isOnPicture()) {
+            $element = $this->turn->view()->elements[$action->number()];
+            $this->pictures->keep($action, $element->look, $isDirect ? null : $this->turn->cutAround($element));
+        }
+
         $this->turn->files->touchTool(false);
 
         if ($isDirect) {
-            $this->turn->show($this->runner->execute($action));
+            $this->turn->show($this->runner->execute($action, $this->turn->pictureUse($action->handle)));
         }
     }
 

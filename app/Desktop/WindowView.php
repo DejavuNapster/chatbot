@@ -27,19 +27,23 @@ final readonly class WindowView extends TextView
 
     private const MAX_VALUE = 200;
 
+    /** Elemen yang lebih luas dari ini hanya wadah, jadi tidak menggantikan yang terlihat di gambar. */
+    private const MAX_KNOWN_AREA = 60_000;
+
     /**
      * @param  list<string>  $lines
      * @param  array<int, WindowElement>  $elements  menurut nomornya
      */
-    private function __construct(public AppWindow $window, array $lines, public array $elements)
+    private function __construct(public AppWindow $window, array $lines, public array $elements, public ?WindowPicture $picture = null)
     {
         parent::__construct($window->title, $lines);
     }
 
     /**
      * @param  Closure(string): int  $number  nomor untuk sebuah elemen, yang tetap sama selama elemennya ada
+     * @param  bool  $canSee  modelnya juga menerima gambarnya
      */
-    public static function of(WindowState $state, Closure $number): self
+    public static function of(WindowState $state, Closure $number, bool $canSee = false): self
     {
         $lines = $elements = $above = [];
 
@@ -78,15 +82,32 @@ final readonly class WindowView extends TextView
             }
         }
 
-        if (array_filter($elements, fn (WindowElement $element): bool => $element->key !== 'Close') === []) {
-            $lines[] = '(Aplikasi ini tidak memberi tahu Windows apa isi jendelanya, jadi tidak bisa dibaca atau dipakai. Beri tahu pengguna.)';
+        if ($state->picture !== null) {
+            foreach (self::pictured($state, $number, $canSee) as $part) {
+                $lines[] = is_string($part) ? $part : implode(' ', array_map(self::describePictured(...), $part));
+                $elements += is_string($part) ? [] : array_column($part, null, 'number');
+            }
+        } elseif (array_filter($elements, fn (WindowElement $element): bool => $element->key !== 'Close') === []) {
+            $lines[] = '(Aplikasi ini tidak memberi tahu Windows apa isi jendelanya, dan tangkapan layar dimatikan pengguna, jadi tidak bisa dibaca atau dipakai. Beri tahu pengguna bahwa tangkapan layar bisa dinyalakan lewat tombol +, lalu Izin PC.)';
         }
 
         if ($state->isCut) {
             $lines[] = '(Isi jendelanya terlalu banyak, jadi sebagian tidak terbaca.)';
         }
 
-        return new self($state->window, $lines, $elements);
+        return new self($state->window, $lines, $elements, $state->picture);
+    }
+
+    /**
+     * Benar kalau aplikasinya sendiri sudah menerangkan bagian ini.
+     *
+     * @param  array<string, mixed>  $raw
+     */
+    public static function isNamed(array $raw): bool
+    {
+        return ($raw['box'][2] ?? 0) * ($raw['box'][3] ?? 0) <= self::MAX_KNOWN_AREA
+            && (isset(self::LABELS[$raw['type']]) || $raw['type'] === 'Text')
+            && trim(($raw['name'] ?? '').($raw['value'] ?? '')) !== '';
     }
 
     /**
@@ -122,6 +143,40 @@ final readonly class WindowView extends TextView
     protected function isSamePlace(TextView $other): bool
     {
         return $other instanceof self && $other->window->handle === $this->window->handle;
+    }
+
+    /**
+     * Isi tangkapannya: keterangan untuk model, dan baris yang berisi elemen.
+     *
+     * @param  Closure(string): int  $number
+     * @return list<string|non-empty-list<WindowElement>>
+     */
+    private static function pictured(WindowState $state, Closure $number, bool $canSee): array
+    {
+        if ($state->picture->isBlank) {
+            return ['(Tangkapan jendelanya kosong. Mungkin isinya dilindungi atau masih dimuat. Coba baca sekali lagi, lalu beri tahu pengguna.)'];
+        }
+
+        $rows = $state->picture->rows($number, $state->elements);
+        $isSeen = fn (WindowElement $element): bool => $canSee || $element->type !== WindowPicture::ICON;
+        $unseen = count(array_filter(array_merge(...$rows), fn (WindowElement $element): bool => ! $isSeen($element)));
+
+        return array_values(array_filter([
+            '(Dari tangkapan layar, jadi beberapa huruf bisa salah baca. Aksi ketik menambahkan teks di kursor tanpa menghapus isi lama.'
+                .($canSee ? ' Nomor merah di gambar sama dengan nomor ikon dan kotak di sini.' : '').')',
+            $state->picture->canRead ? null : '(Windows ini belum punya pembaca tulisan. Pengguna bisa menambah bahasa di Pengaturan Windows, bagian Waktu & bahasa.)',
+            $unseen === 0 ? null : "(Ada {$unseen} ikon tanpa tulisan yang tidak bisa kamu lihat atau klik, dan menggulir tidak membantu. Kalau pengguna meminta salah satunya, akhiri jawabanmu sekarang dan sarankan memakai model yang bisa melihat gambar.)",
+            ...array_map(fn (array $row): array => array_values(array_filter($row, $isSeen)), $rows),
+        ]));
+    }
+
+    private static function describePictured(WindowElement $element): string
+    {
+        return "[{$element->number} ".match ($element->type) {
+            WindowPicture::ICON => 'ikon]',
+            WindowPicture::BOX => 'kotak kosong'.($element->near === '' ? '' : ' dekat "'.Str::limit($element->near, 60, '…').'"').']'.($element->isPrivate() ? ' (rahasia, hanya diisi pengguna)' : ''),
+            default => 'tulisan: '.Str::limit($element->name, self::MAX_VALUE, '…').']',
+        };
     }
 
     /**

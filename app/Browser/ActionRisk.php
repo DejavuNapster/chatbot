@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 class ActionRisk
 {
     /** Kata di nama tombol yang bisa berarti membeli, mengirim, menghapus, atau menyetujui sesuatu. */
-    private const WORDS = '~\b(?:beli|dibeli|bayar|pembayaran|pesan|order|checkout|check out|buy|purchase|pay|payment|donasi|donate|transfer|top ?up|langganan|berlangganan|subscribe|unsubscribe|kirim|kirimkan|send|submit|post|posting|publish|terbitkan|unggah|upload|tweet|bagikan|share|balas|reply|komentari|comment|hapus|delete|remove|buang|setuju|setujui|agree|accept|terima|izinkan|allow|authorize|grant|konfirmasi|confirm|daftar|sign ?up|register|gabung|join|keluar|log ?out|sign ?out|simpan|save|apply|lamar|book|booking|reservasi|ikuti|follow|suka|like|vote|laporkan|report|nonaktifkan|deactivate|unduh|download|install|pasang|batalkan|cancel \w)\b~iu';
+    private const WORDS = '~\b(?:beli|dibeli|bayar|pembayaran|pesan|order|checkout|check out|buy|purchase|pay|payment|donasi|donate|transfer|top ?up|langganan|berlangganan|subscribe|unsubscribe|kirim|kirimkan|send|submit|post|posting|publish|terbitkan|unggah|upload|tweet|bagikan|share|balas|reply|komentari|comment|hapus|delete|remove|buang|setuju|setujui|agree|accept|terima|izinkan|allow|authorize|grant|konfirmasi|confirm|daftar|sign ?up|register|gabung|join|keluar|log ?out|sign ?out|simpan|save|apply|lamar|book|booking|reservasi|ikuti|follow|suka|like|vote|laporkan|report|nonaktifkan|deactivate|unduh|download|install|pasang|get|dapatkan|klaim|claim|redeem|tukarkan|batalkan|cancel \w)\b~iu';
 
     /** Tautan biasanya hanya membuka halaman, jadi hanya bagian alamat yang jelas mengubah sesuatu yang dihitung. */
     private const PATHS = '~[/?&=_-](?:log-?out|sign-?out|delete|remove|hapus|unsubscribe|checkout|confirm|keluar)(?:$|[/?&=_.-])~i';

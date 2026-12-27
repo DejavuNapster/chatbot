@@ -2,6 +2,7 @@
 
 namespace App\Programs;
 
+use Closure;
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Laravel\Ai\Contracts\Approvable;
 use Laravel\Ai\Contracts\Tool;
@@ -15,8 +16,9 @@ class ProgramTools
 {
     /**
      * @param  list<Tool>  $tools
+     * @param  ?Closure(): ?array{mime: string, data: string}  $picture  gambar yang menyertai hasil alat terakhir
      */
-    public function __construct(private readonly array $tools) {}
+    public function __construct(private readonly array $tools, private readonly ?Closure $picture = null) {}
 
     public function isEmpty(): bool
     {
@@ -63,6 +65,14 @@ class ProgramTools
     public function report(string $name, array $arguments, string $callId): string
     {
         return (string) $this->find($name)?->handle(new Request($arguments, $callId));
+    }
+
+    /**
+     * @return ?array{mime: string, data: string}
+     */
+    public function picture(): ?array
+    {
+        return $this->picture === null ? null : ($this->picture)();
     }
 
     private function find(string $name): ?Tool

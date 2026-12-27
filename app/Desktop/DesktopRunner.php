@@ -14,7 +14,7 @@ class DesktopRunner
     /** Membuka aplikasi paling lama 20 detik, ditambah menunggu giliran memakai layar. */
     private const MAX_SECONDS = 120;
 
-    public function __construct(private readonly Desktop $desktop) {}
+    public function __construct(private readonly Desktop $desktop, private readonly PictureStore $pictures) {}
 
     /** Kerjakan tindakan yang disetujui pengguna. */
     public function run(DesktopAction $action): void
@@ -35,12 +35,13 @@ class DesktopRunner
     }
 
     /**
+     * @param  ?PictureUse  $picture  untuk jendela sesudahnya. Kosong kalau jendelanya akan dibaca lagi nanti
      * @return ?WindowState jendelanya sesudah dikerjakan, atau kosong kalau tidak berhasil atau tertutup
      */
-    public function execute(DesktopAction $action): ?WindowState
+    public function execute(DesktopAction $action, ?PictureUse $picture = null): ?WindowState
     {
         try {
-            $state = $action->kind === DesktopKind::Open ? $this->open($action) : $this->desktop->act($action->appWindow(), $action->kind, $action->target, $this->details($action));
+            $state = $action->kind === DesktopKind::Open ? $this->open($action, $picture) : $this->desktop->act($action->appWindow(), $action->kind, $action->target, $this->details($action), $picture);
         } catch (DesktopProblem $exception) {
             $this->finish($action, CommandStatus::Failed, ['note' => $exception->getMessage()]);
 
@@ -63,9 +64,9 @@ class DesktopRunner
     /**
      * @throws DesktopProblem
      */
-    private function open(DesktopAction $action): WindowState
+    private function open(DesktopAction $action, ?PictureUse $picture): WindowState
     {
-        $state = $this->desktop->open($action->appWindow());
+        $state = $this->desktop->open($action->appWindow(), $picture);
 
         if ($state->window->key !== $action->app) {
             // Program pembukanya punya nama file sendiri, sedangkan yang disetujui pengguna adalah aplikasinya.
@@ -76,11 +77,16 @@ class DesktopRunner
     }
 
     /**
-     * @return array{text?: string, enter?: bool, keys?: string}
+     * @return array{text?: string, enter?: bool, keys?: string, look?: string}
+     *
+     * @throws DesktopProblem
      */
     private function details(DesktopAction $action): array
     {
-        return match ($action->kind) {
+        // Tanpa tampilan yang dulu dibaca, tempat itu tidak bisa dipastikan masih sama.
+        $look = $action->isOnPicture() ? ['look' => $this->pictures->look($action) ?? throw DesktopProblem::reported('changed')] : [];
+
+        return $look + match ($action->kind) {
             DesktopKind::Type => ['text' => $action->text(), 'enter' => $action->sends()],
             DesktopKind::Choose, DesktopKind::Scroll => ['text' => $action->text()],
             DesktopKind::Shortcut => ['keys' => KeyCombo::from($action->text())->keys],
@@ -106,6 +112,7 @@ class DesktopRunner
     private function finish(DesktopAction $action, CommandStatus $status, array $changes = []): void
     {
         DesktopAction::query()->whereKey($action->id)->where('status', CommandStatus::Running)->update([...$changes, 'status' => $status, 'finished_at' => now()]);
+        $this->pictures->forget($action->id);
         $action->refresh();
     }
 }

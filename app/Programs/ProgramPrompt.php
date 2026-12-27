@@ -2,6 +2,7 @@
 
 namespace App\Programs;
 
+use App\Ai\PrepareMessagesForModel;
 use Laravel\Ai\Files\StoredImage;
 use Laravel\Ai\Messages\AssistantMessage;
 use Laravel\Ai\Messages\Message;
@@ -24,9 +25,10 @@ class ProgramPrompt
     /**
      * @param  list<Message>  $messages  riwayat yang sudah disiapkan, diakhiri pesan yang harus dijawab
      * @param  bool  $isResuming  benar kalau jawaban terakhir dijeda dan sekarang dilanjutkan
+     * @param  ?array{mime: string, data: string}  $picture  gambar yang menyertai hasil alat terakhir
      * @return list<array<string, string>> potongan teks, dan gambar dalam base64
      */
-    public static function content(array $messages, bool $isResuming = false): array
+    public static function content(array $messages, bool $isResuming = false, ?array $picture = null): array
     {
         if (count($messages) === 1 && $messages[0] instanceof UserMessage) {
             return [...self::images($messages[0]), self::text((string) $messages[0]->content)];
@@ -35,8 +37,23 @@ class ProgramPrompt
         return [
             self::text(self::HISTORY),
             ...array_merge(...array_map(self::blocks(...), $messages)),
-            ...$isResuming ? [self::text(self::CONTINUE)] : [],
+            ...match (true) {
+                $picture !== null => self::picture($picture),
+                $isResuming => [self::text(self::CONTINUE)],
+                default => [],
+            },
         ];
+    }
+
+    /**
+     * Gambar yang menyusul hasil alat, di tengah jawaban yang belum selesai.
+     *
+     * @param  array{mime: string, data: string}  $picture
+     * @return list<array<string, string>>
+     */
+    public static function picture(array $picture): array
+    {
+        return [['type' => 'image', ...$picture], self::text(PrepareMessagesForModel::PICTURE), self::text(self::CONTINUE)];
     }
 
     /**

@@ -65,11 +65,11 @@ class UseApp extends DesktopTool
 
         $element = $this->turn->view()->elements[$action->number()] ?? throw new InvalidDesktopAction("Belum dikerjakan. Nomor {$action->number()} tidak ada di jendela ini sekarang. Baca lagi dengan baca_aplikasi.");
         $this->ensureUsable($element, $kind);
-        $action->fill(['target' => $element->target(), 'label' => Str::squish($element->name)]);
+        $action->fill(['target' => $element->target(), 'label' => $element->label()]);
 
         $reason = match ($kind) {
             DesktopKind::Click => DesktopRisk::ofClick($action->app, $element),
-            DesktopKind::Type => DesktopRisk::ofFilling($action->app, $element) ?? ($action->sends() ? DesktopRisk::ofEnter($element) : null) ?? $this->reasonToCheckText($action),
+            DesktopKind::Type => ($element->isFromPicture() ? $this->reasonToCheckText($action) : null) ?? DesktopRisk::ofFilling($action->app, $element) ?? ($action->sends() ? DesktopRisk::ofEnter($element) : null) ?? $this->reasonToCheckText($action),
             DesktopKind::Choose => DesktopRisk::ofFilling($action->app, $element),
             default => null,
         };

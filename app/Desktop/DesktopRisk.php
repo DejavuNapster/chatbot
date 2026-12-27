@@ -21,6 +21,9 @@ class DesktopRisk
 
     private const ITEMS = ['ListItem', 'TreeItem', 'DataItem', 'TabItem', 'HeaderItem'];
 
+    /** Tulisan di gambar bisa salah baca. Kata yang lebih pendek terlalu mirip dengan kata lain. */
+    private const SHORTEST_BLURRED = 4;
+
     private const SETTINGS = 'Ini bisa mengubah pengaturan Windows.';
 
     /**
@@ -32,6 +35,8 @@ class DesktopRisk
         $isItem = in_array($element->type, self::ITEMS, true);
 
         return match (true) {
+            AppGuard::isStore($app) && ! $element->isText() => 'Di toko aplikasi, satu klik bisa memasang, membeli, atau menjalankan program.',
+            $element->isFromPicture() => self::ofPicturedClick($app, $element),
             $element->isText() => null,
             // Dialog Buka dan Simpan menjangkau file di luar folder yang terdaftar.
             $element->inside === 'dialog' && ! $isItem => preg_match('~^(?:batal|cancel)$~iu', $name) === 1 ? null : 'Tombol di kotak dialog bisa menyimpan, membuka file, atau menyetujui sesuatu.',
@@ -49,6 +54,7 @@ class DesktopRisk
         $existing = trim((string) $element->value);
 
         return match (true) {
+            $element->isFromPicture() => 'AI hanya melihat tempat ini di tangkapan layar, jadi jenis kolomnya tidak bisa dipastikan. Pastikan ini bukan kolom kata sandi.',
             AppGuard::isSettings($app) && ! $element->isSearch() => self::SETTINGS,
             $element->isText() && (mb_strlen($existing) > self::SHORT_TEXT || str_contains($existing, chr(10)) || str_contains($existing, chr(13))) => 'Seluruh tulisan yang sudah ada di kolom ini akan diganti.',
             default => null,
@@ -59,6 +65,47 @@ class DesktopRisk
     public static function ofEnter(WindowElement $element): ?string
     {
         return $element->isSearch() && $element->inside !== 'dialog' ? null : 'Menekan Enter di sini bisa mengirim pesan atau menjalankan sesuatu.';
+    }
+
+    private static function ofPicturedClick(string $app, WindowElement $element): ?string
+    {
+        return match (true) {
+            $element->type !== WindowPicture::TEXT => 'AI hanya mengenalinya dari gambar, jadi kegunaannya tidak bisa diperiksa.',
+            AppGuard::isSettings($app) => self::SETTINGS,
+            self::isRiskyWhenMisread($element->name) => 'Ini bisa menyimpan, mengirim, membeli, menghapus, menutup, atau menyetujui sesuatu.',
+            default => null,
+        };
+    }
+
+    /** Benar juga kalau namanya baru berbahaya setelah satu huruf diganti, ditambah, atau dibuang, misalnya Slmpan. */
+    private static function isRiskyWhenMisread(string $name): bool
+    {
+        $name = Str::lower($name);
+        $variants = [$name, str_replace(' ', '', $name), str_replace(['rn', 'vv'], ['m', 'w'], $name)];
+
+        foreach (preg_split('~[^\p{L}\p{N}]+~u', implode(' ', $variants), flags: PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+            $letters = mb_str_split($word);
+
+            if (count($letters) < self::SHORTEST_BLURRED) {
+                continue;
+            }
+
+            for ($at = 0; $at <= count($letters); $at++) {
+                $before = implode('', array_slice($letters, 0, $at));
+                $rest = array_slice($letters, $at);
+                $after = implode('', array_slice($rest, 1));
+
+                foreach (range('a', 'z') as $letter) {
+                    array_push($variants, $before.$letter.implode('', $rest), ...$rest === [] ? [] : [$before.$letter.$after]);
+                }
+
+                if ($rest !== [] && count($letters) > self::SHORTEST_BLURRED) {
+                    $variants[] = $before.$after;
+                }
+            }
+        }
+
+        return self::isRiskyName(implode("\n", $variants));
     }
 
     private static function isRiskyName(string $name): bool

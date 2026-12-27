@@ -131,7 +131,7 @@ foreach ($script['giliran'][$turn] ?? [] as $stepNumber => $step) {
 
     foreach ($calls as $id => [, $name, $input]) {
         $result = ask('tools/call', ['name' => $name, 'arguments' => $input, '_meta' => ['claudecode/toolUseId' => $id]]);
-        record(['hasilAlat' => $result['content'][0]['text']]);
+        record(['hasilAlat' => $result['content'][0]['text'], ...isset($result['content'][1]) ? ['gambarAlat' => $result['content'][1]] : []]);
     }
 }
 

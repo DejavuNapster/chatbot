@@ -24,7 +24,7 @@ use Illuminate\Support\Carbon;
  * @property ?string $launch nomor aplikasi di menu Start
  * @property ?int $handle nomor jendela, atau nol kalau sudah tertutup
  * @property ?string $window judul jendelanya
- * @property ?array{id: string, type: string, name: string} $target elemen yang dipakai
+ * @property ?array{id: string, type: string, name: string, spot?: array{x: int, y: int, w: int, h: int}} $target elemen yang dipakai, dengan letaknya kalau hanya dikenali dari gambar
  * @property ?string $label nama tombol, kolom, atau pintasannya
  * @property list<array{name: string, value: string}> $fields yang sudah terisi di jendelanya
  * @property bool $is_local diajukan oleh model lokal
@@ -76,6 +76,12 @@ class DesktopAction extends Model
         return $this->kind === DesktopKind::Type && filter_var($this->arguments['enter'] ?? false, FILTER_VALIDATE_BOOL);
     }
 
+    /** Elemennya hanya dikenali dari tangkapan jendela. */
+    public function isOnPicture(): bool
+    {
+        return isset($this->target['spot']);
+    }
+
     public function appWindow(): AppWindow
     {
         return new AppWindow($this->app, $this->app_name, $this->handle ?: null, $this->launch, (string) $this->window);
@@ -92,6 +98,7 @@ class DesktopAction extends Model
             'text' => $this->kind === DesktopKind::Type || $this->kind === DesktopKind::Choose ? $this->text() : '',
             'sends' => $this->sends(),
             'status' => $this->status->value,
+            'has_picture' => $this->status === CommandStatus::Pending && $this->isOnPicture(),
         ];
     }
 }

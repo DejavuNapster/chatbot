@@ -45,17 +45,19 @@ class Desktop
     /**
      * Buka aplikasinya, atau baca jendelanya kalau sudah terbuka.
      *
+     * @param  ?PictureUse  $picture  kapan jendelanya ditangkap. Kosong kalau tidak boleh atau tidak dibutuhkan
+     *
      * @throws DesktopProblem
      */
-    public function open(AppWindow $app): WindowState
+    public function open(AppWindow $app, ?PictureUse $picture = null): WindowState
     {
         $known = $app->handle === null ? array_map(fn (AppWindow $window): ?int => $window->handle, $this->list()['windows']) : [];
-        $result = $this->call(['do' => 'open', 'key' => $app->key, 'handle' => $app->handle, 'id' => $app->launch, 'known' => $known]);
+        $result = $this->call(['do' => 'open', 'key' => $app->key, 'handle' => $app->handle, 'id' => $app->launch, 'known' => $known, 'picture' => $picture?->value]);
 
         if (($result['problem'] ?? null) === 'unopened' && isset($result['found'])) {
             // Sebagian aplikasi dibuka oleh program pembuka dengan nama file lain.
             $app = $this->related($app, self::window($result['found'], null));
-            $result = $this->call(['do' => 'read', 'key' => $app->key, 'handle' => $app->handle]);
+            $result = $this->call(['do' => 'read', 'key' => $app->key, 'handle' => $app->handle, 'picture' => $picture?->value]);
         }
 
         return $this->state($app, $result) ?? throw DesktopProblem::reported('closed');
@@ -64,21 +66,21 @@ class Desktop
     /**
      * @throws DesktopProblem
      */
-    public function read(AppWindow $window): WindowState
+    public function read(AppWindow $window, ?PictureUse $picture = null): WindowState
     {
-        return $this->state($window, $this->call(['do' => 'read', 'key' => $window->key, 'handle' => $window->handle])) ?? throw DesktopProblem::reported('closed');
+        return $this->state($window, $this->call(['do' => 'read', 'key' => $window->key, 'handle' => $window->handle, 'picture' => $picture?->value])) ?? throw DesktopProblem::reported('closed');
     }
 
     /**
-     * @param  ?array{id: string, type: string, name: string}  $target
-     * @param  array{text?: string, enter?: bool, keys?: string}  $details
+     * @param  ?array{id: string, type: string, name: string, spot?: array{x: int, y: int, w: int, h: int}}  $target
+     * @param  array{text?: string, enter?: bool, keys?: string, look?: string}  $details
      * @return ?WindowState kosong kalau jendelanya tertutup sesudahnya
      *
      * @throws DesktopProblem
      */
-    public function act(AppWindow $window, DesktopKind $kind, ?array $target = null, array $details = []): ?WindowState
+    public function act(AppWindow $window, DesktopKind $kind, ?array $target = null, array $details = [], ?PictureUse $picture = null): ?WindowState
     {
-        return $this->state($window, $this->call([...$target ?? [], ...$details, 'do' => $kind->value, 'key' => $window->key, 'handle' => $window->handle]));
+        return $this->state($window, $this->call([...$target ?? [], ...$details, 'do' => $kind->value, 'key' => $window->key, 'handle' => $window->handle, 'picture' => $picture?->value]));
     }
 
     /**
@@ -117,6 +119,7 @@ class Desktop
             new AppWindow($window->key, $window->name, (int) $result['handle'], $window->launch, (string) ($result['title'] ?? ''), $window->file),
             $result['elements'] ?? [],
             (bool) ($result['isCut'] ?? false),
+            isset($result['picture']) ? WindowPicture::from($result['picture']) : null,
         );
     }
 

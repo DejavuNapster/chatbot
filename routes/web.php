@@ -112,6 +112,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/browser-actions/{action}/decline', [BrowserActionController::class, 'decline'])->name('browser-actions.decline');
 
     Route::post('/desktop-actions/{action}/run', [DesktopActionController::class, 'run'])->name('desktop-actions.run');
+    Route::get('/desktop-actions/{action}/picture', [DesktopActionController::class, 'picture'])->name('desktop-actions.picture');
     Route::post('/desktop-actions/{action}/stop', [DesktopActionController::class, 'stop'])->name('desktop-actions.stop');
     Route::post('/desktop-actions/{action}/decline', [DesktopActionController::class, 'decline'])->name('desktop-actions.decline');
 
@@ -145,6 +146,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::delete('/browser-sites/{site}', [BrowserController::class, 'revoke'])->name('browser-sites.destroy');
         Route::delete('/browser', [BrowserController::class, 'destroy'])->name('browser.destroy');
         Route::put('/desktop-access', [DesktopController::class, 'update'])->name('desktop-access.update');
+        Route::put('/desktop-pictures', [DesktopController::class, 'pictures'])->name('desktop-pictures.update');
         Route::delete('/desktop-apps/{app}', [DesktopController::class, 'revoke'])->name('desktop-apps.destroy');
         Route::put('/command-access', [CommandAccessController::class, 'update'])->name('command-access.update');
     });

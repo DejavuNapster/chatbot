@@ -7,6 +7,10 @@ function setAccess(event) {
     router.put('/settings/desktop-access', { access: event.target.value }, { preserveScroll: true });
 }
 
+function setPictures(event) {
+    router.put('/settings/desktop-pictures', { enabled: event.target.checked }, { preserveScroll: true });
+}
+
 const revoke = (app) => router.delete(`/settings/desktop-apps/${app.id}`, { preserveScroll: true });
 </script>
 
@@ -28,6 +32,13 @@ const revoke = (app) => router.delete(`/settings/desktop-apps/${app.id}`, { pres
                     <option value="all">Semua model</option>
                     <option value="off">Mati</option>
                 </select>
+            </label>
+            <label class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+                <span class="min-w-0 flex-1 basis-64">
+                    <span class="font-medium">Membaca dari tangkapan layar</span>
+                    <span class="block text-sm text-stone-500">Untuk aplikasi yang isinya tidak bisa dibaca sebagai teks. Yang ditangkap hanya jendela aplikasi yang Anda izinkan, dan gambarnya tidak disimpan di riwayat. Model online yang bisa melihat gambar ikut menerimanya.</span>
+                </span>
+                <input type="checkbox" class="size-5 accent-teal-700" :checked="desktop.pictures" :disabled="desktop.access === 'off'" @change="setPictures" />
             </label>
             <div v-for="app in desktop.apps" :key="app.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                 <p class="min-w-0 flex-1 basis-64 break-words">

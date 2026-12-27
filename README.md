@@ -10,7 +10,7 @@ Aplikasi ini dibuat untuk satu pengguna dan hanya bisa dibuka dari PC tempatnya 
 - **Ingatan jangka panjang.** Fakta tentang Anda tersimpan dan ikut dipakai semua model. Setiap ingatan bisa dikhususkan untuk model lokal.
 - **File dan gambar.** JPG, PNG, WebP, PDF, DOCX, XLSX, TXT, MD, dan CSV, paling besar 25 MB per file dan 10 file per pesan.
 - **Bekerja dengan PC.** Membaca kondisi PC, membaca dan merapikan file di folder yang Anda daftarkan, serta menjalankan perintah PowerShell.
-- **Memakai aplikasi Windows.** Membuka aplikasi, membaca isi jendelanya, mengeklik, dan mengetik, misalnya di Kalkulator atau Word. Setiap aplikasi baru serta tindakan menyimpan, mengirim, menghapus, dan menutup menunggu persetujuan Anda. Browser harian, PowerShell, File Explorer, dan aplikasi kata sandi selalu ditolak.
+- **Memakai aplikasi Windows.** Membuka aplikasi, membaca isi jendelanya, mengeklik, dan mengetik, misalnya di Kalkulator atau Word. Setiap aplikasi baru serta tindakan menyimpan, mengirim, menghapus, dan menutup menunggu persetujuan Anda. Browser harian, PowerShell, File Explorer, dan aplikasi kata sandi selalu ditolak. Aplikasi yang isinya tidak bisa dibaca sebagai teks dibaca dari tangkapan jendelanya, lewat pembaca tulisan bawaan Windows. Ikon tanpa tulisan hanya dikenali model yang bisa melihat gambar.
 - **Memakai browser.** Membuka situs, membaca, mengeklik, dan mengisi formulir di jendela browser terpisah. Setiap situs baru dan tindakan penting menunggu persetujuan Anda.
 - **Alat (MCP).** Sambungkan server MCP dengan mengisi formulir atau mengimpor JSON.
 - **Skill.** Tulis sendiri, simpan dari obrolan, atau impor dari `SKILL.md` dan ZIP.

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Aplikasi yang diizinkan pengguna di satu percakapan.
+ * Aplikasi yang diizinkan pengguna di satu percakapan, termasuk menangkap jendelanya.
  *
  * @property int $id
  * @property string $conversation_id
