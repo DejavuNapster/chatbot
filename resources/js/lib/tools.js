@@ -41,9 +41,10 @@ function sharingOf(status, hasOutput) {
 export function runningAction(messages) {
     return (
         messages
-            .flatMap(({ commands = [], tool_uses: toolUses = [] }) => [
+            .flatMap(({ commands = [], tool_uses: toolUses = [], browser_actions: browserActions = [] }) => [
                 ...commands.map(({ id, status }) => ({ url: `/commands/${id}`, status })),
                 ...toolUses.map(({ id, status }) => ({ url: `/tool-uses/${id}`, status })),
+                ...browserActions.map(({ id, status }) => ({ url: `/browser-actions/${id}`, status })),
             ])
             .find(isRunning) ?? null
     );

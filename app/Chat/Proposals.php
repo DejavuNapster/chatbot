@@ -2,6 +2,7 @@
 
 namespace App\Chat;
 
+use App\Browser\BrowserActionStore;
 use App\Files\PlanStore;
 use App\Mcp\ToolUseStore;
 use App\Pc\CommandStore;
@@ -17,9 +18,9 @@ class Proposals implements ProposalStore
     /** @var list<ProposalStore> */
     private readonly array $stores;
 
-    public function __construct(PlanStore $plans, CommandStore $commands, ToolUseStore $toolUses, PermissionStore $permissions)
+    public function __construct(PlanStore $plans, CommandStore $commands, ToolUseStore $toolUses, PermissionStore $permissions, BrowserActionStore $browserActions)
     {
-        $this->stores = [$plans, $commands, $toolUses, $permissions];
+        $this->stores = [$plans, $commands, $toolUses, $permissions, $browserActions];
     }
 
     /** Kalau semuanya ditolak, tidak ada hasil yang perlu dilaporkan ke model. */

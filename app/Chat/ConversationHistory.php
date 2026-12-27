@@ -2,8 +2,11 @@
 
 namespace App\Chat;
 
+use App\Browser\ActionKind;
+use App\Browser\BrowserReport;
 use App\Files\PlanReport;
 use App\Mcp\ToolUseReport;
+use App\Models\BrowserAction;
 use App\Models\Command;
 use App\Models\ConversationSummary;
 use App\Models\FilePlan;
@@ -28,13 +31,13 @@ use Laravel\Ai\Responses\Data\ToolResult;
  * Menyusun riwayat percakapan untuk model. Hasil alat yang membaca tidak ikut, supaya kutipan dan isi file
  * dari model lokal tidak terkirim saat pengguna berganti ke model online.
  *
- * Rencana file, perintah, alat dari server, permintaan izin, dan skill ikut sebagai panggilan alat yang sebenarnya.
+ * Rencana file, perintah, alat dari server, tindakan di browser, permintaan izin, dan skill ikut sebagai panggilan alat yang sebenarnya.
  * Tanpa itu, model meniru jawaban lamanya dan mengaku sudah memindahkan file tanpa mengajukan apa pun.
  */
 class ConversationHistory
 {
     /** Alat yang usulannya ikut di riwayat, beserta hasilnya. */
-    public const PROPOSAL_TOOLS = ['ajukan_perubahan', 'jalankan_perintah', 'ajukan_skill', 'minta_izin'];
+    public const PROPOSAL_TOOLS = ['ajukan_perubahan', 'jalankan_perintah', 'ajukan_skill', 'minta_izin', 'buka_situs', 'pakai_halaman'];
 
     /** Isi file yang ditulis model bisa panjang, dan sudah ada di filenya. */
     private const MAX_ARGUMENT_LENGTH = 2_000;
@@ -78,6 +81,8 @@ class ConversationHistory
             ...ToolUse::query()->whereIn('message_id', $rows->pluck('id'))->whereIn('alias', $tools)->orderBy('id')->get(),
             // Alasan dan nama folder dari model lokal bisa menyebut hal yang tidak boleh diketahui model online.
             ...in_array('minta_izin', $tools, true) ? PermissionRequest::query()->whereIn('message_id', $rows->pluck('id'))->when(! $isLocal, fn ($query) => $query->where('is_local', false))->with('folder')->orderBy('id')->get() : [],
+            // Alamat dan ketikannya juga, sedangkan isi halamannya tidak pernah disimpan.
+            ...in_array('buka_situs', $tools, true) ? BrowserAction::query()->whereIn('message_id', $rows->pluck('id'))->when(! $isLocal, fn ($query) => $query->where('is_local', false))->orderBy('id')->get() : [],
             ...in_array('ajukan_skill', $tools, true) ? SkillDraft::query()->whereIn('message_id', $rows->pluck('id'))->orderBy('id')->get() : [],
         ])->sortBy('created_at')->groupBy('message_id');
 
@@ -142,7 +147,7 @@ class ConversationHistory
     }
 
     /**
-     * @param  Collection<int, Skill|SkillDraft|FilePlan|Command|ToolUse|PermissionRequest>  $calls
+     * @param  Collection<int, Skill|SkillDraft|FilePlan|Command|ToolUse|PermissionRequest|BrowserAction>  $calls
      * @return list<Message>
      */
     private function answer(ConversationMessage $row, bool $isLocal, Collection $calls): array
@@ -168,13 +173,14 @@ class ConversationHistory
     }
 
     /** Nomornya dibuat sendiri, karena bentuk nomor dari satu provider bisa ditolak provider lain. */
-    private function result(Skill|SkillDraft|FilePlan|Command|ToolUse|PermissionRequest $call): ToolResult
+    private function result(Skill|SkillDraft|FilePlan|Command|ToolUse|PermissionRequest|BrowserAction $call): ToolResult
     {
         return match (true) {
             $call instanceof Skill => new ToolResult("skill-{$call->id}", 'pakai_skill', ['nama' => $call->name], $call->instructions()),
             $call instanceof SkillDraft => new ToolResult("draf-{$call->id}", 'ajukan_skill', ['nama' => $call->name, 'kapan_dipakai' => $call->when_to_use, 'langkah' => $call->steps], $call->report()),
             $call instanceof Command => new ToolResult("perintah-{$call->id}", 'jalankan_perintah', $this->shortened($call->arguments), CommandReport::for($call, (int) config('chat.commands.output_in_history'))),
             $call instanceof PermissionRequest => new ToolResult("izin-{$call->id}", 'minta_izin', $call->arguments(), $call->report()),
+            $call instanceof BrowserAction => new ToolResult("browser-{$call->id}", $call->kind === ActionKind::Open ? 'buka_situs' : 'pakai_halaman', $this->shortened($call->arguments), BrowserReport::for($call).' Isi halamannya tidak ada di riwayat ini.'),
             $call instanceof ToolUse => new ToolResult("alat-{$call->id}", $call->alias, $this->shortened($call->arguments), ToolUseReport::for($call, (int) config('chat.tools.output_in_history'))),
             default => new ToolResult("rencana-{$call->id}", $call->tool, $this->shortened($call->arguments), PlanReport::for($call)),
         };

@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BackupController;
+use App\Http\Controllers\BrowserActionController;
+use App\Http\Controllers\BrowserController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CommandAccessController;
 use App\Http\Controllers\CommandController;
@@ -103,6 +105,10 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/tool-uses/{use}/stop', [ToolUseController::class, 'stop'])->name('tool-uses.stop');
     Route::post('/tool-uses/{use}/decline', [ToolUseController::class, 'decline'])->name('tool-uses.decline');
 
+    Route::post('/browser-actions/{action}/run', [BrowserActionController::class, 'run'])->name('browser-actions.run');
+    Route::post('/browser-actions/{action}/stop', [BrowserActionController::class, 'stop'])->name('browser-actions.stop');
+    Route::post('/browser-actions/{action}/decline', [BrowserActionController::class, 'decline'])->name('browser-actions.decline');
+
     Route::post('/permissions/{permission}/grant', [PermissionRequestController::class, 'grant'])->name('permissions.grant');
     Route::post('/permissions/{permission}/folder', [PermissionRequestController::class, 'folder'])->name('permissions.folder');
     Route::post('/permissions/{permission}/decline', [PermissionRequestController::class, 'decline'])->name('permissions.decline');
@@ -129,6 +135,9 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::patch('/folders/{folder}', [FolderController::class, 'update'])->name('folders.update');
         Route::delete('/folders/{folder}', [FolderController::class, 'destroy'])->name('folders.destroy');
         Route::put('/pc-access', [PcAccessController::class, 'update'])->name('pc-access.update');
+        Route::put('/browser-access', [BrowserController::class, 'update'])->name('browser-access.update');
+        Route::delete('/browser-sites/{site}', [BrowserController::class, 'revoke'])->name('browser-sites.destroy');
+        Route::delete('/browser', [BrowserController::class, 'destroy'])->name('browser.destroy');
         Route::put('/command-access', [CommandAccessController::class, 'update'])->name('command-access.update');
     });
 

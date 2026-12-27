@@ -2,6 +2,8 @@
 
 namespace App\Ai;
 
+use App\Browser\SiteAddress;
+
 /**
  * Keterangan untuk pengguna selama model memakai alat.
  */
@@ -22,6 +24,14 @@ class ToolActivity
             'tulis_file', 'ubah_file' => $name === '' ? 'Menyiapkan perubahan file…' : "Menyiapkan perubahan {$name}…",
             'jalankan_perintah' => 'Menyiapkan perintah PowerShell…',
             'minta_izin' => 'Menyiapkan permintaan izin…',
+            'buka_situs' => ($site = SiteAddress::host(is_string($arguments['alamat'] ?? null) ? $arguments['alamat'] : '')) === null ? 'Membuka situs…' : "Membuka {$site}…",
+            'baca_halaman' => 'Membaca halaman…',
+            'pakai_halaman' => match ($arguments['aksi'] ?? null) {
+                'klik' => 'Mengeklik di halaman…',
+                'ketik' => 'Mengetik di halaman…',
+                'pilih' => 'Memilih di halaman…',
+                default => 'Memakai halaman…',
+            },
             'kondisi_pc' => 'Memeriksa kondisi PC…',
             'cari_percakapan' => 'Mencari percakapan lama…',
             'pakai_skill' => is_string($arguments['nama'] ?? null) ? "Membuka skill {$arguments['nama']}…" : 'Membuka skill…',

@@ -4,6 +4,7 @@ import PageLinks from '../../Components/PageLinks.vue';
 import PanelLayout from '../../Components/PanelLayout.vue';
 import RevealedText from '../../Components/RevealedText.vue';
 import ToolUseDetails from '../../Components/ToolUseDetails.vue';
+import { describeRequest } from '../../lib/browser';
 import { describeCommand } from '../../lib/command';
 import { formatTime } from '../../lib/panel';
 import { groupItems, outcomeOf, PLAN_TITLES } from '../../lib/plan';
@@ -12,12 +13,13 @@ import { describeToolUse } from '../../lib/tools';
 defineProps({ actions: { type: Object, required: true } });
 
 const describePlan = (plan) => ({ title: PLAN_TITLES[plan.status], detail: [plan.is_automatic && 'otomatis', outcomeOf(plan).summary].filter(Boolean).join(' · ') });
-const describe = ({ kind, details }) => ({ command: describeCommand, plan: describePlan, tool: describeToolUse })[kind](details);
+const describeBrowser = (action) => ({ title: describeRequest(action).title, detail: describeRequest(action).state });
+const describe = ({ kind, details }) => ({ command: describeCommand, plan: describePlan, tool: describeToolUse, browser: describeBrowser })[kind](details);
 const summaryOf = ({ items }) => groupItems(items).map(({ title, entries }) => `${title}: ${entries.length}`).join(', ');
 </script>
 
 <template>
-    <PanelLayout title="Riwayat tindakan" description="Perintah, perubahan file, dan alat yang pernah diajukan model. Halaman ini hanya untuk dilihat, dan persetujuannya tetap di obrolan.">
+    <PanelLayout title="Riwayat tindakan" description="Perintah, perubahan file, alat, dan tindakan di browser yang pernah diajukan model. Halaman ini hanya untuk dilihat, dan persetujuannya tetap di obrolan.">
         <ul v-if="actions.data.length" class="panel-list">
             <li v-for="action in actions.data" :key="`${action.kind}-${action.details.id}`">
                 <details class="group">
@@ -28,6 +30,7 @@ const summaryOf = ({ items }) => groupItems(items).map(({ title, entries }) => `
                         <span class="basis-full truncate text-sm text-stone-600 group-open:hidden dark:text-stone-400">
                             <code v-if="action.kind === 'command'" class="font-mono text-xs">{{ action.details.command }}</code>
                             <template v-else-if="action.kind === 'tool'">{{ action.details.server_name }}</template>
+                            <template v-else-if="action.kind === 'browser'">{{ action.details.url }}</template>
                             <template v-else>{{ summaryOf(action.details) }}</template>
                         </span>
                     </summary>
@@ -41,6 +44,11 @@ const summaryOf = ({ items }) => groupItems(items).map(({ title, entries }) => `
                         <template v-else-if="action.kind === 'tool'">
                             <p class="text-stone-500 dark:text-stone-400">Server: <RevealedText :text="action.details.server_name" /></p>
                             <ToolUseDetails :use="action.details" />
+                        </template>
+                        <template v-else-if="action.kind === 'browser'">
+                            <p class="break-all text-stone-500 dark:text-stone-400">Alamat: <RevealedText :text="action.details.url ?? ''" /></p>
+                            <p v-if="action.details.text" class="break-words">Yang diketik: <RevealedText :text="action.details.text" /></p>
+                            <p v-if="action.details.note" class="break-words">{{ action.details.note }}</p>
                         </template>
                         <template v-else>
                             <div v-for="group in groupItems(action.details.items)" :key="group.title">
@@ -57,7 +65,7 @@ const summaryOf = ({ items }) => groupItems(items).map(({ title, entries }) => `
                 </details>
             </li>
         </ul>
-        <p v-else class="panel-list px-4 py-10 text-center text-stone-500 dark:text-stone-400">Belum ada perintah, perubahan file, atau alat yang diajukan.</p>
+        <p v-else class="panel-list px-4 py-10 text-center text-stone-500 dark:text-stone-400">Belum ada perintah, perubahan file, alat, atau tindakan di browser.</p>
         <PageLinks :page="actions" />
     </PanelLayout>
 </template>

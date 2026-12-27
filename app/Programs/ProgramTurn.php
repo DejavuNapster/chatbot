@@ -42,7 +42,7 @@ class ProgramTurn
             $turn->model->model,
             ProgramPrompt::content([...$messages, ...$reports === [] ? [] : [new ToolResultMessage(collect($reports))]], $turn->resumes !== null),
             $tools,
-            ChatAgent::MAX_STEPS,
+            $agent->maxSteps(),
             effort: $turn->effort,
         ), $steps);
     }

@@ -68,10 +68,11 @@ class TurnTools
 
     /**
      * Data khusus model lokal tidak boleh keluar lewat alat tanpa ditanya, kecuali servernya memang untuk data seperti itu.
+     * Sesudah membaca halaman web, semuanya ditanyakan dulu.
      */
     public function runsDirectly(ServerTool $tool): bool
     {
-        return $tool->runs_directly && ($tool->server->local_only || ! $this->files->isSecret());
+        return $tool->runs_directly && ! $this->files->hasReadWeb() && ($tool->server->local_only || ! $this->files->isSecret());
     }
 
     public function has(string $toolCallId): bool

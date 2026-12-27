@@ -21,6 +21,8 @@ class TurnFiles
 
     private bool $isSecret = false;
 
+    private bool $hasReadWeb = false;
+
     /** @var list<string> */
     private array $read = [];
 
@@ -97,6 +99,7 @@ class TurnFiles
     {
         return count($items) <= config('chat.files.max_automatic_items')
             && ! in_array(FileAction::Delete, array_column($items, 'action'), true)
+            && ! $this->hasReadWeb
             && $this->isAutomatic();
     }
 
@@ -199,6 +202,18 @@ class TurnFiles
     public function wasUsed(): bool
     {
         return $this->isUsed || $this->wasUsedBefore;
+    }
+
+    public function touchWeb(): void
+    {
+        $this->hasReadWeb = true;
+        $this->touchTool(false);
+    }
+
+    /** Halaman web bisa menyuruh model, jadi sesudah membacanya tidak ada lagi yang langsung dijalankan di luar browser. */
+    public function hasReadWeb(): bool
+    {
+        return $this->hasReadWeb;
     }
 
     /** Giliran ini sudah memakai data yang hanya boleh dibaca model lokal. */
