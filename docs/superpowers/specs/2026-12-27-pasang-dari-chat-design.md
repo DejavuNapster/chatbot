@@ -56,7 +56,7 @@ Setelah terpasang, JSON-nya dihapus dari kolom pesan dan sisa tulisannya tetap a
 ### Kartu alat
 
 - Satu bagian untuk setiap server: nama, perintah lengkap atau alamatnya, folder, dan peringatan yang sama dengan halaman **Alat**.
-- Variabel dan header tampil dengan nilainya disamarkan. Yang masih kosong atau berisi contoh seperti `${TOKEN}` harus diisi dulu.
+- Variabel dan header tampil dengan nilainya disamarkan. Yang masih kosong atau berisi contoh seperti `${TOKEN}` atau `<token>` harus diisi dulu.
 - **Ubah** membuka formulir lengkap yang sudah ada.
 - **Pasang dan jalankan** menyimpan server, menjalankannya, dan mengambil daftar alatnya. Kalau gagal, tidak ada yang tersimpan dan alasannya tampil di kartu.
 - Setiap pemakaian alat tetap menunggu persetujuan. **Langsung jalan** tidak ditawarkan di kartu ini.
@@ -110,7 +110,7 @@ Alat ini hanya ditawarkan kalau ada izin yang belum dimiliki model itu, dan `izi
 
 ### Data
 
-Tabel baru `permission_requests`: `conversation_id`, `message_id`, `tool_call_id`, `kind`, `reason`, `folder_id`, `read`, `is_local`, `status` (`pending`, `granted`, `declined`, `cancelled`), dan waktunya.
+Tabel baru `permission_requests`: `conversation_id`, `message_id`, `tool_call_id`, `kind`, `reason`, `folder_id`, `folder_name`, `read`, `is_local`, `status` (`pending`, `granted`, `declined`, `cancelled`), dan waktunya.
 
 Tabel ini ikut di cadangan sebagai catatan. Yang masih menunggu menjadi `cancelled` saat dipulihkan, jadi cadangan tidak membuka izin baru.
 
