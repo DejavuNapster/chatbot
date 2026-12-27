@@ -16,7 +16,7 @@ return [
     'name' => env('APP_NAME', 'ChatBot'),
 
     // Nomor versi pemasang Windows.
-    'version' => '1.2.0',
+    'version' => '1.3.0',
 
     /*
     |--------------------------------------------------------------------------
