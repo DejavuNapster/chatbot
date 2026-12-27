@@ -78,7 +78,7 @@ Kalau hasilnya melebihi 500 MB, pembuatannya dibatalkan dengan pesan, karena fil
 **Menerapkan.** Setelah pengguna menekan **Pulihkan**:
 
 1. Ditolak kalau masih ada jawaban, perintah, rencana file, atau alat yang berjalan.
-2. Database yang sekarang disalin sebagai data sebelumnya.
+2. Data yang sekarang disimpan sebagai data sebelumnya. Kalau ini gagal, pemulihan berhenti dan tidak ada yang diganti.
 3. File unggahan dipindahkan, lalu semua tabel diganti di dalam satu transaksi. Kalau gagal, transaksinya batal dan file yang baru dipindahkan dihapus.
 
 **Mengembalikan.** Halaman yang sama menampilkan tanggal data sebelumnya, dengan tombol **Kembalikan** dan **Hapus**. File unggahan lamanya tetap di tempatnya sampai data sebelumnya dihapus atau diganti pemulihan berikutnya.
