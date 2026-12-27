@@ -9,6 +9,8 @@ use App\Http\Controllers\CommandAccessController;
 use App\Http\Controllers\CommandController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\ContextController;
+use App\Http\Controllers\DesktopActionController;
+use App\Http\Controllers\DesktopController;
 use App\Http\Controllers\FilePlanController;
 use App\Http\Controllers\FolderController;
 use App\Http\Controllers\LoginController;
@@ -109,6 +111,10 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/browser-actions/{action}/stop', [BrowserActionController::class, 'stop'])->name('browser-actions.stop');
     Route::post('/browser-actions/{action}/decline', [BrowserActionController::class, 'decline'])->name('browser-actions.decline');
 
+    Route::post('/desktop-actions/{action}/run', [DesktopActionController::class, 'run'])->name('desktop-actions.run');
+    Route::post('/desktop-actions/{action}/stop', [DesktopActionController::class, 'stop'])->name('desktop-actions.stop');
+    Route::post('/desktop-actions/{action}/decline', [DesktopActionController::class, 'decline'])->name('desktop-actions.decline');
+
     Route::post('/permissions/{permission}/grant', [PermissionRequestController::class, 'grant'])->name('permissions.grant');
     Route::post('/permissions/{permission}/folder', [PermissionRequestController::class, 'folder'])->name('permissions.folder');
     Route::post('/permissions/{permission}/decline', [PermissionRequestController::class, 'decline'])->name('permissions.decline');
@@ -138,6 +144,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::put('/browser-access', [BrowserController::class, 'update'])->name('browser-access.update');
         Route::delete('/browser-sites/{site}', [BrowserController::class, 'revoke'])->name('browser-sites.destroy');
         Route::delete('/browser', [BrowserController::class, 'destroy'])->name('browser.destroy');
+        Route::put('/desktop-access', [DesktopController::class, 'update'])->name('desktop-access.update');
+        Route::delete('/desktop-apps/{app}', [DesktopController::class, 'revoke'])->name('desktop-apps.destroy');
         Route::put('/command-access', [CommandAccessController::class, 'update'])->name('command-access.update');
     });
 

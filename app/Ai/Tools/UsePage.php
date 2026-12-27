@@ -78,7 +78,7 @@ class UsePage extends BrowserTool
             ActionKind::Click => ActionRisk::ofClick($element),
             ActionKind::Type => $action->sends() ? ActionRisk::ofEnter($element) : null,
             default => null,
-        } ?? ($kind === ActionKind::Type && $this->turn->files->isSecret() ? 'Percakapan ini memuat data khusus model lokal. Pastikan teksnya memang boleh dikirim ke situs ini.' : null);
+        } ?? ($kind === ActionKind::Type ? $this->turn->reasonToCheckText('teksnya') : null);
 
         $action->fill([
             'asks' => $reason === null ? null : BrowserAction::ASKS_ACTION,

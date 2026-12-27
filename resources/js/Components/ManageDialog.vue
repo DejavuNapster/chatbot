@@ -4,6 +4,7 @@ import { onMounted, ref, useId, useTemplateRef, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import BrowserAccess from './BrowserAccess.vue';
 import ComputerAccess from './ComputerAccess.vue';
+import DesktopAccess from './DesktopAccess.vue';
 import SkillRow from './SkillRow.vue';
 import ToolServerCard from './ToolServerCard.vue';
 
@@ -46,6 +47,7 @@ onMounted(() => dialog.value.showModal());
                 <template v-else-if="section === 'computer'">
                     <ComputerAccess :folders="shown.folders" :pc-access="shown.pcAccess" :command-access="shown.commandAccess" />
                     <BrowserAccess :browser="shown.browser" />
+                    <DesktopAccess :desktop="shown.desktop" />
                 </template>
                 <template v-else>
                     <section class="space-y-3" aria-label="Skill">

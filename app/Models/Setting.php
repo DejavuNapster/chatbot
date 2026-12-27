@@ -19,6 +19,8 @@ class Setting extends Model
 
     private const BROWSER_ACCESS = 'browser_access';
 
+    private const DESKTOP_ACCESS = 'desktop_access';
+
     private const CHECKED_ANTIGRAVITY = 'checked_antigravity';
 
     private const ACCOUNT_CREATED = 'account_created';
@@ -61,6 +63,17 @@ class Setting extends Model
     public static function setBrowserAccess(PcAccess $access): void
     {
         self::query()->updateOrCreate(['key' => self::BROWSER_ACCESS], ['value' => $access->value]);
+    }
+
+    /** Model mana yang boleh memakai aplikasi lain di PC ini. Menyala sejak awal, karena setiap aplikasi tetap ditanyakan. */
+    public static function desktopAccess(): PcAccess
+    {
+        return self::access(self::DESKTOP_ACCESS) ?? PcAccess::All;
+    }
+
+    public static function setDesktopAccess(PcAccess $access): void
+    {
+        self::query()->updateOrCreate(['key' => self::DESKTOP_ACCESS], ['value' => $access->value]);
     }
 
     /** Versi Antigravity yang terakhir terbukti hanya memakai alat dan petunjuk aplikasi ini. */

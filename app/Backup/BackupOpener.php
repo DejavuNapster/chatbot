@@ -140,7 +140,7 @@ class BackupOpener
     /** Usulan lama dibuat untuk file dan keadaan PC asalnya. Di sini hanya menjadi catatan. */
     private function closeHistory(Connection $database): void
     {
-        foreach (['commands', 'tool_uses', 'browser_actions'] as $table) {
+        foreach (['commands', 'tool_uses', 'browser_actions', 'desktop_actions'] as $table) {
             $database->table($table)->where('status', CommandStatus::Pending)->update(['status' => CommandStatus::Cancelled]);
             $database->table($table)->whereIn('status', [CommandStatus::Running, CommandStatus::Stopping])->update(['status' => CommandStatus::Interrupted]);
         }

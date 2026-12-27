@@ -2,7 +2,7 @@ const DOING = { klik: 'Klik', ketik: 'Ketik di', pilih: 'Pilih di', gulir: 'Guli
 
 const DONE = { klik: 'Mengeklik', ketik: 'Mengetik di', pilih: 'Memilih di', gulir: 'Menggulir halaman', kembali: 'Kembali ke halaman sebelumnya' };
 
-const STATES = {
+export const STATES = {
     pending: 'menunggu Anda',
     running: 'sedang dikerjakan',
     stopped: 'dihentikan',

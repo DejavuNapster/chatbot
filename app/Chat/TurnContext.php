@@ -3,11 +3,13 @@
 namespace App\Chat;
 
 use App\Browser\TurnBrowser;
+use App\Desktop\TurnDesktop;
 use App\Files\TurnFiles;
 use App\Mcp\TurnTools;
 use App\Memory\TurnMemory;
 use App\Models\BrowserAction;
 use App\Models\Command;
+use App\Models\DesktopAction;
 use App\Models\ToolUse;
 use App\Models\Upload;
 use App\Pc\CommandStatus;
@@ -29,6 +31,7 @@ final readonly class TurnContext
         public TurnSkills $skills,
         public TurnTools $tools,
         public TurnBrowser $browser,
+        public TurnDesktop $desktop,
         public TurnPermissions $permissions,
         public Thinking $thinking,
     ) {}
@@ -45,6 +48,7 @@ final readonly class TurnContext
             TurnSkills::for($turn, $files),
             TurnTools::for($turn, $files),
             TurnBrowser::for($turn, $files),
+            TurnDesktop::for($turn, $files),
             TurnPermissions::for($turn, $files),
             new Thinking($turn->resumes?->meta['thinking'] ?? null),
         );
@@ -67,6 +71,7 @@ final readonly class TurnContext
             ...Command::query()->where('conversation_id', $conversationId)->whereIn('status', CommandStatus::ended())->exists() ? ['hasil perintah'] : [],
             ...ToolUse::query()->where('conversation_id', $conversationId)->whereIn('status', CommandStatus::ended())->distinct()->pluck('server_name')->map(fn (string $name): string => "hasil alat {$name}"),
             ...BrowserAction::query()->where('conversation_id', $conversationId)->whereIn('status', CommandStatus::ended())->whereNotNull('site')->distinct()->pluck('site')->map(fn (string $site): string => "halaman {$site}"),
+            ...DesktopAction::query()->where('conversation_id', $conversationId)->whereIn('status', CommandStatus::ended())->distinct()->pluck('app_name')->map(fn (string $name): string => "jendela {$name}"),
             ...$this->memory->sources() !== [] || $answers->contains(fn (array $meta): bool => ($meta['sources'] ?? []) !== []) ? ['percakapan lama'] : [],
         ]));
 
