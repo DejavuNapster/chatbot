@@ -1,7 +1,7 @@
 # Tahap 13: Alat (MCP) dan Impor Skill
 
 Tanggal: 27 Desember 2026
-Status: rancangan disetujui, prototipe selesai diuji di salinan terpisah
+Status: selesai dikerjakan dan diuji
 
 ## 1. Tujuan
 
@@ -232,4 +232,4 @@ Server alat yang bermasalah tidak pernah menggagalkan jawaban yang tidak memakai
 | Alat langsung jalan selama 80 detik | Tidak diuji | Lolos | Lolos |
 | **Stop** di tengah alat langsung jalan | Lolos | Lolos | Lolos |
 
-Model lokal juga membaca berkas pendukung dari skill impor dan menuruti isinya.
+Ketiganya juga membaca berkas pendukung dari skill impor dan menuruti isinya.
