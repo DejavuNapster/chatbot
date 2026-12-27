@@ -4,6 +4,7 @@ defineProps({
     form: { type: Object, required: true },
     submitLabel: { type: String, default: 'Simpan' },
     canCancel: { type: Boolean, default: false },
+    cancelLabel: { type: String, default: 'Batal' },
 });
 
 defineEmits(['submit', 'cancel']);
@@ -18,7 +19,8 @@ defineEmits(['submit', 'cancel']);
         </label>
         <label class="block space-y-1">
             <span class="text-sm font-medium">Kapan dipakai</span>
-            <input v-model="form.when_to_use" class="field" required placeholder="Saat saya minta folder Unduhan dirapikan" />
+            <!-- Memanjang sendiri, karena penjelasan skill impor bisa beberapa baris dan harus terbaca utuh. -->
+            <textarea v-model="form.when_to_use" class="field field-sizing-content" rows="1" required placeholder="Saat saya minta folder Unduhan dirapikan" />
             <span v-if="form.errors.when_to_use" class="block text-sm text-red-700 dark:text-red-400" role="alert">{{ form.errors.when_to_use }}</span>
         </label>
         <label class="block space-y-1">
@@ -32,7 +34,7 @@ defineEmits(['submit', 'cancel']);
                 Hanya model lokal
             </label>
             <button class="button button-primary" :disabled="form.processing">{{ submitLabel }}</button>
-            <button v-if="canCancel" type="button" class="button" @click="$emit('cancel')">Batal</button>
+            <button v-if="canCancel" type="button" class="button" @click="$emit('cancel')">{{ cancelLabel }}</button>
         </div>
     </form>
 </template>

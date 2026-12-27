@@ -44,7 +44,7 @@ class TurnSkills
 
     public static function for(PendingTurn $turn, TurnFiles $files): self
     {
-        $visible = Skill::visibleTo($files->isLocal)->orderBy('id')->get();
+        $visible = Skill::visibleTo($files->isLocal)->with('files:id,skill_id,path')->orderBy('id')->get();
         $names = $visible->pluck('name')->all();
         $isRequested = SkillRequest::in($turn->text, $names);
         $canDraft = $isRequested || ConversationMessage::query()

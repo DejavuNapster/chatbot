@@ -98,6 +98,50 @@ class SkillTurnTest extends TestCase
         $this->get("/c/{$percakapan}")->assertInertia(fn (Assert $page) => $page->where('messages.1.skills', []));
     }
 
+    public function test_model_membaca_berkas_pendukung_skill(): void
+    {
+        config(['chat.files.characters_per_part' => 10]);
+        $skill = $this->skill();
+        $skill->files()->createMany([['path' => 'scripts/isi.py', 'content' => 'print("halo")'], ['path' => 'panduan.md', 'content' => 'Panduan']]);
+        $baca = fn (string $berkas, int $bagian = 1): array => [['baca_file_skill', ['nama' => 'Rapikan Unduhan', 'berkas' => $berkas, 'bagian' => $bagian]]];
+        $this->fakeSteps([[['pakai_skill', ['nama' => 'Rapikan Unduhan']]], $baca('scripts/isi.py'), $baca('./scripts\\isi.py', 2), $baca('tidak-ada.md'), 'Beres.']);
+
+        $events = $this->send('Tolong bereskan Unduhan');
+
+        $this->assertContains('Membaca isi.py dari skill Rapikan Unduhan…', array_column($events, 'activity'));
+        $replies = $this->toolReplies();
+        $this->assertStringContainsString('Berkas pendukungnya: scripts/isi.py, panduan.md.', $replies[0]);
+        $this->assertStringContainsString("bagian 1 dari 2]\nprint(\"hal\n", $replies[1]);
+        $this->assertStringContainsString("bagian 2 dari 2]\no\")\n", $replies[2]);
+        $this->assertSame('Berkas tidak-ada.md tidak ada di skill ini. Yang ada: scripts/isi.py, panduan.md.', $replies[3]);
+    }
+
+    public function test_berkas_skill_khusus_lokal_tidak_terbaca_model_online(): void
+    {
+        $this->skill()->files()->create(['path' => 'panduan.md', 'content' => 'Panduan']);
+        Skill::factory()->localOnly()->create(['name' => 'Gaji'])->files()->create(['path' => 'gaji.md', 'content' => '7 juta']);
+        $steps = [[['baca_file_skill', ['nama' => 'Gaji', 'berkas' => 'gaji.md']]], 'Selesai.'];
+
+        $this->fakeSteps($steps, self::ONLINE);
+        $this->send('Halo', model: $this->onlineModel());
+        $this->assertSame(['Skill "Gaji" tidak ada. Yang ada: Rapikan Unduhan.'], $this->toolReplies());
+
+        $this->fakeSteps($steps);
+        $this->send('Halo', model: ProviderModel::factory()->create());
+        $this->assertStringContainsString('7 juta', $this->toolReplies()[0]);
+        $this->assertTrue(ConversationMessage::query()->orderByDesc('id')->first()->meta['secret']);
+    }
+
+    public function test_kapan_dipakai_yang_panjang_dipotong_di_daftar(): void
+    {
+        Skill::factory()->create(['name' => 'Panjang', 'when_to_use' => str_repeat('a', 600)]);
+        $this->fakeSteps(['Halo.']);
+
+        $this->send('Halo');
+
+        $this->assertStringContainsString('- Panjang: '.str_repeat('a', 500)."...\n", $this->sent()[0]['messages'][1]['content']);
+    }
+
     public function test_alat_skill_tidak_ditawarkan_kalau_belum_ada_skill(): void
     {
         $this->fakeSteps(['Halo.']);

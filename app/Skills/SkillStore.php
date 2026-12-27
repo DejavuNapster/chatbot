@@ -6,6 +6,7 @@ use App\Chat\TurnContext;
 use App\Files\TurnFiles;
 use App\Models\Skill;
 use App\Models\SkillDraft;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Ai\Models\ConversationMessage;
@@ -21,6 +22,23 @@ class SkillStore
     public function isFull(): bool
     {
         return Skill::query()->count() >= (int) config('chat.skills.max_count');
+    }
+
+    /**
+     * Simpan isi dari pengguna. Berkas pendukungnya hanya diganti kalau ikut dikirim.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    public function write(Skill $skill, array $details): void
+    {
+        DB::transaction(function () use ($skill, $details): void {
+            $skill->fill(Arr::except($details, 'files'))->save();
+
+            if (isset($details['files'])) {
+                $skill->files()->delete();
+                $skill->files()->createMany(array_map(fn (array $file): array => ['path' => $file['path'], 'content' => (string) $file['content']], $details['files']));
+            }
+        });
     }
 
     /**

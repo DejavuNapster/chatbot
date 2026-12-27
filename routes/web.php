@@ -23,6 +23,7 @@ use App\Http\Controllers\ProviderModelController;
 use App\Http\Controllers\ServerToolController;
 use App\Http\Controllers\SkillController;
 use App\Http\Controllers\SkillDraftController;
+use App\Http\Controllers\SkillImportController;
 use App\Http\Controllers\ToolServerController;
 use App\Http\Controllers\ToolUseController;
 use App\Http\Controllers\TurnController;
@@ -67,6 +68,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
     Route::get('/skills', [SkillController::class, 'index'])->name('skills');
     Route::post('/skills', [SkillController::class, 'store'])->name('skills.store');
+    Route::post('/skills/preview', [SkillImportController::class, 'preview'])->name('skills.preview');
+    Route::get('/skills/{skill}/files/{file}', [SkillController::class, 'file'])->name('skills.files.show');
     Route::patch('/skills/{skill}', [SkillController::class, 'update'])->name('skills.update');
     Route::delete('/skills/{skill}', [SkillController::class, 'destroy'])->name('skills.destroy');
 

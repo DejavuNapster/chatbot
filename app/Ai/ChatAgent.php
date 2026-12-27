@@ -9,6 +9,7 @@ use App\Ai\Tools\ForgetFact;
 use App\Ai\Tools\ListFolder;
 use App\Ai\Tools\ProposeChanges;
 use App\Ai\Tools\ReadFile;
+use App\Ai\Tools\ReadSkillFile;
 use App\Ai\Tools\RememberFact;
 use App\Ai\Tools\RunCommand;
 use App\Ai\Tools\SearchConversations;
@@ -25,6 +26,7 @@ use App\Models\ProviderModel;
 use App\Models\ServerTool;
 use App\Models\Skill;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Concerns\RemembersConversations as RemembersConversationsTrait;
 use Laravel\Ai\Contracts\Agent;
@@ -90,6 +92,7 @@ class ChatAgent implements Agent, HasMiddleware, HasProviderOptions, HasTools, R
             ]),
             ...$this->canRunCommands() ? [app()->makeWith(RunCommand::class, ['turn' => $this->context->commands])] : [],
             ...$this->context->skills->visible()->isEmpty() ? [] : [app()->makeWith(UseSkill::class, ['turn' => $this->context->skills])],
+            ...$this->context->skills->visible()->contains(fn (Skill $skill): bool => $skill->files->isNotEmpty()) ? [app()->makeWith(ReadSkillFile::class, ['turn' => $this->context->skills])] : [],
             ...$this->context->skills->offersDraft() ? [app()->makeWith(DraftSkill::class, ['turn' => $this->context])] : [],
             ...$this->context->tools->offered()->map(fn (ServerTool $tool): UseServerTool => app()->makeWith(UseServerTool::class, ['tool' => $tool, 'turn' => $this->context->tools])),
         ];
@@ -213,7 +216,7 @@ class ChatAgent implements Agent, HasMiddleware, HasProviderOptions, HasTools, R
     private function skillInstructions(): array
     {
         return $this->context->skills->called()
-            ->map(fn (Skill $skill): string => "\nPengguna memanggil skill untuk pesan terakhirnya, jadi pakai_skill tidak perlu dipanggil lagi. {$skill->instructions()}")
+            ->map(fn (Skill $skill): string => "\nPengguna memanggil skill untuk pesan terakhirnya, jadi pakai_skill tidak perlu dipanggil lagi. {$skill->instructions($this->model->canUseTools())}")
             ->values()->all();
     }
 
@@ -256,7 +259,7 @@ class ChatAgent implements Agent, HasMiddleware, HasProviderOptions, HasTools, R
             ] : [],
             ...$skills->visible()->isNotEmpty() && $skills->called()->isEmpty() ? [implode("\n", [
                 'Skill yang sudah diajarkan pengguna:',
-                ...$skills->visible()->map(fn (Skill $skill): string => "- {$skill->name}: {$skill->when_to_use}"),
+                ...$skills->visible()->map(fn (Skill $skill): string => "- {$skill->name}: ".Str::limit($skill->when_to_use, (int) config('chat.skills.when_in_list'))),
                 'Kalau pesan di atas memang meminta hal yang disebut salah satu skill, panggil pakai_skill dulu. Kalau hanya mirip topiknya, abaikan daftar ini dan kerjakan seperti biasa.',
             ])] : [],
         ]);

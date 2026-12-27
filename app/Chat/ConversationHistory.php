@@ -124,7 +124,7 @@ class ConversationHistory
             }
         }
 
-        return Skill::visibleTo($isLocal)->findMany(array_keys($lastUses))->groupBy(fn (Skill $skill): string => $lastUses[$skill->id]);
+        return Skill::visibleTo($isLocal)->with('files:id,skill_id,path')->findMany(array_keys($lastUses))->groupBy(fn (Skill $skill): string => $lastUses[$skill->id]);
     }
 
     /**

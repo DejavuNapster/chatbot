@@ -31,9 +31,16 @@ return [
     // Batas skill, dalam huruf. Nama dan kapan dipakainya ikut di setiap permintaan ke model.
     'skills' => [
         'max_count' => 40,
-        'max_name_length' => 50,
-        'max_when_length' => 200,
-        'max_steps_length' => 4_000,
+        // Mengikuti standar Agent Skills, supaya skill dari luar bisa diimpor utuh.
+        'max_name_length' => 64,
+        'max_when_length' => 1_024,
+        'max_steps_length' => 20_000,
+        'when_in_list' => 500,
+        'max_files' => 30,
+        'max_file_length' => 100_000,
+        'max_import' => 20,
+        'max_import_kilobytes' => 5_120,
+        'max_unpacked_bytes' => 20_000_000,
         'max_drafts_per_turn' => 3,
     ],
 

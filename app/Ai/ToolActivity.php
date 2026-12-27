@@ -24,6 +24,9 @@ class ToolActivity
             'kondisi_pc' => 'Memeriksa kondisi PC…',
             'cari_percakapan' => 'Mencari percakapan lama…',
             'pakai_skill' => is_string($arguments['nama'] ?? null) ? "Membuka skill {$arguments['nama']}…" : 'Membuka skill…',
+            'baca_file_skill' => is_string($arguments['berkas'] ?? null) && is_string($arguments['nama'] ?? null)
+                ? 'Membaca '.basename(str_replace('\\', '/', $arguments['berkas']))." dari skill {$arguments['nama']}…"
+                : 'Membaca berkas skill…',
             'ajukan_skill' => 'Menyusun draf skill…',
             default => null,
         };
