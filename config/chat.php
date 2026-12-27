@@ -74,6 +74,17 @@ return [
         'output_in_history' => 2_000,
     ],
 
+    // Batas untuk alat dari server MCP yang dipasang pengguna. Panjang dihitung dalam huruf.
+    'tools' => [
+        // Satu panggilan, termasuk menjalankan programnya.
+        'seconds' => 120,
+        // Keterangan semua alat yang menyala ikut di setiap permintaan ke model.
+        'max_active' => 40,
+        'output_shown' => 30_000,
+        'output_for_model' => 20_000,
+        'output_in_history' => 2_000,
+    ],
+
     // Claude Code, untuk memakai langganan Claude. Kalau kosong, programnya dicari dan foldernya ditentukan sendiri.
     'claude' => [
         'command' => null,
