@@ -3,11 +3,13 @@
 namespace App\Chat;
 
 use App\Browser\BrowserRunner;
+use App\Desktop\DesktopRunner;
 use App\Files\PlanRunner;
 use App\Files\PlanStatus;
 use App\Mcp\ToolUseRunner;
 use App\Models\BrowserAction;
 use App\Models\Command;
+use App\Models\DesktopAction;
 use App\Models\FilePlan;
 use App\Models\ToolUse;
 use App\Pc\CommandRunner;
@@ -27,6 +29,7 @@ class ConversationActivity
         private readonly CommandRunner $commandRunner,
         private readonly ToolUseRunner $toolUseRunner,
         private readonly BrowserRunner $browserRunner,
+        private readonly DesktopRunner $desktopRunner,
     ) {}
 
     public function isAnyBusy(): bool
@@ -41,11 +44,13 @@ class ConversationActivity
         $this->commandRunner->recover($conversationId);
         $this->toolUseRunner->recover($conversationId);
         $this->browserRunner->recover($conversationId);
+        $this->desktopRunner->recover($conversationId);
 
         return $this->turns->active($conversationId) !== null
             || FilePlan::query()->where('conversation_id', $conversationId)->where('status', PlanStatus::Running)->exists()
             || Command::query()->where('conversation_id', $conversationId)->whereIn('status', [CommandStatus::Running, CommandStatus::Stopping])->exists()
             || ToolUse::query()->where('conversation_id', $conversationId)->where('status', CommandStatus::Running)->exists()
-            || BrowserAction::query()->where('conversation_id', $conversationId)->where('status', CommandStatus::Running)->exists();
+            || BrowserAction::query()->where('conversation_id', $conversationId)->where('status', CommandStatus::Running)->exists()
+            || DesktopAction::query()->where('conversation_id', $conversationId)->where('status', CommandStatus::Running)->exists();
     }
 }

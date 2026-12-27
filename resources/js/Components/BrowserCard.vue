@@ -9,7 +9,7 @@ const props = defineProps({
     action: { type: Object, required: true },
     /** Benar kalau ada jawaban, perintah, atau tindakan lain yang sedang berjalan. */
     busy: { type: Boolean, default: false },
-    /** Situs yang sudah dibaca model sebelum meminta ini. */
+    /** Situs dan aplikasi yang sudah dibaca model sebelum meminta ini. */
     sitesRead: { type: String, default: '' },
 });
 
@@ -83,7 +83,7 @@ async function stop() {
             </div>
             <p v-if="otherSite" class="break-words text-amber-800 dark:text-amber-400">Dikirim ke situs lain: {{ otherSite }}</p>
             <p v-if="action.reason" class="text-amber-800 dark:text-amber-400">{{ action.reason }}</p>
-            <p v-if="action.asks === 'site' && sitesRead" class="break-words text-amber-800 dark:text-amber-400">Diminta setelah AI membaca {{ sitesRead }}. Periksa alamatnya, karena halaman web bisa menyuruh AI membuka situs lain.</p>
+            <p v-if="action.asks === 'site' && sitesRead" class="break-words text-amber-800 dark:text-amber-400">Diminta setelah AI membaca {{ sitesRead }}. Periksa alamatnya, karena isinya bisa menyuruh AI membuka situs lain.</p>
             <p v-if="action.asks === 'site'">{{ text.effect }}</p>
         </div>
         <p v-else-if="action.status === 'failed' && action.note" class="border-t border-stone-200 px-3 py-2 break-words text-stone-600 dark:border-stone-800 dark:text-stone-400">{{ action.note }}</p>

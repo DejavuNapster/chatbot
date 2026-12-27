@@ -30,16 +30,16 @@ class OpenSite extends BrowserTool
         $address = SiteAddress::from(is_string($request['alamat'] ?? null) ? $request['alamat'] : '');
         $isAllowed = $this->turn->allows($address->url);
         // Alamatnya sendiri bisa membawa data keluar.
-        $isSecret = $this->turn->files->isSecret();
+        $reason = $this->turn->reasonToCheckText('alamatnya');
 
         return new BrowserAction([
             'kind' => ActionKind::Open,
             'asks' => match (true) {
                 ! $isAllowed => BrowserAction::ASKS_SITE,
-                $isSecret => BrowserAction::ASKS_ACTION,
+                $reason !== null => BrowserAction::ASKS_ACTION,
                 default => null,
             },
-            'reason' => $isSecret ? 'Percakapan ini memuat data khusus model lokal. Pastikan alamatnya tidak membawa data itu.' : null,
+            'reason' => $reason,
             'site' => $address->host,
             'url' => $address->url,
         ]);

@@ -5,6 +5,9 @@ namespace App\Ai\Tools;
 use App\Browser\BrowserProblem;
 use App\Browser\BrowserStopped;
 use App\Browser\InvalidBrowserAction;
+use App\Desktop\DesktopProblem;
+use App\Desktop\DesktopStopped;
+use App\Desktop\InvalidDesktopAction;
 use App\Files\InvalidPlan;
 use App\Mcp\InvalidToolUse;
 use App\Pc\InvalidCommand;
@@ -19,7 +22,7 @@ use Laravel\Ai\Tools\Request;
  * Alat yang mengubah sesuatu di PC atau meminta izin. Alat ini hanya mengajukan usulan, lalu SDK menjeda jawabannya.
  * Usulannya dikerjakan setelah pengguna menekan Jalankan, dan alat ini tinggal melaporkan hasilnya.
  * Di mode Otomatis, sebagian rencana file langsung dikerjakan dan jawabannya tidak dijeda. Begitu juga alat dari server
- * yang ditandai Langsung jalan, dan langkah biasa di browser.
+ * yang ditandai Langsung jalan, dan langkah biasa di browser dan aplikasi.
  */
 abstract class ProposalTool implements Approvable, Tool
 {
@@ -33,7 +36,7 @@ abstract class ProposalTool implements Approvable, Tool
     /**
      * Periksa dan simpan usulannya, supaya tampil di bawah jawaban.
      *
-     * @throws InvalidPlan|InvalidCommand|InvalidToolUse|InvalidPermission|InvalidBrowserAction|BrowserProblem|BrowserStopped
+     * @throws InvalidPlan|InvalidCommand|InvalidToolUse|InvalidPermission|InvalidBrowserAction|BrowserProblem|BrowserStopped|InvalidDesktopAction|DesktopProblem|DesktopStopped
      */
     abstract protected function propose(ToolCall $call, Request $request): void;
 
@@ -68,12 +71,12 @@ abstract class ProposalTool implements Approvable, Tool
 
         try {
             $this->propose(new ToolCall($callId, $this->name(), $request->all()), $request);
-        } catch (InvalidPlan|InvalidCommand|InvalidToolUse|InvalidPermission|InvalidBrowserAction|BrowserProblem $exception) {
+        } catch (InvalidPlan|InvalidCommand|InvalidToolUse|InvalidPermission|InvalidBrowserAction|BrowserProblem|InvalidDesktopAction|DesktopProblem $exception) {
             // Tidak dijeda, supaya model langsung menerima penjelasannya dan memperbaiki usulannya.
             $this->problems[$callId] = $exception->getMessage();
 
             return false;
-        } catch (BrowserStopped) {
+        } catch (BrowserStopped|DesktopStopped) {
             $this->problems[$callId] = 'Pengguna menghentikan jawaban ini.';
 
             return false;

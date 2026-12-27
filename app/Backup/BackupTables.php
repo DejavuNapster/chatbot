@@ -24,14 +24,14 @@ class BackupTables
         'providers', 'provider_models',
         'agent_conversations', 'agent_conversation_messages', 'conversation_summaries', 'uploads',
         'commands', 'file_plans', 'file_plan_items',
-        'tool_servers', 'server_tools', 'tool_uses', 'permission_requests', 'browser_actions',
+        'tool_servers', 'server_tools', 'tool_uses', 'permission_requests', 'browser_actions', 'desktop_actions',
         'skills', 'skill_files', 'skill_drafts',
         'memories', 'memory_changes',
     ];
 
     /** Akun, izin, dan folder milik PC tempat aplikasi berjalan. Sisanya hanya berguna sementara. */
     public const LEFT_OUT = [
-        'users', 'settings', 'folders', 'browser_sites', 'sessions', 'password_reset_tokens',
+        'users', 'settings', 'folders', 'browser_sites', 'desktop_apps', 'sessions', 'password_reset_tokens',
         'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'migrations',
     ];
 

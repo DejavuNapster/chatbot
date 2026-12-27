@@ -17,11 +17,14 @@ use Laravel\Ai\Models\ConversationMessage;
  */
 class TurnFiles
 {
+    private const WEB = 'web';
+
     private bool $isUsed = false;
 
     private bool $isSecret = false;
 
-    private bool $hasReadWeb = false;
+    /** @var list<string> halaman web dan aplikasi yang isinya sudah dibaca di jawaban ini */
+    private array $outside = [];
 
     /** @var list<string> */
     private array $read = [];
@@ -99,7 +102,7 @@ class TurnFiles
     {
         return count($items) <= config('chat.files.max_automatic_items')
             && ! in_array(FileAction::Delete, array_column($items, 'action'), true)
-            && ! $this->hasReadWeb
+            && ! $this->hasReadOutside()
             && $this->isAutomatic();
     }
 
@@ -206,14 +209,28 @@ class TurnFiles
 
     public function touchWeb(): void
     {
-        $this->hasReadWeb = true;
+        $this->outside[] = self::WEB;
         $this->touchTool(false);
     }
 
-    /** Halaman web bisa menyuruh model, jadi sesudah membacanya tidak ada lagi yang langsung dijalankan di luar browser. */
-    public function hasReadWeb(): bool
+    public function touchApp(string $app): void
     {
-        return $this->hasReadWeb;
+        $this->outside[] = $app;
+        $this->touchTool(false);
+    }
+
+    /**
+     * Halaman web dan isi aplikasi bisa menyuruh model, jadi sesudah membacanya tidak ada lagi yang langsung dijalankan di luar sana.
+     */
+    public function hasReadOutside(?string $exceptApp = null): bool
+    {
+        return array_diff($this->outside, [$exceptApp]) !== [];
+    }
+
+    /** Isi aplikasi bisa pribadi, jadi tidak boleh ikut ke alamat atau formulir web tanpa ditanya. */
+    public function hasReadApp(): bool
+    {
+        return array_diff($this->outside, [self::WEB]) !== [];
     }
 
     /** Giliran ini sudah memakai data yang hanya boleh dibaca model lokal. */

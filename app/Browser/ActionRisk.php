@@ -26,7 +26,7 @@ class ActionRisk
         $label = Str::squish($element->label);
 
         if ($element->kind === 'link') {
-            $isRisky = (preg_match(self::WORDS, $label) === 1 && Str::wordCount($label) <= self::LINK_WORDS)
+            $isRisky = (self::isRiskyName($label) && Str::wordCount($label) <= self::LINK_WORDS)
                 || preg_match(self::PATHS, (string) parse_url((string) $element->target, PHP_URL_PATH).'?'.parse_url((string) $element->target, PHP_URL_QUERY)) === 1;
 
             return $isRisky ? 'Tautan ini bisa mengubah sesuatu di akun Anda.' : null;
@@ -34,12 +34,18 @@ class ActionRisk
 
         return match (true) {
             in_array($element->kind, ['text', 'choice', 'toggle'], true) => null,
-            preg_match(self::WORDS, $label) === 1 => 'Tombol ini bisa membeli, mengirim, menghapus, atau menyetujui sesuatu.',
+            self::isRiskyName($label) => 'Tombol ini bisa membeli, mengirim, menghapus, atau menyetujui sesuatu.',
             $element->isSearch => null,
             $element->kind === 'submit' => 'Tombol ini mengirim formulir.',
             $label === '' => 'Tombol ini tidak punya nama, jadi kegunaannya tidak bisa diperiksa.',
             default => null,
         };
+    }
+
+    /** Nama ini bisa berarti membeli, mengirim, menghapus, atau menyetujui sesuatu. Dipakai juga untuk tombol di aplikasi. */
+    public static function isRiskyName(string $name): bool
+    {
+        return preg_match(self::WORDS, $name) === 1;
     }
 
     /** Menekan Enter sesudah mengetik. */

@@ -122,6 +122,13 @@ return [
         'max_text' => 5_000,
     ],
 
+    // Aplikasi Windows yang dipakai model. Banyak langkahnya mengikuti browser. Panjang dihitung dalam huruf.
+    'desktop' => [
+        'enabled' => true,
+        'characters_per_part' => 6_000,
+        'max_text' => 5_000,
+    ],
+
     // Claude Code, untuk memakai langganan Claude. Kalau kosong, programnya dicari dan foldernya ditentukan sendiri.
     'claude' => [
         'command' => null,

@@ -25,6 +25,9 @@ abstract class TestCase extends BaseTestCase
         // Tes tidak bergantung pada browser yang terpasang di PC ini. Yang memerlukannya memakai FakesBrowser.
         config(['chat.browser.command' => '']);
 
+        // Tes tidak boleh membaca atau memakai aplikasi yang sedang terbuka. Yang memerlukannya memakai FakesDesktop.
+        config(['chat.desktop.enabled' => false]);
+
         // Kebanyakan tes tidak memerlukan keterangan khusus LM Studio. Yang memerlukannya memanggil useLmStudio().
         $this->app->instance(LmStudio::class, new class extends LmStudio
         {

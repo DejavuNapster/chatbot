@@ -57,6 +57,16 @@ class TurnBrowser
         return $this->isAllowed && BrowserSite::allows($this->files->conversationId, SiteAddress::host($url), $this->files->isLocal);
     }
 
+    /** Alasan pengguna harus memeriksa alamat atau teks yang akan sampai ke sebuah situs, atau kosong kalau tidak perlu. */
+    public function reasonToCheckText(string $what): ?string
+    {
+        return match (true) {
+            $this->files->isSecret() => "Percakapan ini memuat data khusus model lokal. Pastikan {$what} tidak membawa data itu.",
+            $this->files->hasReadApp() => "Diminta setelah AI membaca isi aplikasi di PC ini. Pastikan {$what} tidak membawa data dari sana.",
+            default => null,
+        };
+    }
+
     /**
      * @throws BrowserProblem|BrowserStopped
      */

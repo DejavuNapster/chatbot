@@ -7,6 +7,7 @@ use App\Chat\ConversationActivity;
 use App\Chat\ConversationPresenter;
 use App\Chat\ConversationRemover;
 use App\Chat\TurnRegistry;
+use App\Desktop\DesktopSettings;
 use App\Files\PlanRunner;
 use App\Models\Folder;
 use App\Models\ProviderModel;
@@ -99,7 +100,7 @@ class ChatController extends Controller
             'skills' => fn () => Skill::query()->orderByRaw('lower(name)')->get(['id', 'name', 'when_to_use', 'local_only']),
             // Hanya diminta selama jendela pengelolanya terbuka di atas obrolan.
             'installed' => Inertia::optional(fn (): array => ['skills' => Skill::summaries(), 'servers' => ToolServer::summaries()]),
-            'computer' => Inertia::optional(fn (): array => ['folders' => Folder::summaries(), 'pcAccess' => Setting::pcAccess(), 'commandAccess' => Setting::commandAccess(), 'browser' => BrowserSettings::summary($conversation?->id)]),
+            'computer' => Inertia::optional(fn (): array => ['folders' => Folder::summaries(), 'pcAccess' => Setting::pcAccess(), 'commandAccess' => Setting::commandAccess(), 'browser' => BrowserSettings::summary($conversation?->id), 'desktop' => DesktopSettings::summary($conversation?->id)]),
             'uploadLimits' => fn () => [
                 'extensions' => UploadStore::EXTENSIONS,
                 'maxKilobytes' => config('chat.uploads.max_kilobytes'),

@@ -9,6 +9,8 @@ import BrowserCard from './BrowserCard.vue';
 import BrowserSteps from './BrowserSteps.vue';
 import CommandCard from './CommandCard.vue';
 import CopyButton from './CopyButton.vue';
+import DesktopCard from './DesktopCard.vue';
+import DesktopSteps from './DesktopSteps.vue';
 import FilePlan from './FilePlan.vue';
 import MemoryChanges from './MemoryChanges.vue';
 import MessageEditor from './MessageEditor.vue';
@@ -60,8 +62,14 @@ const filesRead = computed(() => {
 
 const browser = computed(() => splitActions(props.message.browser_actions));
 
-/** Situs yang sudah dibaca model di jawaban ini. Halamannya bisa memuat perintah untuk model. */
-const sitesRead = computed(() => [...new Set(browser.value.steps.filter(({ status }) => status === 'finished').map(({ site }) => site))].filter(Boolean).join(', '));
+const desktop = computed(() => splitActions(props.message.desktop_actions));
+
+const isDone = ({ status }) => status === 'finished';
+
+/** Situs dan aplikasi yang sudah dibaca model di jawaban ini. Isinya bisa memuat perintah untuk model. */
+const sourcesRead = computed(() => [
+    ...new Set([...browser.value.steps.filter(isDone).map(({ site }) => site), ...desktop.value.steps.filter(isDone).map(({ app_name: name }) => name)].filter(Boolean)),
+]);
 const isWaiting = computed(() => ['permissions', 'plans', 'commands', 'tool_uses'].some((kind) => props.message[kind]?.some(({ status }) => status === 'pending')));
 
 const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(props.message.text) : ''));
@@ -103,14 +111,16 @@ const html = computed(() => (props.message.role === 'assistant' ? toSafeHtml(pro
         <MemoryChanges v-if="message.memory_changes?.length" :changes="message.memory_changes" />
         <SkillDraft v-for="draft in message.skill_drafts" :key="draft.id" :draft="draft" />
         <BrowserSteps v-if="browser.steps.length" :steps="browser.steps" />
-        <p v-if="sitesRead && isWaiting" class="rounded-lg bg-amber-50 px-3 py-2 text-sm break-words text-amber-900 dark:bg-amber-950/50 dark:text-amber-300" role="note">
-            Diajukan setelah AI membaca {{ sitesRead }}. Halaman web bisa berisi perintah untuk AI, jadi setujui hanya kalau Anda memang memintanya.
+        <DesktopSteps v-if="desktop.steps.length" :steps="desktop.steps" />
+        <p v-if="sourcesRead.length && isWaiting" class="rounded-lg bg-amber-50 px-3 py-2 text-sm break-words text-amber-900 dark:bg-amber-950/50 dark:text-amber-300" role="note">
+            Diajukan setelah AI membaca {{ sourcesRead.join(', ') }}. Isinya bisa menyuruh AI, jadi setujui hanya kalau Anda memang memintanya.
         </p>
         <PermissionCard v-for="request in message.permissions" :key="request.id" :request="request" :busy="busy" @decided="$emit('decided')" />
         <FilePlan v-for="plan in message.plans" :key="plan.id" :plan="plan" :busy="busy" @decided="$emit('decided')" @undone="$emit('plan-undone')" />
         <CommandCard v-for="command in message.commands" :key="command.id" :command="command" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
         <ToolUseCard v-for="use in message.tool_uses" :key="use.id" :use="use" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
-        <BrowserCard v-for="action in browser.cards" :key="action.id" :action="action" :sites-read="sitesRead" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
+        <BrowserCard v-for="action in browser.cards" :key="action.id" :action="action" :sites-read="sourcesRead.join(', ')" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
+        <DesktopCard v-for="action in desktop.cards" :key="action.id" :action="action" :sources-read="sourcesRead.filter((name) => name !== action.app_name).join(', ')" :busy="busy" @started="$emit('action-started')" @decided="$emit('decided')" />
         <button v-if="canResume" type="button" class="button" @click="$emit('resume')">Lanjutkan jawaban</button>
 
         <div v-if="message.status === 'failed'" class="space-y-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200" role="alert">
