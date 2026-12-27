@@ -56,7 +56,7 @@ Seluruh kode di rencana ini sudah dijalankan di salinan terpisah, dan hasilnya s
 **Interfaces:**
 - Produces: `config('chat.data_folder'): ?string`, `config('chat.claude.folder')` dan `config('chat.antigravity.folder')` yang mengikuti `CHATBOT_DATA`
 
-- [ ] **Step 1: Tulis tes yang gagal**
+- [x] **Step 1: Tulis tes yang gagal**
 
 **(baru)** `tests/Feature/InstalledAppTest.php`
 
@@ -83,12 +83,12 @@ class InstalledAppTest extends TestCase
 }
 ````
 
-- [ ] **Step 2: Pastikan tesnya gagal**
+- [x] **Step 2: Pastikan tesnya gagal**
 
 Run: `php artisan test --compact tests/Feature/InstalledAppTest.php`
 Expected: FAIL, 1 tes
 
-- [ ] **Step 3: Tulis kodenya**
+- [x] **Step 3: Tulis kodenya**
 
 **(ubah)**
 
@@ -175,12 +175,12 @@ index dc71a3e..a07a6ff 100644
      ],
 ````
 
-- [ ] **Step 4: Pastikan tesnya lolos**
+- [x] **Step 4: Pastikan tesnya lolos**
 
 Run: `php artisan test --compact tests/Feature/InstalledAppTest.php`
 Expected: PASS, 1 tes
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A -- . ':!tmp'
@@ -198,7 +198,7 @@ git commit -m "feat: lindungi folder data aplikasi hasil pemasangan" -m "Co-Auth
 - Consumes: `config('chat.data_folder')`, `ChildEnvironment::withoutAppSecrets()`
 - Produces: `DataFolder::prepare(string $folder, string $timezone): void` (melempar `PreparationFailed`), perintah `app:prepare --timezone=<nama>` (kode keluar 0 atau 1, pesannya di keluaran), `config('app.version')`
 
-- [ ] **Step 1: Tulis tes yang gagal**
+- [x] **Step 1: Tulis tes yang gagal**
 
 **(baru)** `tests/Feature/InstalledAppTest.php`, menggantikan isi dari Task 1
 
@@ -384,12 +384,12 @@ class InstalledAppTest extends TestCase
 }
 ````
 
-- [ ] **Step 2: Pastikan tesnya gagal**
+- [x] **Step 2: Pastikan tesnya gagal**
 
 Run: `php artisan test --compact tests/Feature/InstalledAppTest.php`
 Expected: FAIL, karena `DataFolder` dan `app:prepare` belum ada
 
-- [ ] **Step 3: Tulis kodenya**
+- [x] **Step 3: Tulis kodenya**
 
 **(ubah)**
 
@@ -629,12 +629,12 @@ class PrepareApp extends Command
 }
 ````
 
-- [ ] **Step 4: Pastikan tesnya lolos**
+- [x] **Step 4: Pastikan tesnya lolos**
 
 Run: `php artisan test --compact tests/Feature/InstalledAppTest.php`
 Expected: PASS, 7 tes
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add -A -- . ':!tmp'
@@ -651,7 +651,7 @@ git commit -m "feat: siapkan folder data aplikasi hasil pemasangan" -m "Co-Autho
 - Consumes: `app:prepare`, `account:reset`, `config('app.version')`
 - Produces: `installer/hasil/Chatbot-Setup-<versi>.exe`
 
-- [ ] **Step 1: Buat lambangnya**
+- [x] **Step 1: Buat lambangnya**
 
 Simpan gambar ini sebagai `ikon.svg` di luar proyek:
 
@@ -661,11 +661,11 @@ Simpan gambar ini sebagai `ikon.svg` di luar proyek:
 
 Run: `magick -background none -density 384 ikon.svg -define icon:auto-resize=256,64,48,40,32,24,20,16 public/favicon.ico`
 
-- [ ] **Step 2: Unduh terjemahan Inno Setup**
+- [x] **Step 2: Unduh terjemahan Inno Setup**
 
 Simpan `Indonesian.isl` dari kumpulan terjemahan Inno Setup di `https://jrsoftware.org/files/istrans/` sebagai `installer/Indonesian.isl`, dengan akhir baris LF. Terjemahan ini dibuat sukarelawan, bukan bagian resmi Inno Setup.
 
-- [ ] **Step 3: Tulis berkas pemasangnya**
+- [x] **Step 3: Tulis berkas pemasangnya**
 
 **(ubah)**
 
@@ -1799,7 +1799,7 @@ Write-Host "Selesai: $($setup.FullName) ($([Math]::Round($setup.Length / 1MB)) M
 Write-Host "SHA-256: $((Get-FileHash $setup -Algorithm SHA256).Hash)"
 ````
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 Pemasang dibuat dari commit, jadi commit dulu.
 
@@ -1808,27 +1808,27 @@ git add -A -- . ':!tmp'
 git commit -m "feat: pemasang Windows" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
 ```
 
-- [ ] **Step 5: Buat pemasangnya**
+- [x] **Step 5: Buat pemasangnya**
 
 Run: `powershell -NoProfile -ExecutionPolicy Bypass -File installer\buat-pemasang.ps1`
 Expected: baris terakhir memuat `Selesai: …\Chatbot-Setup-1.0.0.exe` dan SHA-256-nya
 
 ### Task 4: Pemeriksaan akhir
 
-- [ ] **Step 1: Jalankan semua tes**
+- [x] **Step 1: Jalankan semua tes**
 
 Run: `php artisan test --compact`, `npm test`, dan `vendor\bin\pint --test --format agent`
 Expected: semuanya lolos
 
-- [ ] **Step 2: Pastikan aplikasi pengguna tidak berubah**
+- [x] **Step 2: Pastikan aplikasi pengguna tidak berubah**
 
 Buka `http://localhost:8000`. Expected: kode 200, tidak ada galat baru di `storage/logs`, dan jumlah baris database sama seperti sebelumnya.
 
-- [ ] **Step 3: Pasang sungguhan**
+- [x] **Step 3: Pasang sungguhan**
 
 Pasang ke folder uji berhuruf aksen, buka, pastikan CSS dan JavaScript-nya termuat, tutup jendelanya, lalu hapus beserta datanya. `%LOCALAPPDATA%\Chatbot\claude` dan `antigravity` milik aplikasi pengguna tidak boleh ikut terhapus.
 
-- [ ] **Step 4: Perbarui status spesifikasi dan commit**
+- [x] **Step 4: Perbarui status spesifikasi dan commit**
 
 ```bash
 git add -A -- . ':!tmp'

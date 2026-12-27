@@ -1,7 +1,7 @@
 # Tahap 14: Pemasang Windows
 
 Tanggal: 27 Desember 2026
-Status: rancangan disetujui, prototipe selesai diuji di salinan terpisah
+Status: selesai dikerjakan dan diuji
 
 ## 1. Tujuan
 
