@@ -11,6 +11,7 @@ class ChildEnvironment
 {
     /**
      * Laravel menaruh isi .env di lingkungan prosesnya, termasuk kunci yang membuka API key pengguna.
+     * Folder datanya juga dibuang. Kalau tidak, aplikasi ini yang dijalankan lagi dari proyeknya akan mengubah data pengguna.
      *
      * @return array<string, false> salah berarti variabelnya dibuang
      */
@@ -18,6 +19,6 @@ class ChildEnvironment
     {
         $file = app()->environmentFilePath();
 
-        return is_file($file) ? array_fill_keys(array_keys(Dotenv::parse((string) file_get_contents($file))), false) : [];
+        return array_fill_keys(['CHATBOT_DATA', ...is_file($file) ? array_keys(Dotenv::parse((string) file_get_contents($file))) : []], false);
     }
 }

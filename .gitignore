@@ -27,3 +27,6 @@ Homestead.yaml
 Thumbs.db
 /.agents
 /.factory
+
+# Unduhan dan hasil dari installer/buat-pemasang.ps1
+/installer/hasil

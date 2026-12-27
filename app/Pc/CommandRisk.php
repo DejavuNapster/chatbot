@@ -57,7 +57,7 @@ enum CommandRisk: string
         return array_values(array_filter(self::cases(), fn (self $risk): bool => match (true) {
             $risk === self::Hidden && in_array(null, $names, true),
             $risk === self::ChangeFiles && $redirects => true,
-            $risk === self::Secrets => preg_match(self::SECRETS, $text) === 1 || Str::contains(str_replace('/', '\\', $text), base_path(), ignoreCase: true),
+            $risk === self::Secrets => preg_match(self::SECRETS, $text) === 1 || Str::contains(str_replace('/', '\\', $text), array_filter([base_path(), config('chat.data_folder')]), ignoreCase: true),
             default => array_any($names, fn (?string $name): bool => $name !== null && Str::is($risk->names(), $name) && ! Str::is($risk->exceptions(), $name))
                 || array_any($members, fn (string $member): bool => Str::is($risk->members(), $member)),
         }));

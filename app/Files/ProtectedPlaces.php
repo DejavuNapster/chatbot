@@ -59,6 +59,7 @@ class ProtectedPlaces
             $roaming ? dirname($roaming) : null,
             // Folder aplikasi ini berisi database, API key, dan kunci enkripsinya.
             base_path(),
+            config('chat.data_folder'),
         ]));
     }
 }
