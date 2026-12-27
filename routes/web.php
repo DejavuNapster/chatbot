@@ -19,6 +19,7 @@ use App\Http\Controllers\PanelConversationController;
 use App\Http\Controllers\PanelFileController;
 use App\Http\Controllers\PanelHistoryController;
 use App\Http\Controllers\PcAccessController;
+use App\Http\Controllers\PermissionRequestController;
 use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ProviderModelController;
 use App\Http\Controllers\ServerToolController;
@@ -100,6 +101,10 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/tool-uses/{use}/run', [ToolUseController::class, 'run'])->name('tool-uses.run');
     Route::post('/tool-uses/{use}/stop', [ToolUseController::class, 'stop'])->name('tool-uses.stop');
     Route::post('/tool-uses/{use}/decline', [ToolUseController::class, 'decline'])->name('tool-uses.decline');
+
+    Route::post('/permissions/{permission}/grant', [PermissionRequestController::class, 'grant'])->name('permissions.grant');
+    Route::post('/permissions/{permission}/folder', [PermissionRequestController::class, 'folder'])->name('permissions.folder');
+    Route::post('/permissions/{permission}/decline', [PermissionRequestController::class, 'decline'])->name('permissions.decline');
 
     Route::prefix('settings')->group(function () {
         Route::get('/', [ProviderController::class, 'index'])->name('settings');
