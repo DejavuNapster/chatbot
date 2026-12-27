@@ -70,6 +70,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/skills', [SkillController::class, 'index'])->name('skills');
     Route::post('/skills', [SkillController::class, 'store'])->name('skills.store');
     Route::post('/skills/preview', [SkillImportController::class, 'preview'])->name('skills.preview');
+    Route::post('/skills/download', [SkillImportController::class, 'download'])->name('skills.download');
     Route::get('/skills/{skill}/files/{file}', [SkillController::class, 'file'])->name('skills.files.show');
     Route::patch('/skills/{skill}', [SkillController::class, 'update'])->name('skills.update');
     Route::delete('/skills/{skill}', [SkillController::class, 'destroy'])->name('skills.destroy');
@@ -89,6 +90,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::get('/tools', [ToolServerController::class, 'index'])->name('tools');
     Route::post('/tools', [ToolServerController::class, 'store'])->name('tools.store');
     Route::post('/tools/import', [ToolServerController::class, 'import'])->name('tools.import');
+    Route::post('/tools/preview', [ToolServerController::class, 'preview'])->name('tools.preview');
+    Route::post('/tools/install', [ToolServerController::class, 'install'])->name('tools.install');
     Route::patch('/tools/{server}', [ToolServerController::class, 'update'])->name('tools.update');
     Route::delete('/tools/{server}', [ToolServerController::class, 'destroy'])->name('tools.destroy');
     Route::post('/tools/{server}/connect', [ToolServerController::class, 'connect'])->name('tools.connect');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Skills\SkillDownload;
 use App\Skills\SkillImport;
 use App\Skills\UnreadableSkill;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +32,18 @@ class SkillImportController extends Controller
                 : SkillImport::fromFile($file->getRealPath(), $file->getClientOriginalName())]);
         } catch (UnreadableSkill $exception) {
             throw ValidationException::withMessages(['file' => $exception->getMessage()]);
+        }
+    }
+
+    /** Ambil skill dari GitHub untuk diperiksa. Kalau ada beberapa, pengguna memilih salah satunya dulu. */
+    public function download(Request $request): JsonResponse
+    {
+        $url = $request->validate(['url' => ['required', 'string', 'max:2000']], ['url.*' => 'Tempel tautan GitHub-nya dulu.'])['url'];
+
+        try {
+            return response()->json(SkillDownload::from($url));
+        } catch (UnreadableSkill $exception) {
+            throw ValidationException::withMessages(['url' => $exception->getMessage()]);
         }
     }
 }
