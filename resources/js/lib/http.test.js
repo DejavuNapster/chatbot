@@ -9,6 +9,12 @@ it('membawa pesan dan tautan bantuan dari aplikasi', async () => {
     await expect(post('/coba')).rejects.toMatchObject({ message: 'Kredit habis.', helpUrl: 'https://contoh.test/tagihan' });
 });
 
+it('membawa pesan untuk setiap isian yang salah', async () => {
+    vi.stubGlobal('fetch', async () => Response.json({ message: 'Isi namanya.', errors: { name: ['Isi namanya.', 'Lain'], 'env.0.name': ['Salah.'] } }, { status: 422 }));
+
+    await expect(post('/coba')).rejects.toMatchObject({ errors: { name: 'Isi namanya.', 'env.0.name': 'Salah.' } });
+});
+
 it('tidak membawa tautan kalau penyebabnya bukan dari penyedia', async () => {
     vi.stubGlobal('fetch', async () => Response.json({ message: 'rincian teknis', help_url: 'https://contoh.test' }, { status: 500 }));
 

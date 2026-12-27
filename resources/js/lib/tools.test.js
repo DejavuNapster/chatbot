@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { describeToolUse, isTemplate, runningAction, sameSkill, toServerForm, toServerInput } from './tools';
+import { commandLine, describeToolUse, isSample, isTemplate, runningAction, sameSkill, toServerForm, toServerInput } from './tools';
 
 const use = (values) => ({ status: 'finished', tool_name: 'echo', is_local: true, is_direct: false, is_error: false, ...values });
 
@@ -42,8 +42,17 @@ test('isian formulir server diubah bolak-balik tanpa kehilangan nama yang tersim
     expect(toServerForm()).toMatchObject({ name: '', transport: 'program', env: [], local_only: false });
 });
 
+test('perintah lengkap ditulis sama seperti di server', () => {
+    expect(commandLine('npx', ['-y', 'a b', 'kata "x"', ''])).toBe('npx -y "a b" "kata \\"x\\"" ""');
+});
+
 test('mengenali isian contoh dari JSON impor', () => {
     expect([isTemplate('${TOKEN}'), isTemplate('Bearer ${input:a}'), isTemplate('$TOKEN'), isTemplate(null)]).toEqual([true, true, false, false]);
+});
+
+test('mengenali nilai contoh dari petunjuk di situs', () => {
+    expect(['${TOKEN}', '<token-anda>', 'Bearer <token>', 'YOUR_API_KEY', 'your-key'].every(isSample)).toBe(true);
+    expect(['ghp_a1b2', 'Bearer abc', '', 'C:\\yourfiles', null].some(isSample)).toBe(false);
 });
 
 test('skill bernama sama ditemukan tanpa membedakan huruf besar dan spasi', () => {
