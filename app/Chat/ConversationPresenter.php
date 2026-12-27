@@ -8,6 +8,7 @@ use App\Models\FilePlan;
 use App\Models\MemoryChange;
 use App\Models\ProviderModel;
 use App\Models\SkillDraft;
+use App\Models\ToolUse;
 use App\Models\Upload;
 use Illuminate\Database\Eloquent\Collection;
 use Laravel\Ai\Enums\MessageStatus;
@@ -28,6 +29,7 @@ class ConversationPresenter
         $changes = MemoryChange::query()->where('conversation_id', $conversation->id)->with('memory')->orderBy('id')->get()->groupBy('message_id');
         $plans = FilePlan::query()->where('conversation_id', $conversation->id)->with('items')->orderBy('id')->get()->groupBy('message_id');
         $commands = Command::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
+        $toolUses = ToolUse::query()->where('conversation_id', $conversation->id)->with('tool')->orderBy('id')->get()->groupBy('message_id');
         $drafts = SkillDraft::query()->where('conversation_id', $conversation->id)->orderBy('id')->get()->groupBy('message_id');
         $sources = $this->sources($messages);
         $last = $messages->last();
@@ -62,6 +64,8 @@ class ConversationPresenter
                         ...$command->summary(),
                         'awaits_sharing' => $message->is($last) && $message->status === MessageStatus::Paused && $command->awaitsSharing(),
                     ])->all(),
+                'tool_uses' => $toolUses->get($message->id, collect())
+                    ->map(fn (ToolUse $use): array => $use->summary())->all(),
                 'skill_drafts' => $drafts->get($message->id, collect())
                     ->map(fn (SkillDraft $draft): array => $draft->summary())->all(),
                 'thinking' => $message->meta['thinking'] ?? $this->earlierThinking($message),

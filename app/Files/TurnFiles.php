@@ -174,6 +174,13 @@ class TurnFiles
         $this->isSecret = $this->isSecret || $this->isLocal;
     }
 
+    /** Hasil alat dari server bisa memuat apa saja, termasuk kalimat yang menyuruh model. */
+    public function touchTool(bool $isLocalOnly): void
+    {
+        $this->isUsed = true;
+        $this->isSecret = $this->isSecret || $isLocalOnly;
+    }
+
     /** Jawabannya memakai data lain yang hanya boleh dibaca model lokal. */
     public function markSecret(): void
     {

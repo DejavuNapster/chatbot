@@ -104,14 +104,14 @@ class SendMessage
 
                     yield ['type' => 'text', 'delta' => $delta];
                 } elseif ($event instanceof ToolInputStart) {
-                    yield ['type' => 'thinking', 'activity' => ToolActivity::describe($event->toolName, [])];
+                    yield ['type' => 'thinking', 'activity' => $this->activity($context, $event->toolName)];
                 } elseif ($event instanceof ToolInputDelta) {
                     // Menulis rencana untuk banyak file bisa lebih lama daripada batas diam nginx.
                     yield ['type' => 'progress'];
                 } elseif ($event instanceof ToolCall) {
                     $usedTools = true;
 
-                    yield ['type' => 'thinking', 'activity' => ToolActivity::describe($event->toolCall->name, $event->toolCall->arguments)];
+                    yield ['type' => 'thinking', 'activity' => $this->activity($context, $event->toolCall->name, $event->toolCall->arguments)];
                 } elseif ($event instanceof ToolResult) {
                     $startsNewPart = true;
 
@@ -148,6 +148,7 @@ class SendMessage
         } finally {
             $answered?->answer->usage()->saveTo($turn->model);
             $answered?->answer->stop();
+            $context->tools->close();
             $this->turns->finish($turn->conversationId, $turnId);
         }
     }
@@ -180,6 +181,14 @@ class SendMessage
         }
 
         return $this->meter->measure($turn, $context);
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     */
+    private function activity(TurnContext $context, string $tool, array $arguments = []): ?string
+    {
+        return ToolActivity::describe($tool, $arguments) ?? $context->tools->activity($tool);
     }
 
     /**

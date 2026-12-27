@@ -3,8 +3,10 @@
 namespace App\Chat;
 
 use App\Files\TurnFiles;
+use App\Mcp\TurnTools;
 use App\Memory\TurnMemory;
 use App\Models\Command;
+use App\Models\ToolUse;
 use App\Models\Upload;
 use App\Pc\CommandStatus;
 use App\Pc\TurnCommands;
@@ -22,6 +24,7 @@ final readonly class TurnContext
         public TurnFiles $files,
         public TurnCommands $commands,
         public TurnSkills $skills,
+        public TurnTools $tools,
         public Thinking $thinking,
     ) {}
 
@@ -35,6 +38,7 @@ final readonly class TurnContext
             $files,
             TurnCommands::for($turn, $files),
             TurnSkills::for($turn, $files),
+            TurnTools::for($turn, $files),
             new Thinking($turn->resumes?->meta['thinking'] ?? null),
         );
     }
@@ -54,6 +58,7 @@ final readonly class TurnContext
             ...$files,
             ...Upload::query()->where('conversation_id', $conversationId)->orderBy('created_at')->pluck('original_name'),
             ...Command::query()->where('conversation_id', $conversationId)->whereIn('status', CommandStatus::ended())->exists() ? ['hasil perintah'] : [],
+            ...ToolUse::query()->where('conversation_id', $conversationId)->whereIn('status', CommandStatus::ended())->distinct()->pluck('server_name')->map(fn (string $name): string => "hasil alat {$name}"),
             ...$this->memory->sources() !== [] || $answers->contains(fn (array $meta): bool => ($meta['sources'] ?? []) !== []) ? ['percakapan lama'] : [],
         ]));
 

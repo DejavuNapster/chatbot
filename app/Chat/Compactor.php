@@ -7,6 +7,7 @@ use App\Ai\ProviderRegistry;
 use App\Ai\SummaryAgent;
 use App\Models\ConversationSummary;
 use App\Models\ProviderModel;
+use App\Models\ServerTool;
 use App\Programs\AccountPrograms;
 use App\Programs\ProgramPrompt;
 use Closure;
@@ -176,6 +177,6 @@ class Compactor
      */
     private function readable(Collection $rows, bool $isLocal): array
     {
-        return (new PrepareMessagesForModel(supportsImages: false))->prepare($this->history->compose($rows, $isLocal, ConversationHistory::PROPOSAL_TOOLS));
+        return (new PrepareMessagesForModel(supportsImages: false))->prepare($this->history->compose($rows, $isLocal, [...ConversationHistory::PROPOSAL_TOOLS, ...ServerTool::query()->pluck('alias')]));
     }
 }

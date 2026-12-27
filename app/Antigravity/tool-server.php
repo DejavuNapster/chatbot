@@ -7,7 +7,8 @@
  * Hasilnya dititipkan sebagai hasil-1.json, hasil-2.json, dan seterusnya, sesuai urutan panggilannya.
  */
 
-const SECONDS = 60;
+/** Lebih lama dari alat paling lambat: menyambung ke server lalu memanggilnya, masing-masing 120 detik. */
+const SECONDS = 270;
 
 $folder = $argv[1];
 $number = 0;

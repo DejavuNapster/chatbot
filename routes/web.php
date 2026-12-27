@@ -22,6 +22,7 @@ use App\Http\Controllers\ProviderController;
 use App\Http\Controllers\ProviderModelController;
 use App\Http\Controllers\SkillController;
 use App\Http\Controllers\SkillDraftController;
+use App\Http\Controllers\ToolUseController;
 use App\Http\Controllers\TurnController;
 use App\Http\Controllers\UploadController;
 use Illuminate\Support\Facades\Route;
@@ -78,6 +79,10 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
     Route::post('/commands/{command}/stop', [CommandController::class, 'stop'])->name('commands.stop');
     Route::post('/commands/{command}/decline', [CommandController::class, 'decline'])->name('commands.decline');
     Route::post('/commands/{command}/share', [CommandController::class, 'share'])->name('commands.share');
+
+    Route::post('/tool-uses/{use}/run', [ToolUseController::class, 'run'])->name('tool-uses.run');
+    Route::post('/tool-uses/{use}/stop', [ToolUseController::class, 'stop'])->name('tool-uses.stop');
+    Route::post('/tool-uses/{use}/decline', [ToolUseController::class, 'decline'])->name('tool-uses.decline');
 
     Route::prefix('settings')->group(function () {
         Route::get('/', [ProviderController::class, 'index'])->name('settings');
