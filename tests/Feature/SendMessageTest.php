@@ -127,6 +127,17 @@ class SendMessageTest extends TestCase
         $this->assertSame(['Satu', 'Dua', 'Tiga', 'Empat'], ConversationMessage::query()->where('role', 'user')->orderBy('id')->pluck('content')->all());
     }
 
+    public function test_model_tidak_menebak_bahasa_dari_pesan_terakhir(): void
+    {
+        $this->fakeOpenAiCompatible();
+
+        $this->send('fix this error: Connection refused');
+
+        // Pesan pendek yang penuh istilah Inggris dulu membuat Gemini menjawab seluruhnya dalam bahasa Inggris.
+        $this->assertStringContainsString('Selalu berpikir dan menjawab dalam bahasa Indonesia', $this->sentInstructions()[0]);
+        $this->assertStringNotContainsString('bahasa yang dipakai pengguna', $this->sentInstructions()[0]);
+    }
+
     public function test_model_diberi_tahu_tanggal_menurut_zona_waktu_aplikasi(): void
     {
         $this->fakeOpenAiCompatible();
