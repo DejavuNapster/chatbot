@@ -1,7 +1,7 @@
 # Tahap 17: browser bawaan
 
 Tanggal: 27 Desember 2026
-Status: disetujui, prototipe selesai diuji
+Status: disetujui dan sudah dibuat
 
 ## 1. Tujuan
 
