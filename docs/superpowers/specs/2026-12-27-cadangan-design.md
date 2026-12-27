@@ -60,7 +60,7 @@ Argon2id memakai batas `MODERATE` (256 MB, sekitar 0,3 detik) dan menghasilkan 6
 
 1. Pengguna mengisi kata sandi dua kali, minimal 12 huruf. Kata sandinya tidak disimpan dan tidak dicatat di log.
 2. Database disalin dengan `VACUUM INTO`. Di salinannya, tabel yang tidak ikut dikosongkan, API key dikunci ulang, lalu sisa datanya dibuang dengan `VACUUM`.
-3. Salinan itu dan file unggahan dimasukkan ke ZIP, lalu dikunci.
+3. Salinan itu dan file unggahan dimasukkan ke ZIP, lalu dikunci. File selain teks disimpan tanpa dimampatkan lagi, karena isinya sudah mampat.
 4. File jadinya diunduh lewat browser, lalu dihapus dari folder aplikasi.
 
 Kalau hasilnya melebihi 500 MB, pembuatannya dibatalkan dengan pesan, karena file sebesar itu tidak bisa dipulihkan.
@@ -102,3 +102,19 @@ Halaman **Cadangan** di panel kelola, di kelompok Model, Folder dan PC, serta Ak
 - Kegagalan di tengah transaksi mengembalikan data dan file.
 - Data sebelumnya bisa dikembalikan, termasuk file unggahannya.
 - Diuji sungguhan: cadangan dari satu salinan aplikasi dipulihkan di pemasangan lain.
+
+## 10. Hasil prototipe
+
+Diuji pada 27 Desember 2026 dengan pemasang 1.1.0: cadangan dibuat di satu pemasangan, lalu dipulihkan di pemasangan kosong dengan akun dan `APP_KEY` lain di PC yang sama.
+
+- Percakapan, lampiran, ingatan, skill, model, dan server alat pindah. API key dan key server alat terbaca dengan kunci pemasangan baru. Percakapannya bisa dilanjutkan dengan model lokal.
+- Kata sandi salah, file yang diubah, dan file lain ditolak tanpa mengubah data.
+- Pemulihan bisa dibatalkan dan diulang. Tidak ada file sementara yang tertinggal setelahnya.
+- Data 300 MB: membuat 4,5 detik, memeriksa 7,3 detik, memulihkan 1,5 detik. Sebelum file selain teks berhenti dimampatkan, membuatnya 11 detik.
+
+Yang berubah dari rancangan:
+
+- Riwayat yang dipulihkan tidak menampilkan **Urungkan**. Ringkasan rencana file mendapat `can_undo`, yang hanya benar kalau data untuk mengurungkannya ada di PC ini.
+- Setelah memulihkan atau mengembalikan, halaman bergulir ke atas supaya pesan hasilnya terlihat.
+
+Belum diuji: dua PC yang benar-benar berbeda, dan cadangan dari versi aplikasi yang lebih lama.
