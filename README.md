@@ -142,4 +142,4 @@ Pemasang dibuat dari commit terakhir, jadi simpan perubahan Anda sebagai commit 
 
 Setiap versi dirilis dengan tag `v<versi>`, misalnya `v1.0.0`. File `.exe`-nya dilampirkan di rilis dengan tag yang sama. Aplikasi yang terpasang memeriksa dan mengunduh pembaruannya dari rilis terbaru repo ini.
 
-Versi 1.2.0 dan 1.3.0 masih mencari pembaruan di [`chatbot-rilis`](https://github.com/DejavuNapster/chatbot-rilis). Versi pertama sesudah 1.3.0 perlu dirilis di kedua repo, supaya kedua versi itu bisa berpindah.
+Versi 1.2.0 dan 1.3.0 masih mencari pembaruan di [`chatbot-rilis`](https://github.com/DejavuNapster/chatbot-rilis). Karena itu 1.4.0 dirilis di kedua repo, dan rilis di `chatbot-rilis` jangan dihapus. Versi sesudahnya cukup dirilis di sini.
