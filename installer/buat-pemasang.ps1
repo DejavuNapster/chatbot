@@ -34,8 +34,8 @@ $components = @{
     }
 }
 
-$phpFiles = 'php.exe', 'php-cgi.exe', 'php8.dll', 'license.txt', 'icu*.dll', 'libcrypto-3-x64.dll', 'libssl-3-x64.dll', 'libsqlite3.dll', 'libssh2.dll', 'nghttp2.dll', 'brotli*.dll'
-$phpExtensions = 'curl', 'fileinfo', 'intl', 'mbstring', 'openssl', 'pdo_sqlite', 'sqlite3', 'zip', 'opcache'
+$phpFiles = 'php.exe', 'php-cgi.exe', 'php8.dll', 'license.txt', 'icu*.dll', 'libcrypto-3-x64.dll', 'libssl-3-x64.dll', 'libsqlite3.dll', 'libsodium.dll', 'libssh2.dll', 'nghttp2.dll', 'brotli*.dll'
+$phpExtensions = 'curl', 'fileinfo', 'intl', 'mbstring', 'openssl', 'pdo_sqlite', 'sodium', 'sqlite3', 'zip', 'opcache'
 $appFiles = 'app', 'bootstrap', 'config', 'database', 'public', 'resources', 'routes', 'vendor', 'artisan', 'composer.json', 'composer.lock'
 
 function Invoke-Program([string] $name, [scriptblock] $command) {
