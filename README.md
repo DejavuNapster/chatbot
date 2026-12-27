@@ -1,58 +1,130 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Chatbot
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi obrolan AI pribadi untuk Windows. Satu tempat untuk memakai model lokal, API, serta langganan Claude dan Gemini, dengan ingatan yang sama untuk semuanya. AI-nya juga bisa bekerja dengan file dan perintah di PC Anda, dan meminta persetujuan sebelum mengubah sesuatu.
 
-## About Laravel
+Aplikasi ini dibuat untuk satu pengguna dan hanya bisa dibuka dari PC tempatnya berjalan.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Banyak model dalam satu percakapan.** LM Studio, OpenAI, Claude, Gemini, dan layanan lain yang kompatibel dengan API OpenAI, seperti OpenRouter. Langganan Claude dan Gemini dipakai lewat program resminya, tanpa API key.
+- **Ingatan jangka panjang.** Fakta tentang Anda tersimpan dan ikut dipakai semua model. Setiap ingatan bisa dikhususkan untuk model lokal.
+- **File dan gambar.** JPG, PNG, WebP, PDF, DOCX, XLSX, TXT, MD, dan CSV, paling besar 25 MB per file dan 10 file per pesan.
+- **Bekerja dengan PC.** Membaca kondisi PC, membaca dan merapikan file di folder yang Anda daftarkan, serta menjalankan perintah PowerShell.
+- **Alat (MCP).** Sambungkan server MCP dengan mengisi formulir atau mengimpor JSON.
+- **Skill.** Tulis sendiri, simpan dari obrolan, atau impor dari `SKILL.md` dan ZIP.
+- **Kendali percakapan.** Tingkat berpikir, isi pikiran model, sisa kuota, pemakaian konteks, ringkasan otomatis, serta ubah, salin, dan hapus pesan.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Persyaratan
 
-## Learning Laravel
+### Untuk pemasang `.exe`
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Kebutuhan | Keterangan |
+|---|---|
+| Windows 10 versi 1903 atau lebih baru, atau Windows 11 | 64-bit |
+| Ruang disk | Sekitar 125 MB, belum termasuk percakapan dan lampiran |
+| Microsoft Edge | Untuk jendela aplikasinya. Tanpa Edge, aplikasi terbuka di browser biasa |
+| Minimal satu sumber model | Lihat [Sumber model](#sumber-model) |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+PHP dan nginx sudah ada di dalam pemasangnya. Herd, Composer, dan Node.js tidak diperlukan.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### Untuk kode sumber
 
-## Agentic Development
+| Kebutuhan | Versi | Keterangan |
+|---|---|---|
+| Windows | 10 atau 11, 64-bit | Fitur file, PC, dan PowerShell hanya berjalan di Windows |
+| PHP | 8.4.1 atau lebih baru | Ekstensi: `curl`, `dom`, `fileinfo`, `iconv`, `mbstring`, `openssl`, `pdo_sqlite`, `xmlreader`, `zip`. Untuk menjalankan tes, tambah `gd` |
+| Composer | 2 | |
+| Node.js | 22.13 atau lebih baru, atau 24 | Untuk membuat tampilan dan menjalankan tes |
+| Git | | |
+| [Laravel Herd](https://herd.laravel.com/windows) | Dengan PHP 8.4 | `jalankan.bat` memakai PHP dan nginx dari Herd. Herd cukup terpasang, tidak perlu dibuka |
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Database-nya SQLite, jadi tidak perlu server database.
 
-```bash
-composer require laravel/boost --dev
+### Sumber model
 
-php artisan boost:install
+Cukup salah satu:
+
+| Sumber | Yang dibutuhkan |
+|---|---|
+| Model lokal | [LM Studio](https://lmstudio.ai) dengan server lokal menyala dan satu model termuat. Kebutuhan RAM dan kartu grafis mengikuti modelnya |
+| API | API key dari OpenAI, Anthropic, Google Gemini, OpenRouter, atau layanan lain yang kompatibel dengan API OpenAI |
+| Langganan Claude | [Claude Code](https://claude.com/claude-code) terpasang, lalu masuk dengan akun Claude lewat halaman **Model** |
+| Langganan Gemini | [Antigravity CLI](https://antigravity.google/docs/install/) terpasang, lalu masuk dengan akun Google lewat halaman **Model** |
+
+Server MCP bisa membutuhkan program tambahan. Server yang dijalankan dengan `npx`, misalnya, membutuhkan Node.js.
+
+## Memasang dengan file `.exe`
+
+1. Jalankan `Chatbot-Setup-<versi>.exe`. Hak administrator tidak diperlukan, kecuali kalau Windows perlu memasang Visual C++ Redistributable.
+2. Kalau Windows menampilkan "penerbit tidak dikenal", klik **More info**, lalu **Run anyway**. Pemasangnya belum bertanda tangan digital.
+3. Buka **Chatbot** dari menu Start, lalu buat nama dan kata sandi.
+4. Tambahkan model di halaman **Model**.
+
+File `.exe` tidak disimpan di repo ini. Cara membuatnya ada di [Membuat pemasang](#membuat-pemasang).
+
+Setiap pemasangan mulai kosong. Datanya ada di `%LOCALAPPDATA%\Chatbot\data` dan tidak berubah saat versi baru dipasang.
+
+## Menjalankan dari kode sumber
+
+Jalankan di PowerShell:
+
+```powershell
+git clone https://github.com/DejavuNapster/chatbot.git
+cd chatbot
+composer setup
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+`composer setup` memasang paket, membuat `.env` dan databasenya, lalu membuat tampilannya. Zona waktunya diatur lewat `APP_TIMEZONE` di `.env`.
 
-## Contributing
+Setelah itu, klik dua kali `jalankan.bat`. Aplikasi terbuka di `http://localhost:8000`. Biarkan jendela hitamnya terbuka selama aplikasi dipakai.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Setelah mengambil perubahan terbaru dengan `git pull`:
 
-## Code of Conduct
+```powershell
+composer install
+npm ci
+npm run build
+php artisan migrate --force
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Salin `database\database.sqlite` dulu sebelum menjalankan `migrate`, karena semua percakapan Anda ada di file itu.
 
-## Security Vulnerabilities
+### Lupa kata sandi
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- Dari kode sumber: `php artisan account:reset`
+- Dari pemasang: buka **Atur ulang sandi Chatbot** di menu Start
 
-## License
+Percakapan, ingatan, dan pengaturan tidak ikut terhapus.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Keamanan dan privasi
+
+- Server hanya mendengarkan di `127.0.0.1`, jadi perangkat lain di jaringan tidak bisa membukanya. Aplikasi ini tidak dirancang untuk dipasang di internet.
+- API key tersimpan terenkripsi dengan `APP_KEY` di `.env`. Kalau kuncinya hilang, API key harus diisi ulang.
+- AI hanya bisa membuka folder yang Anda daftarkan.
+- Perintah PowerShell dan penghapusan file selalu menunggu persetujuan. File yang dihapus masuk ke Recycle Bin.
+- Di mode **Otomatis**, perubahan file kecil yang bisa dibatalkan berjalan tanpa bertanya.
+- Alat MCP meminta persetujuan setiap kali dipakai, kecuali yang Anda tandai **Langsung jalan**.
+- Pesan dan lampiran dikirim ke penyedia model yang Anda pilih. Dengan model lokal, semuanya tetap di PC Anda, kecuali yang dikirim oleh alat MCP yang Anda pasang.
+
+## Pengembangan
+
+Dibuat dengan Laravel 13, Inertia 3, Vue 3, Tailwind CSS 4, dan SQLite.
+
+```powershell
+php artisan test --compact
+npm test
+vendor\bin\pint --dirty
+```
+
+Rancangan setiap fitur ada di [`docs/superpowers/specs`](docs/superpowers/specs).
+
+### Membuat pemasang
+
+Tambahan yang dibutuhkan: Inno Setup 7.
+
+```powershell
+winget install JRSoftware.InnoSetup.7 --scope user
+powershell -ExecutionPolicy Bypass -File installer\buat-pemasang.ps1
+```
+
+Pemasang dibuat dari commit terakhir, jadi simpan perubahan Anda sebagai commit dulu. Nomor versinya ada di `config\app.php`, dan hasilnya di `installer\hasil`.
