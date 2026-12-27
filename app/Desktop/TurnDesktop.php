@@ -15,6 +15,8 @@ use App\Pc\CommandStatus;
  */
 class TurnDesktop
 {
+    private const MAX_MISSED_APPS = 2;
+
     /** @var array<string, DesktopAction> tindakan di jawaban ini, menurut panggilannya */
     private array $actions = [];
 
@@ -27,12 +29,35 @@ class TurnDesktop
     /** Jendela seperti yang terakhir diterima model. */
     private ?WindowView $seen = null;
 
-    private function __construct(public readonly TurnFiles $files, private readonly Desktop $desktop, private readonly ElementNumbers $numbers, private readonly bool $isAllowed) {}
+    /** Banyaknya nama aplikasi yang tidak ditemukan di jawaban ini. */
+    private int $missedApps = 0;
+
+    /** Jendela yang gambarnya sudah diberikan ke program resmi. */
+    private ?WindowView $handedOver = null;
+
+    /** Jendela yang gambarnya diminta model. Tindakan berikutnya di sana ikut melaporkan gambarnya. */
+    private ?int $watched = null;
+
+    private function __construct(
+        public readonly TurnFiles $files,
+        private readonly Desktop $desktop,
+        private readonly ElementNumbers $numbers,
+        private readonly PictureEditor $editor,
+        private readonly bool $isAllowed,
+        private readonly bool $canSee,
+    ) {}
 
     public static function for(PendingTurn $turn, TurnFiles $files): self
     {
         $service = app(Desktop::class);
-        $desktop = new self($files, $service, app(ElementNumbers::class), Setting::desktopAccess()->allows($files->isLocal) && $service->isAvailable());
+        $desktop = new self(
+            $files,
+            $service,
+            app(ElementNumbers::class),
+            app(PictureEditor::class),
+            Setting::desktopAccess()->allows($files->isLocal) && $service->isAvailable(),
+            $turn->model->supports_images && PictureEditor::isAvailable(),
+        );
 
         foreach ($turn->resumes === null ? [] : DesktopAction::query()->where('message_id', $turn->resumes->id)->orderBy('id')->get() as $action) {
             $desktop->add($action);
@@ -76,13 +101,76 @@ class TurnDesktop
     }
 
     /**
+     * @param  bool  $withPicture  tangkap jendelanya juga, walaupun isinya sudah bisa dibaca sebagai teks
+     *
      * @throws InvalidDesktopAction|DesktopProblem|DesktopStopped
      */
-    public function read(): WindowView
+    public function read(bool $withPicture = false): WindowView
     {
         $this->ensureRunning();
+        $window = $this->current();
+        $this->watched = $withPicture ? $window->handle : $this->watched;
 
-        return $this->seen = $this->accept($this->desktop->read($this->current()));
+        return $this->seen = $this->accept($this->desktop->read($window, $this->pictureUse($window->handle)));
+    }
+
+    public function missApp(): void
+    {
+        $this->missedApps++;
+    }
+
+    /**
+     * Model lokal suka mencoba nama lain sampai ada yang cocok, lalu memakai aplikasi yang tidak diminta pengguna.
+     *
+     * @throws InvalidDesktopAction
+     */
+    public function ensureNotGuessing(): void
+    {
+        if ($this->missedApps >= self::MAX_MISSED_APPS) {
+            throw new InvalidDesktopAction('Tidak dikerjakan. Sudah dua kali tidak ditemukan, dan membuka aplikasi lain tidak membantu. Akhiri jawabanmu sekarang dan tanyakan nama aplikasinya ke pengguna.');
+        }
+    }
+
+    /** Kosong kalau pengguna mematikan tangkapan layar. */
+    public function pictureUse(?int $handle): ?PictureUse
+    {
+        return match (true) {
+            ! Setting::usesPictures() => null,
+            $handle !== null && $handle === $this->watched => PictureUse::Always,
+            default => PictureUse::WhenNeeded,
+        };
+    }
+
+    /**
+     * Gambar jendela yang terakhir dibaca model, dengan nomor yang sama seperti di teksnya.
+     *
+     * @return ?array{mime: string, data: string}
+     */
+    public function picture(): ?array
+    {
+        return $this->canSee && $this->seen?->picture?->isBlank === false ? $this->editor->numbered($this->seen) : null;
+    }
+
+    /**
+     * Seperti picture(), tetapi hanya sekali untuk setiap jendela. Program resmi menyimpan sendiri yang sudah diterimanya.
+     *
+     * @return ?array{mime: string, data: string}
+     */
+    public function newPicture(): ?array
+    {
+        if ($this->seen === $this->handedOver) {
+            return null;
+        }
+
+        $this->handedOver = $this->seen;
+
+        return $this->picture();
+    }
+
+    /** Potongan untuk kartunya. */
+    public function cutAround(WindowElement $element): ?string
+    {
+        return $this->view?->picture === null ? null : $this->editor->around($this->view->picture, $element);
     }
 
     /** Jendela seperti yang ditinggalkan tindakan terakhir. Kosong kalau tidak diketahui, jadi dibaca lagi saat dibutuhkan. */
@@ -169,7 +257,7 @@ class TurnDesktop
     {
         $this->files->touchApp($state->window->key);
 
-        return $this->view = $this->numbers->apply($this->files->conversationId, $state);
+        return $this->view = $this->numbers->apply($this->files->conversationId, $state, $this->canSee);
     }
 
     private static function comparable(DesktopAction $action): string

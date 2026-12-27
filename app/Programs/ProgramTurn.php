@@ -21,7 +21,7 @@ class ProgramTurn
 
     public static function start(AccountProgram $program, PendingTurn $turn, ChatAgent $agent): self
     {
-        $tools = new ProgramTools($agent->tools());
+        $tools = new ProgramTools($agent->tools(), $agent->newPicture(...));
         $steps = $turn->resumes->steps ?? [];
         $reports = [];
 
@@ -40,7 +40,7 @@ class ProgramTurn
         return new self($program->answer(
             $agent->instructions(),
             $turn->model->model,
-            ProgramPrompt::content([...$messages, ...$reports === [] ? [] : [new ToolResultMessage(collect($reports))]], $turn->resumes !== null),
+            ProgramPrompt::content([...$messages, ...$reports === [] ? [] : [new ToolResultMessage(collect($reports))]], $turn->resumes !== null, $tools->picture()),
             $tools,
             $agent->maxSteps(),
             effort: $turn->effort,

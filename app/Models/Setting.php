@@ -21,6 +21,8 @@ class Setting extends Model
 
     private const DESKTOP_ACCESS = 'desktop_access';
 
+    private const DESKTOP_PICTURES = 'desktop_pictures';
+
     private const CHECKED_ANTIGRAVITY = 'checked_antigravity';
 
     private const ACCOUNT_CREATED = 'account_created';
@@ -74,6 +76,17 @@ class Setting extends Model
     public static function setDesktopAccess(PcAccess $access): void
     {
         self::query()->updateOrCreate(['key' => self::DESKTOP_ACCESS], ['value' => $access->value]);
+    }
+
+    /** Jendela yang isinya tidak bisa dibaca sebagai teks boleh ditangkap sebagai gambar. Menyala sejak awal, karena setiap aplikasi tetap ditanyakan. */
+    public static function usesPictures(): bool
+    {
+        return self::query()->find(self::DESKTOP_PICTURES)?->value !== '0';
+    }
+
+    public static function setUsesPictures(bool $isOn): void
+    {
+        self::query()->updateOrCreate(['key' => self::DESKTOP_PICTURES], ['value' => $isOn ? '1' : '0']);
     }
 
     /** Versi Antigravity yang terakhir terbukti hanya memakai alat dan petunjuk aplikasi ini. */

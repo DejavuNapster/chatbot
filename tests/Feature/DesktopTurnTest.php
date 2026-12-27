@@ -57,7 +57,7 @@ class DesktopTurnTest extends TestCase
             ->where('messages.1.can_resume', false)
             ->where('messages.1.desktop_actions.0', fn ($action): bool => collect($action)->except('id')->all() === [
                 'asks' => 'app', 'reason' => null, 'app_name' => 'Catatan', 'window' => null, 'label' => null, 'fields' => [], 'is_local' => true, 'note' => null,
-                'kind' => 'buka', 'text' => '', 'sends' => false, 'status' => 'pending',
+                'kind' => 'buka', 'text' => '', 'sends' => false, 'status' => 'pending', 'has_picture' => false,
             ]));
 
         $this->approve()->assertNoContent();
@@ -348,7 +348,7 @@ class DesktopTurnTest extends TestCase
         $this->fakeSteps([[self::OPEN], 'Sudah.']);
         $percakapan = $this->openAllowedApp();
 
-        $this->get('/settings/computer')->assertInertia(fn (Assert $page) => $page->where('desktop', ['access' => 'all', 'apps' => []]));
+        $this->get('/settings/computer')->assertInertia(fn (Assert $page) => $page->where('desktop', ['access' => 'all', 'pictures' => true, 'apps' => []]));
         $this->put('/settings/desktop-access', ['access' => 'local'])->assertRedirect();
         $this->put('/settings/desktop-access', ['access' => 'semua'])->assertSessionHasErrors('access');
         $this->assertSame(PcAccess::Local, Setting::desktopAccess());

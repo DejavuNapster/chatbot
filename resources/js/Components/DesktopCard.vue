@@ -21,6 +21,7 @@ const isPending = computed(() => props.action.status === 'pending');
 const isSending = ref(false);
 const isStopping = ref(false);
 const problem = ref('');
+const isPictureGone = ref(false);
 
 async function decide(choice) {
     isSending.value = true;
@@ -64,6 +65,11 @@ async function stop() {
             <p v-if="action.asks === 'action'" class="break-words text-stone-500 dark:text-stone-400">Di aplikasi: <RevealedText :text="action.app_name" /></p>
             <p v-if="action.window" class="break-words text-stone-500 dark:text-stone-400">{{ action.asks === 'app' ? 'Jendela yang sudah terbuka' : 'Jendela' }}: <RevealedText :text="action.window" /></p>
             <p v-if="action.text" class="break-words whitespace-pre-wrap"><span class="text-stone-500 dark:text-stone-400">{{ action.kind === 'pilih' ? 'Yang dipilih' : 'Yang diketik' }}: </span><RevealedText :text="action.text" /><span v-if="action.sends" class="text-stone-500 dark:text-stone-400">, lalu Enter</span></p>
+            <figure v-if="action.has_picture && !isPictureGone">
+                <figcaption class="text-stone-500 dark:text-stone-400">Tempatnya, di dalam kotak merah:</figcaption>
+                <img :src="`/desktop-actions/${action.id}/picture`" alt="Potongan jendela aplikasi di sekitar tempat yang diminta AI" class="mt-1 max-h-64 max-w-full rounded border border-stone-200 dark:border-stone-700" @error="isPictureGone = true" />
+            </figure>
+            <p v-else-if="action.has_picture" class="text-amber-800 dark:text-amber-400">Gambarnya sudah tidak tersimpan, jadi tindakan ini tidak akan dikerjakan. Tekan Jangan, lalu minta lagi.</p>
             <div v-if="action.fields.length">
                 <p class="text-stone-500 dark:text-stone-400">Yang sekarang terisi di jendela itu:</p>
                 <dl class="mt-1 divide-y divide-stone-200 rounded bg-stone-100 px-3 dark:divide-stone-700 dark:bg-stone-800">
@@ -83,7 +89,7 @@ async function stop() {
             <button type="button" class="button button-primary" :disabled="busy || isSending" @click="run">{{ text.button }}</button>
             <button type="button" class="button" :disabled="busy || isSending" @click="decide('decline')">Jangan</button>
             <p class="min-w-0 flex-1 basis-56 text-stone-500 dark:text-stone-400">
-                {{ action.asks === 'app' ? 'Menyimpan, mengirim, menghapus, dan menutup tetap ditanyakan. Jangan izinkan aplikasi bank.' : text.effect }}
+                {{ action.asks === 'app' ? 'Menyimpan, mengirim, menghapus, dan menutup tetap ditanyakan. Jangan izinkan aplikasi bank atau yang sedang menampilkan rahasia.' : text.effect }}
             </p>
         </footer>
         <p v-if="problem" class="border-t border-stone-200 px-3 py-2 text-red-700 dark:border-stone-800 dark:text-red-400" role="alert">{{ problem }}</p>

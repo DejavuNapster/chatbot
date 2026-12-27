@@ -72,6 +72,8 @@ $Element = [Windows.Automation.AutomationElement]
 $Any = [Windows.Automation.Condition]::TrueCondition
 $MaxElements = 2500
 $MaxText = 30000
+$NeedsPicture = [bool] $request.picture -or [bool] $request.spot
+if ($NeedsPicture) { . (Join-Path $PSScriptRoot 'app-picture.ps1') }
 
 function Write-Result($data) {
     $bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -Compress -Depth 6 $data))
@@ -141,7 +143,7 @@ function Wait-Calm($window) {
 $script:cache = New-Object Windows.Automation.CacheRequest
 $script:cache.TreeScope = [Windows.Automation.TreeScope]::Subtree
 $script:cache.AutomationElementMode = [Windows.Automation.AutomationElementMode]::Full
-foreach ($property in 'RuntimeIdProperty', 'NameProperty', 'ControlTypeProperty', 'AutomationIdProperty', 'ClassNameProperty', 'IsEnabledProperty', 'IsOffscreenProperty', 'IsPasswordProperty', 'NativeWindowHandleProperty', 'IsInvokePatternAvailableProperty') {
+foreach ($property in 'RuntimeIdProperty', 'NameProperty', 'ControlTypeProperty', 'AutomationIdProperty', 'ClassNameProperty', 'IsEnabledProperty', 'IsOffscreenProperty', 'IsPasswordProperty', 'NativeWindowHandleProperty', 'IsInvokePatternAvailableProperty', 'BoundingRectangleProperty') {
     $script:cache.Add($Element::$property)
 }
 $script:cache.Add([Windows.Automation.ValuePattern]::IsReadOnlyProperty)
@@ -196,7 +198,9 @@ function Add-Elements($node, [int] $level, [string] $window) {
 
             # Isi kata sandi tidak pernah diminta. Sebagian aplikasi malah memberikannya sebagai nama kolomnya.
             $isPassword = Test-Password $current
+            $box = $current.BoundingRectangle
             $script:elements.Add(@{
+                box = $(if ($NeedsPicture -and -not $box.IsEmpty) { [int] $box.X, [int] $box.Y, [int] $box.Width, [int] $box.Height } else { $null })
                 id = $child.GetCachedPropertyValue($Element::RuntimeIdProperty) -join '.'
                 type = $type
                 name = $(if ($isPassword -and $type -ne 'Edit') { '' } else { "$($current.Name)" })
@@ -240,6 +244,12 @@ function Read-Window($window) {
     }
 
     @{ handle = $handle.ToInt64(); title = $title; elements = $script:elements.ToArray(); isCut = $script:isCut }
+}
+
+# Tangkapan jendelanya hanya diambil kalau diizinkan, dan kalau isinya tidak diberitahukan ke Windows atau memang diminta.
+function Write-View($window, $view = (Read-Window $window)) {
+    if ($request.picture -eq 'always' -or ($request.picture -eq 'auto' -and -not (Test-Readable))) { $view.picture = Read-Picture $window }
+    Write-Result $view
 }
 
 function Find-Element($window) {
@@ -329,6 +339,11 @@ function Invoke-Click($window, $node) {
     [Windows.Forms.Cursor]::Position = $before
 }
 
+# Di aplikasi pesan, Enter mengirim dan Shift+Enter hanya membuat baris baru. Tab bisa berpindah ke kolom lain.
+function ConvertTo-Keys([string] $text) {
+    [regex]::Replace($text, '[+^%~(){}\[\]]', '{$0}') -replace "`r?`n", '+{ENTER}' -replace "`t", '    '
+}
+
 function Set-Text($window, $node) {
     $text = "$($request.text)"
     $node = Get-Field $node
@@ -349,9 +364,7 @@ function Set-Text($window, $node) {
     Set-Front $window $node
     if (-not (Test-Focus $node)) { Stop-With 'behind' }
     Send-Keys '^a'
-    # Di aplikasi pesan, Enter mengirim dan Shift+Enter hanya membuat baris baru. Tab bisa berpindah ke kolom lain.
-    $safe = [regex]::Replace($text, '[+^%~(){}\[\]]', '{$0}') -replace "`r?`n", '+{ENTER}' -replace "`t", '    '
-    if ($text -eq '') { Send-Keys '{DELETE}' } else { Send-Keys $safe }
+    if ($text -eq '') { Send-Keys '{DELETE}' } else { Send-Keys (ConvertTo-Keys $text) }
     Start-Sleep -Milliseconds 150
     if (-not (Test-Text $node $text)) { Stop-With 'unfilled' }
 }
@@ -399,7 +412,11 @@ function Invoke-Scroll($window, $node) {
             if (-not $best -or $size -gt $best.size) { $best = @{ size = $size; scroll = $scroll } }
         }
     }
-    if (-not $best) { Stop-With 'unscrollable' }
+    if (-not $best) {
+        if (-not $NeedsPicture) { Stop-With 'unscrollable' }
+        Invoke-Wheel $window
+        return
+    }
     $best.scroll.Scroll([Windows.Automation.ScrollAmount]::NoAmount, $(if ($request.text -eq 'atas') { [Windows.Automation.ScrollAmount]::LargeDecrement } else { [Windows.Automation.ScrollAmount]::LargeIncrement }))
 }
 
@@ -449,23 +466,30 @@ try {
             $view = Read-Window $window
             # Aplikasi berbasis web baru menyusun isinya setelah ada yang memintanya.
             if ($view.elements.Count -lt 15) { Start-Sleep -Milliseconds 1200; $view = Read-Window $window }
-            Write-Result $view
+            Write-View $window $view
         }
-        'read' { Write-Result (Read-Window (Get-Window $request.handle)) }
+        'read' { Write-View (Get-Window $request.handle) }
         default {
             $window = Get-Window $request.handle
             if ([Win]::IsIconic([IntPtr] $request.handle)) { [void] [Win]::ShowWindow([IntPtr] $request.handle, 4); Start-Sleep -Milliseconds 300 }
-            $node = if ($request.id) { Find-Element $window }
+            $node = if ($request.id -and -not $request.spot) { Find-Element $window }
             $before = @(Get-OwnWindows)
 
             switch ($request.do) {
-                'klik' { Invoke-Click $window $node }
+                'klik' { if ($request.spot) { Invoke-Spot $window } else { Invoke-Click $window $node } }
                 'ketik' {
-                    Set-Text $window $node
-                    if ($request.enter) { Set-Front $window $node; if (-not (Test-Focus $node)) { Stop-With 'behind' }; Send-Keys '{ENTER}' }
+                    if ($request.spot) {
+                        # Tidak ada yang memberi tahu apakah ini kolom, jadi isinya tidak dikosongkan dulu.
+                        Invoke-Spot $window
+                        Start-Sleep -Milliseconds 200
+                        Send-Keys ((ConvertTo-Keys $request.text) + $(if ($request.enter) { '{ENTER}' }))
+                    } else {
+                        Set-Text $window $node
+                    }
+                    if ($request.enter -and -not $request.spot) { Set-Front $window $node; if (-not (Test-Focus $node)) { Stop-With 'behind' }; Send-Keys '{ENTER}' }
                 }
                 'pilih' { Select-Option $node }
-                'gulir' { Invoke-Scroll $window $node }
+                'gulir' { if ($request.spot) { Invoke-Wheel $window } else { Invoke-Scroll $window $node } }
                 'pintasan' { Set-Front $window $null; Send-Keys $request.keys }
             }
 
@@ -473,9 +497,9 @@ try {
 
             # Misalnya jendela tulis pesan, atau jendela utama yang menggantikan jendela masuk.
             $new = @(Get-OwnWindows | Where-Object { $before -notcontains $_ })
-            if ($new.Count) { Write-Result (Read-Window (Get-Window $new[0])) }
+            if ($new.Count) { Write-View (Get-Window $new[0]) }
             if (-not [Win]::IsWindow([IntPtr] $request.handle)) { Write-Result @{ isClosed = $true } }
-            Write-Result (Read-Window $window)
+            Write-View $window
         }
     }
 } catch {

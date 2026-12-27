@@ -200,7 +200,12 @@ class ClaudeAnswer implements ProgramAnswer
         $result = yield from $this->steps->call($call);
 
         if ($result !== null) {
-            $process->reply($request, ['content' => [['type' => 'text', 'text' => $result]]]);
+            $picture = $this->tools->picture();
+
+            $process->reply($request, ['content' => [
+                ['type' => 'text', 'text' => $result],
+                ...$picture === null ? [] : [['type' => 'image', 'data' => $picture['data'], 'mimeType' => $picture['mime']]],
+            ]]);
         }
     }
 

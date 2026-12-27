@@ -149,9 +149,23 @@ class ChatAgent implements Agent, HasMiddleware, HasProviderOptions, HasTools, R
         return $this->preparation()->prepare([...$this->messages(), ...$question === null ? [] : [$question]]);
     }
 
+    /**
+     * Gambar jendela yang baru dibaca, untuk penyedia yang tidak lewat SDK.
+     *
+     * @return ?array{mime: string, data: string}
+     */
+    public function newPicture(): ?array
+    {
+        return $this->context->desktop->newPicture();
+    }
+
     private function preparation(): PrepareMessagesForModel
     {
-        return new PrepareMessagesForModel($this->model->supports_images, implode("\n\n", array_filter([$this->modelReminder(), $this->skillReminder()])));
+        return new PrepareMessagesForModel(
+            $this->model->supports_images,
+            implode("\n\n", array_filter([$this->modelReminder(), $this->skillReminder()])),
+            $this->context->desktop->picture(...),
+        );
     }
 
     /**

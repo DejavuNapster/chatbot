@@ -14,7 +14,7 @@ class LmStudio
     private const SECONDS = 3;
 
     /**
-     * @return array<string, array{efforts: ?list<Effort>, context_window: ?int}> menurut nama modelnya. Kosong kalau servernya bukan LM Studio
+     * @return array<string, array{supports_images: ?bool, efforts: ?list<Effort>, context_window: ?int}> menurut nama modelnya. Kosong kalau servernya bukan LM Studio
      */
     public function models(Provider $provider): array
     {
@@ -35,6 +35,7 @@ class LmStudio
         return collect(is_array($models) ? $models : [])
             ->filter(fn (mixed $model): bool => is_array($model) && filled($model['key'] ?? null))
             ->mapWithKeys(fn (array $model): array => [$model['key'] => [
+                'supports_images' => $model['capabilities']['vision'] ?? null,
                 'efforts' => Effort::known($model['capabilities']['reasoning']['allowed_options'] ?? []),
                 // Ukuran yang dipakai adalah yang sedang dimuat, bukan batas tertinggi modelnya.
                 'context_window' => $model['loaded_instances'][0]['config']['context_length'] ?? null,

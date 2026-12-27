@@ -29,7 +29,9 @@ class DesktopReport
         return match ($action->kind) {
             DesktopKind::Open => "{$action->app_name} terbuka.",
             DesktopKind::Click => "Sudah diklik: \"{$action->label}\".",
-            DesktopKind::Type => "Kolom \"{$action->label}\" sudah diisi".($action->sends() ? ' dan Enter ditekan.' : '. Enter belum ditekan.'),
+            DesktopKind::Type => $action->isOnPicture()
+                ? "\"{$action->label}\" sudah diklik, lalu teksnya diketik".($action->sends() ? ' dan Enter ditekan' : '').'. Aplikasi ini tidak memastikan hasilnya, jadi periksa di bawah.'
+                : "Kolom \"{$action->label}\" sudah diisi".($action->sends() ? ' dan Enter ditekan.' : '. Enter belum ditekan.'),
             DesktopKind::Choose => "Di \"{$action->label}\" sudah dipilih: \"{$action->text()}\".",
             DesktopKind::Scroll => 'Jendelanya digulir.',
             DesktopKind::Shortcut => "Pintasan {$action->label} sudah ditekan.",

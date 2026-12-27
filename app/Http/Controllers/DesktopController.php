@@ -23,6 +23,15 @@ class DesktopController extends Controller
         return back()->with('notice', 'Perubahan disimpan.');
     }
 
+    public function pictures(Request $request): RedirectResponse
+    {
+        $request->validate(['enabled' => ['required', 'boolean']]);
+
+        Setting::setUsesPictures($request->boolean('enabled'));
+
+        return back()->with('notice', 'Perubahan disimpan.');
+    }
+
     /** Cabut izin satu aplikasi di percakapannya. */
     public function revoke(DesktopApp $app): RedirectResponse
     {

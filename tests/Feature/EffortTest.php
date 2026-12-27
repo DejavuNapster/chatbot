@@ -61,7 +61,7 @@ class EffortTest extends TestCase
         Http::fake([
             'localhost:1234/v1/models' => Http::response(['data' => [['id' => 'berpikir'], ['id' => 'biasa']]]),
             'localhost:1234/api/v1/models' => Http::response(['models' => [
-                ['key' => 'berpikir', 'loaded_instances' => [['config' => ['context_length' => 42752]]], 'max_context_length' => 262144, 'capabilities' => ['reasoning' => ['allowed_options' => ['off', 'on']]]],
+                ['key' => 'berpikir', 'loaded_instances' => [['config' => ['context_length' => 42752]]], 'max_context_length' => 262144, 'capabilities' => ['vision' => true, 'reasoning' => ['allowed_options' => ['off', 'on']]]],
                 ['key' => 'biasa', 'loaded_instances' => [], 'max_context_length' => 8192],
             ]]),
         ]);
@@ -71,6 +71,8 @@ class EffortTest extends TestCase
         $berpikir = ProviderModel::query()->where('model', 'berpikir')->sole();
         $this->assertSame([Effort::Off, Effort::On], $berpikir->efforts->all());
         $this->assertSame(42752, $berpikir->context_window);
+        $this->assertTrue($berpikir->supports_images);
+        $this->assertFalse(ProviderModel::query()->where('model', 'biasa')->sole()->supports_images);
         $this->get('/')->assertInertia(fn (Assert $page) => $page->where('models.0.efforts', ['off', 'low', 'medium', 'high', 'max']));
         // Belum dimuat, jadi ukurannya belum pasti.
         $this->assertNull(ProviderModel::query()->where('model', 'biasa')->sole()->context_window);

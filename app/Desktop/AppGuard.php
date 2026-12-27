@@ -31,6 +31,8 @@ class AppGuard
 
     private const WINDOWS = ['explorer', 'applicationframehost', 'shellexperiencehost', 'startmenuexperiencehost', 'searchhost', 'control', 'textinputhost'];
 
+    private const STORES = ['microsoft.windowsstore', 'winstore.app', 'microsoft.gamingapp', 'xboxpcapp', 'steam', 'steamwebhelper', 'epicgameslauncher', 'galaxyclient', 'battle.net', 'appinstaller', 'microsoft.desktopappinstaller'];
+
     /**
      * @return ?string alasannya, atau kosong kalau boleh diminta ke pengguna
      */
@@ -54,6 +56,12 @@ class AppGuard
     public static function isSettings(string $key): bool
     {
         return in_array(self::plain($key), ['windows.immersivecontrolpanel', 'systemsettings'], true);
+    }
+
+    /** Di toko aplikasi, satu klik bisa memasang, membeli, atau menjalankan program. */
+    public static function isStore(string $key): bool
+    {
+        return in_array(self::plain($key), self::STORES, true);
     }
 
     /** Nama program tanpa .exe, atau nama paket tanpa nomor penerbitnya. */

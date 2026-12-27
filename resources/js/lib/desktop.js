@@ -28,8 +28,8 @@ export function describeAppRequest(action) {
             state,
             button: 'Izinkan di percakapan ini',
             effect: action.is_local
-                ? 'AI bisa membaca, mengeklik, dan mengetik di aplikasi ini, hanya di percakapan ini. Kalau Anda berganti ke model online, izinnya ditanyakan lagi, tetapi jawaban yang sudah ditulis ikut terbaca.'
-                : 'AI bisa membaca, mengeklik, dan mengetik di aplikasi ini, hanya di percakapan ini. Isi jendelanya dikirim ke penyedia model online ini.',
+                ? 'AI bisa membaca, mengeklik, dan mengetik di aplikasi ini, hanya di percakapan ini. Kalau Anda berganti ke model online, izinnya ditanyakan lagi, tetapi jawaban yang sudah ditulis ikut terbaca. Kalau teksnya tidak cukup, jendelanya dibaca dari tangkapan layar.'
+                : 'AI bisa membaca, mengeklik, dan mengetik di aplikasi ini, hanya di percakapan ini. Isi jendelanya dikirim ke penyedia model online ini. Kalau teksnya tidak cukup, tangkapan layar jendelanya juga dikirim.',
         };
     }
 

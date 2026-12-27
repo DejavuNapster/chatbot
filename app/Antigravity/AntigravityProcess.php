@@ -98,6 +98,12 @@ class AntigravityProcess
         $this->send(['id' => $this->lastId, 'method' => $method, 'params' => [...$this->sessionId === null ? [] : ['sessionId' => $this->sessionId], ...$params]]);
     }
 
+    /** Hentikan giliran yang sedang berjalan, tanpa menutup sesinya. */
+    public function interrupt(): void
+    {
+        $this->send(['method' => 'session/cancel', 'params' => ['sessionId' => $this->sessionId]]);
+    }
+
     /**
      * Izinkan atau tolak satu alat.
      *

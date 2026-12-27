@@ -7,6 +7,7 @@ use App\Desktop\AppGuard;
 use App\Desktop\DesktopKind;
 use App\Desktop\DesktopRunner;
 use App\Desktop\InvalidDesktopAction;
+use App\Desktop\PictureStore;
 use App\Desktop\TurnDesktop;
 use App\Models\DesktopAction;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -14,9 +15,9 @@ use Laravel\Ai\Tools\Request;
 
 class OpenApp extends DesktopTool
 {
-    public function __construct(TurnDesktop $turn, DesktopRunner $runner, private readonly AppCatalog $catalog)
+    public function __construct(TurnDesktop $turn, DesktopRunner $runner, PictureStore $pictures, private readonly AppCatalog $catalog)
     {
-        parent::__construct($turn, $runner);
+        parent::__construct($turn, $runner, $pictures);
     }
 
     public function name(): string
@@ -36,7 +37,16 @@ class OpenApp extends DesktopTool
 
     protected function draft(Request $request): DesktopAction
     {
-        $app = $this->catalog->find(is_string($request['nama'] ?? null) ? $request['nama'] : '');
+        $this->turn->ensureNotGuessing();
+
+        try {
+            $app = $this->catalog->find(is_string($request['nama'] ?? null) ? $request['nama'] : '');
+        } catch (InvalidDesktopAction $exception) {
+            $this->turn->missApp();
+
+            throw $exception;
+        }
+
         $refusal = AppGuard::refusal($app);
 
         if ($refusal !== null) {

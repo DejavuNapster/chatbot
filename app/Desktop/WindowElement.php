@@ -2,6 +2,8 @@
 
 namespace App\Desktop;
 
+use Illuminate\Support\Str;
+
 /**
  * Satu elemen jendela, menurut keterangan yang diberikan aplikasinya kepada Windows.
  */
@@ -16,6 +18,9 @@ final readonly class WindowElement
      * @param  string  $id  nomor dari Windows, tetap sama selama elemennya ada
      * @param  string  $key  nama tetap dari pembuat aplikasinya
      * @param  string  $inside  'dialog' kalau berada di kotak dialog bawaan Windows
+     * @param  string  $near  tulisan di dekatnya, untuk elemen yang ditemukan di tangkapan jendela
+     * @param  ?array{x: int, y: int, w: int, h: int}  $spot  letaknya terhadap sudut jendela, kalau ditemukan di tangkapannya
+     * @param  string  $look  tampilan tempat itu saat dibaca
      */
     public function __construct(
         public int $number,
@@ -29,6 +34,9 @@ final readonly class WindowElement
         public bool $isPassword = false,
         public bool $isEnabled = true,
         public bool $isReadOnly = false,
+        public string $near = '',
+        public ?array $spot = null,
+        public string $look = '',
     ) {}
 
     public function isPrivate(): bool
@@ -36,7 +44,23 @@ final readonly class WindowElement
         // PasswordBox dan card_number dipisah dulu menjadi kata.
         $key = (string) preg_replace('~(?<=[a-z])(?=[A-Z])|[_-]~', ' ', $this->key);
 
-        return $this->isPassword || ($this->isText() && preg_match(self::PRIVATE_NAMES, "{$this->name} {$key}") === 1);
+        return $this->isPassword || (($this->isText() || $this->isFromPicture()) && preg_match(self::PRIVATE_NAMES, "{$this->name} {$key} {$this->near}") === 1);
+    }
+
+    /** Hanya dikenali dari tangkapan jendelanya, jadi jenis dan kegunaannya tidak pasti. */
+    public function isFromPicture(): bool
+    {
+        return $this->spot !== null;
+    }
+
+    /** Sebutannya untuk pengguna. */
+    public function label(): string
+    {
+        return match (true) {
+            $this->type === WindowPicture::ICON => "ikon nomor {$this->number}",
+            $this->type === WindowPicture::BOX => $this->near === '' ? "kotak nomor {$this->number}" : "kotak dekat {$this->near}",
+            default => Str::squish($this->name),
+        };
     }
 
     public function isText(): bool
@@ -47,7 +71,7 @@ final readonly class WindowElement
     /** Kolom teks, daftar yang bisa diketik, dan sel tabel. */
     public function canBeTyped(): bool
     {
-        return ($this->isText() || in_array($this->type, ['ComboBox', 'DataItem', 'Custom'], true)) && ! $this->isReadOnly;
+        return ($this->isText() || $this->isFromPicture() || in_array($this->type, ['ComboBox', 'DataItem', 'Custom'], true)) && ! $this->isReadOnly;
     }
 
     public function isSearch(): bool
@@ -58,10 +82,10 @@ final readonly class WindowElement
     /**
      * Penanda untuk menemukannya lagi. Skripnya menolak kalau jenis atau namanya sudah lain.
      *
-     * @return array{id: string, type: string, name: string}
+     * @return array{id: string, type: string, name: string, spot?: array{x: int, y: int, w: int, h: int}}
      */
     public function target(): array
     {
-        return ['id' => $this->id, 'type' => $this->type, 'name' => $this->name];
+        return ['id' => $this->id, 'type' => $this->type, 'name' => $this->name, ...$this->spot === null ? [] : ['spot' => $this->spot]];
     }
 }

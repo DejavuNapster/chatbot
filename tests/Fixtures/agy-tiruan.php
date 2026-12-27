@@ -9,7 +9,7 @@
  * - token, konteks: token yang dibaca di langkah pertama, dan ukuran konteks modelnya
  * - bocor: benar kalau aturan di folder kerjanya ikut dimuat
  * - giliran: satu daftar langkah untuk setiap pertanyaan. Unsur satu langkah: teks, ["alat", nama, isian], atau {"alatLain": nama},
- *   {"minta": permintaan lain ke aplikasi}, {"diam": detik}, {"gagal": pesan kesalahan}, {"akhir": alasan berhenti}, {"berhenti": kode keluar}
+ *   {"minta": permintaan lain ke aplikasi}, {"susulan": true} untuk menunggu dihentikan lalu ditanya lagi, {"diam": detik}, {"gagal": pesan kesalahan}, {"akhir": alasan berhenti}, {"berhenti": kode keluar}
  *
  * Semua yang diterimanya dicatat di catatan.jsonl.
  */
@@ -170,6 +170,11 @@ foreach ($script['giliran'][$turn] ?? [] as $stepNumber => $step) {
         } elseif (isset($part['berhenti'])) {
             fwrite(STDERR, 'mati mendadak');
             exit($part['berhenti']);
+        } elseif (isset($part['susulan'])) {
+            record(['permintaan' => receive(STDIN)['method']]);
+            reply($question, ['stopReason' => 'cancelled']);
+            $question = receive(STDIN);
+            record(['pesan' => $question['params']['prompt']]);
         } elseif (isset($part['minta'])) {
             send(STDOUT, ['id' => 'lain', 'method' => $part['minta'], 'params' => []]);
             record(['jawabanPermintaan' => receive(STDIN)['error']['code'] ?? null]);
@@ -192,6 +197,7 @@ foreach ($script['giliran'][$turn] ?? [] as $stepNumber => $step) {
 
         if ((receive(STDIN)['result']['outcome']['optionId'] ?? null) === 'allow') {
             record(['hasilAlat' => useTool('tools/call', ['name' => $call[1], 'arguments' => $call[2]])['content'][0]['text']]);
+            update(['sessionUpdate' => 'tool_call_update', 'toolCallId' => $id, 'status' => 'completed']);
         } else {
             record(['ditolak' => $name]);
         }
