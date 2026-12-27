@@ -47,7 +47,7 @@ class FilePlanItem extends Model
     /**
      * Alamat asli di PC tidak ikut dikirim ke halaman.
      *
-     * @return array{id: int, action: string, source: ?string, target: ?string, size: ?int, file_count: ?int, diff: ?list<array{type: string, text: string}>, is_new: bool, status: string, note: ?string}
+     * @return array{id: int, action: string, source: ?string, target: ?string, size: ?int, file_count: ?int, diff: ?list<array{type: string, text: string}>, is_new: bool, status: string, can_undo: bool, note: ?string}
      */
     public function summary(): array
     {
@@ -61,6 +61,7 @@ class FilePlanItem extends Model
             'diff' => $this->diff,
             'is_new' => $this->action === FileAction::Write && $this->modified_at === null,
             'status' => $this->status->value,
+            'can_undo' => $this->undo !== null,
             'note' => $this->note,
         ];
     }

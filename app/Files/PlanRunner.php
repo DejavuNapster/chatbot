@@ -89,7 +89,8 @@ class PlanRunner
 
     private function revert(FilePlan $plan): bool
     {
-        if (! $this->claim($plan, PlanStatus::Applied)) {
+        // Rencana dari cadangan tidak membawa alamat aslinya, karena dibuat untuk PC lain.
+        if ($plan->items->whereNotNull('undo')->isEmpty() || ! $this->claim($plan, PlanStatus::Applied)) {
             return false;
         }
 

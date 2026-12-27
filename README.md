@@ -12,6 +12,7 @@ Aplikasi ini dibuat untuk satu pengguna dan hanya bisa dibuka dari PC tempatnya 
 - **Bekerja dengan PC.** Membaca kondisi PC, membaca dan merapikan file di folder yang Anda daftarkan, serta menjalankan perintah PowerShell.
 - **Alat (MCP).** Sambungkan server MCP dengan mengisi formulir atau mengimpor JSON.
 - **Skill.** Tulis sendiri, simpan dari obrolan, atau impor dari `SKILL.md` dan ZIP.
+- **Cadangan.** Simpan semua data ke satu file yang dikunci dengan kata sandi, lalu pulihkan di PC yang sama atau PC lain.
 - **Kendali percakapan.** Tingkat berpikir, isi pikiran model, sisa kuota, pemakaian konteks, ringkasan otomatis, serta ubah, salin, dan hapus pesan.
 
 ## Persyaratan
@@ -32,7 +33,7 @@ PHP dan nginx sudah ada di dalam pemasangnya. Herd, Composer, dan Node.js tidak 
 | Kebutuhan | Versi | Keterangan |
 |---|---|---|
 | Windows | 10 atau 11, 64-bit | Fitur file, PC, dan PowerShell hanya berjalan di Windows |
-| PHP | 8.4.1 atau lebih baru | Ekstensi: `curl`, `dom`, `fileinfo`, `iconv`, `mbstring`, `openssl`, `pdo_sqlite`, `xmlreader`, `zip`. Untuk menjalankan tes, tambah `gd` |
+| PHP | 8.4.1 atau lebih baru | Ekstensi: `curl`, `dom`, `fileinfo`, `iconv`, `mbstring`, `openssl`, `pdo_sqlite`, `sodium`, `xmlreader`, `zip`. Untuk menjalankan tes, tambah `gd` |
 | Composer | 2 | |
 | Node.js | 22.13 atau lebih baru, atau 24 | Untuk membuat tampilan dan menjalankan tes |
 | Git | | |
@@ -60,7 +61,7 @@ Server MCP bisa membutuhkan program tambahan. Server yang dijalankan dengan `npx
 3. Buka **Chatbot** dari menu Start, lalu buat nama dan kata sandi.
 4. Tambahkan model di halaman **Model**.
 
-Setiap pemasangan mulai kosong. Datanya ada di `%LOCALAPPDATA%\Chatbot\data` dan tidak berubah saat versi baru dipasang.
+Setiap pemasangan mulai kosong. Untuk memindahkan data dari PC lain, buat file cadangan di halaman **Cadangan** pada PC lama, lalu pulihkan di halaman yang sama pada PC baru. Datanya ada di `%LOCALAPPDATA%\Chatbot\data` dan tidak berubah saat versi baru dipasang.
 
 ## Menjalankan dari kode sumber
 
@@ -97,6 +98,7 @@ Percakapan, ingatan, dan pengaturan tidak ikut terhapus.
 ## Keamanan dan privasi
 
 - Server hanya mendengarkan di `127.0.0.1`, jadi perangkat lain di jaringan tidak bisa membukanya. Aplikasi ini tidak dirancang untuk dipasang di internet.
+- File cadangan dienkripsi seluruhnya, termasuk API key di dalamnya. Tanpa kata sandinya, file itu tidak bisa dibuka oleh siapa pun.
 - API key tersimpan terenkripsi dengan `APP_KEY` di `.env`. Kalau kuncinya hilang, API key harus diisi ulang.
 - AI hanya bisa membuka folder yang Anda daftarkan.
 - Perintah PowerShell dan penghapusan file selalu menunggu persetujuan. File yang dihapus masuk ke Recycle Bin.

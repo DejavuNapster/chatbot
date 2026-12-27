@@ -93,6 +93,6 @@ export function outcomeOf({ status, items }) {
         problems: items
             .filter(isProblem)
             .map((item) => ({ id: item.id, text: `${item.source ?? item.target}: ${item.note ?? outcomes[item.status]}` })),
-        canUndo: status === 'applied' && items.some((item) => item.status === 'done'),
+        canUndo: status === 'applied' && items.some((item) => item.status === 'done' && item.can_undo),
     };
 }

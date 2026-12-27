@@ -27,6 +27,12 @@ return [
         'unsent_lifetime_hours' => 24,
     ],
 
+    // Batas ukuran file cadangan. nginx menerima unggahan sampai 512 MB.
+    'backup' => [
+        'max_kilobytes' => 500 * 1024,
+        'max_unpacked_bytes' => 2_000_000_000,
+    ],
+
     // Batas ingatan, dalam huruf. Semua ingatan ikut di setiap permintaan ke model.
     'memory' => [
         'max_fact_length' => 300,

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CommandAccessController;
 use App\Http\Controllers\CommandController;
@@ -129,6 +130,13 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::get('/files', [PanelFileController::class, 'index'])->name('files');
         Route::delete('/files', [PanelFileController::class, 'destroy'])->name('files.destroy');
         Route::get('/history', [PanelHistoryController::class, 'index'])->name('history');
+        Route::get('/backup', [BackupController::class, 'index'])->name('backup');
+        Route::post('/backup', [BackupController::class, 'store'])->name('backup.store');
+        Route::post('/backup/preview', [BackupController::class, 'preview'])->name('backup.preview');
+        Route::post('/backup/previous', [BackupController::class, 'revert'])->name('backup.revert');
+        Route::delete('/backup/previous', [BackupController::class, 'destroy'])->name('backup.forget');
+        Route::get('/backup/{id}/file', [BackupController::class, 'download'])->whereUuid('id')->name('backup.download');
+        Route::post('/backup/{id}/restore', [BackupController::class, 'restore'])->whereUuid('id')->name('backup.restore');
         Route::get('/account', [OwnerController::class, 'edit'])->name('account');
         Route::patch('/account/name', [OwnerController::class, 'updateName'])->name('account.name');
         Route::put('/account/password', [OwnerController::class, 'updatePassword'])->name('account.password');

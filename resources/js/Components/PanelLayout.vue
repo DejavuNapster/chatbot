@@ -25,6 +25,7 @@ const GROUPS = [
     [
         { href: '/settings', label: 'Model', icon: 'model' },
         { href: '/settings/computer', label: 'Folder dan PC', icon: 'folder' },
+        { href: '/panel/backup', label: 'Cadangan', icon: 'backup' },
         { href: '/panel/account', label: 'Akun', icon: 'account' },
     ],
 ];
