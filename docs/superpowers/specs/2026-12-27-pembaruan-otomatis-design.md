@@ -1,7 +1,7 @@
 # Pembaruan Otomatis
 
 Tanggal: 27 Desember 2026
-Status: disetujui, belum dikerjakan. Dirilis bersama v1.2.0
+Status: selesai, dirilis bersama v1.2.0
 
 ## 1. Tujuan
 
@@ -63,7 +63,7 @@ Sebuah rilis hanya ditawarkan kalau semua ini benar:
 3. Ukuran dan SHA-256 dicocokkan. Kalau berbeda, file dihapus. Kalau cocok, namanya menjadi nama aslinya. File yang sudah ada dan masih cocok tidak diunduh lagi.
 4. Server memastikan lagi tidak ada yang bekerja, lalu menulis `pembaruan\pasang.txt` berisi nama file itu.
 5. `Chatbot.exe` melihat berkas itu, menghapusnya, menutup jendela aplikasi, dan mematikan server.
-6. `Chatbot.exe` melepas tandanya sebagai aplikasi yang berjalan, menyalakan pemasang dengan `/SILENT /NORESTART /BUKA=1`, lalu berakhir. Hanya pemasang ini yang boleh tetap hidup setelah `Chatbot.exe` berakhir.
+6. `Chatbot.exe` melepas tandanya sebagai aplikasi yang berjalan, menyalakan pemasang dengan `/SILENT /NOCANCEL /NORESTART /BUKA=1`, lalu berakhir. Hanya pemasang ini yang boleh tetap hidup setelah `Chatbot.exe` berakhir.
 7. Pemasang menampilkan jendela kemajuannya, mengganti program, lalu membuka Chatbot lagi.
 8. Chatbot versi baru mencadangkan database dan memperbarui strukturnya kalau perlu, seperti pada pemasangan manual. File pemasang yang sudah terpakai dihapus.
 

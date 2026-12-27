@@ -4,6 +4,7 @@ import { onBeforeUnmount, ref } from 'vue';
 import { useStoredFlag } from '../composables/useStoredFlag';
 import AppIcon from './AppIcon.vue';
 import AppMark from './AppMark.vue';
+import UpdateNotice from './UpdateNotice.vue';
 import UserMenu from './UserMenu.vue';
 
 /** Bilah samping dan isi halaman, dipakai obrolan dan panel. Di layar kecil, bilahnya menjadi laci. */
@@ -28,6 +29,7 @@ onBeforeUnmount(router.on('navigate', () => (isDrawerOpen.value = false)));
                 <button type="button" class="icon-button md:hidden" aria-label="Tutup menu" @click="isDrawerOpen = false"><AppIcon name="close" /></button>
             </div>
             <div class="flex min-h-0 flex-1 flex-col"><slot name="sidebar" :is-collapsed="isCollapsed && !isDrawerOpen" /></div>
+            <UpdateNotice :is-collapsed="isCollapsed && !isDrawerOpen" />
             <UserMenu :is-collapsed="isCollapsed && !isDrawerOpen" />
         </aside>
 

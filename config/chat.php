@@ -27,6 +27,13 @@ return [
         'unsent_lifetime_hours' => 24,
     ],
 
+    // Versi baru untuk aplikasi hasil pemasangan, dari repo publik yang hanya berisi file rilis.
+    'updates' => [
+        'latest' => 'https://api.github.com/repos/DejavuNapster/chatbot-rilis/releases/latest',
+        'downloads' => 'https://github.com/DejavuNapster/chatbot-rilis/releases/download/',
+        'max_bytes' => 500 * 1024 * 1024,
+    ],
+
     // Batas ukuran file cadangan. nginx menerima unggahan sampai 512 MB.
     'backup' => [
         'max_kilobytes' => 500 * 1024,

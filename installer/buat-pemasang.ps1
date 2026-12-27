@@ -74,10 +74,11 @@ function Get-Component([string] $name) {
     $file
 }
 
-# Nilai rahasia dari .env proyek ini, dan nama folder pengguna, tidak boleh ada di dalam pemasang.
+# Pemasangnya dibagikan ke umum. Nilai rahasia dari .env proyek ini, nama folder pengguna, dan email pembuat commit tidak boleh ada di dalamnya.
 function Assert-NoSecrets([string] $folder) {
     Write-Host '== Memeriksa rahasia'
     $forbidden = @($env:USERPROFILE, $env:USERPROFILE.Replace('\', '/'), $env:USERPROFILE.Replace('\', '\\'))
+    $forbidden += git -C $root log --format=%ae%n%ce | Sort-Object -Unique | Where-Object { $_ -and $_ -notmatch 'noreply' }
 
     if (Test-Path "$root\.env") {
         $forbidden += Get-Content "$root\.env" | Where-Object { $_ -match '^\w*(KEY|SECRET|PASSWORD|TOKEN)\w*=(.+)$' } |

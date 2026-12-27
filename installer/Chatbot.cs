@@ -32,12 +32,20 @@ static class Program
         Native.SetProcessDPIAware();
         Application.EnableVisualStyles();
 
+        if (!arguments.Contains("--dari-pemasang") && IsBeingInstalled())
+        {
+            MessageBox.Show("Chatbot sedang dipasang. Tunggu sampai pemasangannya selesai.", "Chatbot", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+            return 0;
+        }
+
         if (arguments.Contains("--reset-password"))
         {
             return ResetPassword();
         }
 
         bool isFirst;
+        string setup;
 
         // chatbot.iss memakai nama ini untuk mengetahui bahwa Chatbot sedang berjalan.
         using (var running = new Mutex(true, "ChatbotTerpasang", out isFirst))
@@ -53,11 +61,47 @@ static class Program
             }
 
             Native.StopChildrenWithThisProcess();
-            Application.Run(new StatusWindow(new Server(), open));
+            var window = new StatusWindow(new Server(), open);
+            Application.Run(window);
             GC.KeepAlive(running);
+            setup = window.Setup;
         }
 
-        return 0;
+        // Baru di sini, karena pemasang menolak bekerja selama nama di atas masih dipegang.
+        return setup == null ? 0 : Install(setup);
+    }
+
+    /// <summary>chatbot.iss membuat nama ini selama pemasang berjalan.</summary>
+    static bool IsBeingInstalled()
+    {
+        Mutex setup;
+
+        if (!Mutex.TryOpenExisting("ChatbotPemasang", out setup))
+        {
+            return false;
+        }
+
+        setup.Dispose();
+
+        return true;
+    }
+
+    /// <summary>Pemasangnya hanya bertanya kalau ada masalah, lalu membuka Chatbot lagi karena /BUKA. Dibatalkan di tengah jalan merusak versi yang lama.</summary>
+    static int Install(string setup)
+    {
+        try
+        {
+            Native.LetChildrenOutliveThisProcess();
+            Process.Start(new ProcessStartInfo(setup, "/SILENT /NOCANCEL /NORESTART /BUKA=1") { UseShellExecute = false }).Dispose();
+
+            return 0;
+        }
+        catch (System.ComponentModel.Win32Exception exception)
+        {
+            MessageBox.Show("Versi baru gagal dipasang. Versi yang sekarang tidak berubah, jadi Chatbot bisa dibuka lagi.\n\n" + exception.Message, "Chatbot", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+            return 1;
+        }
     }
 
     static int ResetPassword()
@@ -140,6 +184,25 @@ class Server
     public string LogFolder
     {
         get { return data + @"\server\logs"; }
+    }
+
+    /// <summary>Mengambil permintaan memasang versi baru, yang ditulis aplikasinya setelah memeriksa isi pemasangnya.</summary>
+    /// <returns>Alamat pemasangnya, atau kosong kalau tidak ada permintaan.</returns>
+    public string TakeSetup()
+    {
+        var folder = data + @"\pembaruan\";
+        var request = folder + "pasang.txt";
+
+        if (!File.Exists(request))
+        {
+            return null;
+        }
+
+        var name = File.ReadAllText(request);
+        // Dihapus dulu, supaya pemasang yang gagal tidak dijalankan berulang-ulang.
+        File.Delete(request);
+
+        return Regex.IsMatch(name, @"\AChatbot-Setup-\d+\.\d+\.\d+\.exe\z") && File.Exists(folder + name) ? folder + name : null;
     }
 
     public bool HasStopped
@@ -391,6 +454,9 @@ class StatusWindow : Form
     volatile bool isStopping;
     bool isFinished;
 
+    /// <summary>Pemasang versi baru yang harus dijalankan setelah semuanya berhenti, atau kosong.</summary>
+    public string Setup { get; private set; }
+
     public StatusWindow(Server server, EventWaitHandle open)
     {
         this.server = server;
@@ -497,6 +563,16 @@ class StatusWindow : Form
 
             if (window == null || !window.HasExited)
             {
+                Setup = server.TakeSetup();
+
+                if (Setup != null)
+                {
+                    ShowStatus("Menyiapkan versi baru…", false, true);
+                    CloseWindow(window);
+
+                    return;
+                }
+
                 continue;
             }
 
@@ -533,6 +609,17 @@ class StatusWindow : Form
         {
             UseShellExecute = false,
         });
+    }
+
+    /// <summary>Ditutup seperti oleh pengguna, supaya Edge sempat menyimpan cookie masuknya.</summary>
+    static void CloseWindow(Process window)
+    {
+        if (window != null)
+        {
+            window.Refresh();
+            window.CloseMainWindow();
+            window.WaitForExit(5000);
+        }
     }
 
     static bool BringToFront(Process window)
@@ -634,20 +721,35 @@ static class Native
         public UIntPtr ProcessMemory, JobMemory, PeakProcessMemory, PeakJobMemory;
     }
 
+    const uint KillOnClose = 0x2000;
+    const uint SilentBreakaway = 0x1000;
+
+    static IntPtr job;
+
     /// <summary>Semua proses yang dinyalakan program ini ikut berakhir bersamanya, termasuk kalau program ini dimatikan paksa.</summary>
     public static void StopChildrenWithThisProcess()
     {
-        const uint killOnClose = 0x2000;
-        const int extendedLimits = 9;
-
         // Sengaja tidak ditutup. Windows menutupnya saat program ini berakhir, dan itulah yang menghentikan proses lainnya.
-        var job = CreateJobObject(IntPtr.Zero, null);
-        var limits = new JobLimits { Flags = killOnClose };
+        job = CreateJobObject(IntPtr.Zero, null);
 
-        if (SetInformationJobObject(job, extendedLimits, ref limits, Marshal.SizeOf(limits)))
+        if (LimitJob(KillOnClose))
         {
             AssignProcessToJobObject(job, Process.GetCurrentProcess().Handle);
         }
+    }
+
+    /// <summary>Hanya berlaku untuk proses yang dinyalakan sesudahnya. Yang sudah berjalan tetap ikut berakhir.</summary>
+    public static void LetChildrenOutliveThisProcess()
+    {
+        LimitJob(KillOnClose | SilentBreakaway);
+    }
+
+    static bool LimitJob(uint flags)
+    {
+        const int extendedLimits = 9;
+        var limits = new JobLimits { Flags = flags };
+
+        return SetInformationJobObject(job, extendedLimits, ref limits, Marshal.SizeOf(limits));
     }
 
     /// <summary>Zona waktu Windows dengan nama yang dikenal PHP, misalnya Asia/Makassar.</summary>
