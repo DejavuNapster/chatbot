@@ -59,7 +59,7 @@ Server MCP bisa membutuhkan program tambahan. Server yang dijalankan dengan `npx
 
 ## Memasang dengan file `.exe`
 
-1. Unduh `Chatbot-Setup-<versi>.exe` dari [halaman rilis](https://github.com/DejavuNapster/chatbot-rilis/releases/latest), lalu jalankan. Hak administrator tidak diperlukan, kecuali kalau Windows perlu memasang Visual C++ Redistributable.
+1. Unduh `Chatbot-Setup-<versi>.exe` dari [halaman rilis](https://github.com/DejavuNapster/chatbot/releases/latest), lalu jalankan. Hak administrator tidak diperlukan, kecuali kalau Windows perlu memasang Visual C++ Redistributable.
 2. Kalau Windows menampilkan "penerbit tidak dikenal", klik **More info**, lalu **Run anyway**. Pemasangnya belum bertanda tangan digital.
 3. Buka **Chatbot** dari menu Start, lalu buat nama dan kata sandi.
 4. Tambahkan model di halaman **Model**.
@@ -139,4 +139,6 @@ powershell -ExecutionPolicy Bypass -File installer\buat-pemasang.ps1
 
 Pemasang dibuat dari commit terakhir, jadi simpan perubahan Anda sebagai commit dulu. Nomor versinya ada di `config\app.php`, dan hasilnya di `installer\hasil`.
 
-Setiap versi dirilis dengan tag `v<versi>`, misalnya `v1.0.0`. File `.exe`-nya dilampirkan di rilis dengan tag yang sama di repo publik [`chatbot-rilis`](https://github.com/DejavuNapster/chatbot-rilis), karena aplikasi yang terpasang memeriksa dan mengunduh pembaruannya dari sana.
+Setiap versi dirilis dengan tag `v<versi>`, misalnya `v1.0.0`. File `.exe`-nya dilampirkan di rilis dengan tag yang sama. Aplikasi yang terpasang memeriksa dan mengunduh pembaruannya dari rilis terbaru repo ini.
+
+Versi 1.2.0 dan 1.3.0 masih mencari pembaruan di [`chatbot-rilis`](https://github.com/DejavuNapster/chatbot-rilis). Versi pertama sesudah 1.3.0 perlu dirilis di kedua repo, supaya kedua versi itu bisa berpindah.

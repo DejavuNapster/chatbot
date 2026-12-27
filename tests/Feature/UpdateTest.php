@@ -20,9 +20,9 @@ class UpdateTest extends TestCase
 {
     use RunsTurns;
 
-    private const LATEST = 'https://api.github.com/repos/DejavuNapster/chatbot-rilis/releases/latest';
+    private const LATEST = 'https://api.github.com/repos/DejavuNapster/chatbot/releases/latest';
 
-    private const DOWNLOADS = 'https://github.com/DejavuNapster/chatbot-rilis/releases/download/';
+    private const DOWNLOADS = 'https://github.com/DejavuNapster/chatbot/releases/download/';
 
     private const SETUP = 'isi pemasang versi baru';
 
